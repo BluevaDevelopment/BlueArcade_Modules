@@ -98,18 +98,20 @@ local function startGameTimer(session)
 
     local topPlayers = progressService.getTopPlayersByDistance(session)
     for _, handle in ipairs(allPlayers) do
-      messagingService.sendActionBar(session, handle, timeLeft)
+      if session.player.isOnline(handle) then
+        messagingService.sendActionBar(session, handle, timeLeft)
 
-      local placeholders = M.getCustomPlaceholders(session, handle)
-      placeholders.time = string.format("%02d:%02d", math.floor(math.max(0, timeLeft) / 60), math.max(0, timeLeft) % 60)
-      placeholders.round = tostring(session.currentRound)
-      placeholders.round_max = tostring(session.maxRounds)
-      for i = 1, 5 do
-        local topHandle = topPlayers[i]
-        placeholders["distance_" .. i] = topHandle ~= nil and progressService.formatDistance(session, topHandle) or "-"
+        local placeholders = M.getCustomPlaceholders(session, handle)
+        placeholders.time = string.format("%02d:%02d", math.floor(math.max(0, timeLeft) / 60), math.max(0, timeLeft) % 60)
+        placeholders.round = tostring(session.currentRound)
+        placeholders.round_max = tostring(session.maxRounds)
+        for i = 1, 5 do
+          local topHandle = topPlayers[i]
+          placeholders["distance_" .. i] = topHandle ~= nil and progressService.formatDistance(session, topHandle) or "-"
+        end
+
+        session.scoreboard.updateModule(handle, placeholders)
       end
-
-      session.scoreboard.updateModule(handle, placeholders)
     end
   end, 0, 10)
 end
