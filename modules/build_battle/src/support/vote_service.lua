@@ -6,36 +6,39 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- Mirrors legacy BuildBattleVoteService.java + VoteState.java. The menu is built directly in Lua from the
--- `themes` config list; BuildBattleVoteMenuRepository.java's OPEN;-based repository isn't ported.
 local VoteState = require("support.vote_state")
 
 local M = {}
 
 local WAITING_ITEM_ID = "build_battle_vote_theme"
 local VOTE_PERMISSION_BASE = "bluearcade.build_battle.votes"
-local CLOSE_SLOT = 31
+local MENU_SLOTS = {
+  10, 11, 12, 13, 14, 15, 16,
+  19, 20, 21, 22, 23, 24, 25,
+  28, 29, 30, 31, 32, 33, 34,
+}
+local CLOSE_SLOT = 40
+local MENU_SIZE = 45
+local MENU_TITLE = "<green>Build Battle</green> <gray>-</gray> <yellow>Vote Theme</yellow>"
 
 -- Module-level, shared across every arena this module runs.
 local waitingVoteStates = {}
 local voteCooldowns = {}
 
 local function toThemeId(theme)
-  return theme:lower():gsub("%s+", "_")
+  return (theme:lower():gsub(" ", "_"))
 end
 
 local function getThemes()
-  local themes = ba.config.getStringList("themes")
-  if #themes == 0 then
-    themes = { "House" }
-  end
-  return themes
+  return ba.config.getStringList("themes")
 end
 
 local function getValidThemeIds()
   local ids = { random = true }
   for _, theme in ipairs(getThemes()) do
-    ids[toThemeId(theme)] = true
+    if theme:match("%S") then
+      ids[toThemeId(theme)] = true
+    end
   end
   return ids
 end
@@ -57,13 +60,6 @@ local function getThemeLabel(theme)
     end
   end
   return theme
-end
-
-local function translate(session, handle, key)
-  if session then
-    return session.config.translation(handle, key)
-  end
-  return ba.config.translation(nil, key)
 end
 
 local function hasThemePermission(session, handle, theme)
@@ -169,11 +165,13 @@ function M.applyVotes(session)
   end
 
   local theme = VoteState.resolveWinner(voteState)
-  if theme and theme:lower() == "random" then
+  if theme:lower() == "random" then
     local themes = getThemes()
-    theme = themes[math.random(#themes)]
-  else
-    theme = getThemeLabel(theme)
+    if #themes > 0 then
+      theme = themes[math.random(#themes)]
+    else
+      theme = "House"
+    end
   end
   session.state.selectedTheme = theme
 end
@@ -184,68 +182,105 @@ function M.broadcastVoteResults(session)
     return
   end
 
-  local winner = VoteState.resolveWinner(voteState)
-  local themeLabel = session.state.selectedTheme or getThemeLabel(winner)
+  local themeLabel = getThemeLabel(session.state.selectedTheme)
   local sourceKey = VoteState.hasVotes(voteState)
       and "votes.messages.selected.sources.popular"
       or "votes.messages.selected.sources.default"
   local source = session.config.translation(nil, sourceKey)
 
   local message = session.config.translation(nil, "votes.messages.selected.theme")
-  if message and message ~= "" then
-    message = message:gsub("{theme}", themeLabel):gsub("{source}", source or "")
+  if message and message:match("%S") then
+    message = message:gsub("{theme}", function() return themeLabel end):gsub("{source}", function() return source or "" end)
     for _, handle in ipairs(session.players()) do
-      session.messages.sendRaw(handle, message)
+      if session.player.isOnline(handle) then
+        session.messages.sendRaw(handle, message)
+      end
     end
   end
 end
 
-local function buildMenuItems(session, handle, voteState)
+local function getVotesFor(voteState, themeId)
+  if voteState then
+    return VoteState.getVotes(voteState, themeId)
+  end
+  return 0
+end
+
+local function buildMenuItems()
   local items = {}
-  local slot = 10
-  local entries = { { id = "random", material = "ENDER_EYE" } }
+  local slotIndex = 0
+
   for _, theme in ipairs(getThemes()) do
-    entries[#entries + 1] = { id = toThemeId(theme), material = "PAPER" }
-  end
-
-  for _, entry in ipairs(entries) do
-    if slot == CLOSE_SLOT then
-      slot = slot + 1
+    if theme:match("%S") then
+      local themeId = toThemeId(theme)
+      local slot = MENU_SLOTS[math.min(slotIndex, #MENU_SLOTS - 1) + 1]
+      slotIndex = slotIndex + 1
+      items[#items + 1] = {
+        slot = slot,
+        material = "PAPER",
+        amount = 1,
+        name = "<aqua>" .. theme .. "</aqua>",
+        lore = {
+          "<gray>Vote for " .. theme .. "</gray>",
+          "<gray>Votes:</gray> <white>{votes_theme_" .. themeId .. "}</white>",
+          "<green>Click to vote</green>",
+        },
+        actions = { "MODULE;build_battle;vote theme " .. themeId },
+      }
     end
-    local votes = voteState and VoteState.getVotes(voteState, entry.id) or 0
-    local votesLine = translate(session, handle, "votes.messages.votes_count") or ""
-    votesLine = votesLine:gsub("{count}", tostring(votes))
-
-    items[#items + 1] = {
-      slot = slot,
-      material = entry.material,
-      amount = 1,
-      name = getThemeLabel(entry.id),
-      lore = { votesLine, translate(session, handle, "votes.messages.click_to_vote") or "" },
-      actions = { "MODULE;build_battle;vote theme " .. entry.id },
-    }
-    slot = slot + 1
   end
+
+  local randomSlot = MENU_SLOTS[math.min(slotIndex, #MENU_SLOTS - 1) + 1]
+  items[#items + 1] = {
+    slot = randomSlot,
+    material = "ENDER_PEARL",
+    amount = 1,
+    name = "<light_purple>Random</light_purple>",
+    lore = {
+      "<gray>Let the game pick a random theme.</gray>",
+      "<gray>Votes:</gray> <white>{votes_theme_random}</white>",
+      "<green>Click to vote</green>",
+    },
+    actions = { "MODULE;build_battle;vote theme random" },
+  }
 
   items[#items + 1] = {
     slot = CLOSE_SLOT,
     material = "BARRIER",
     amount = 1,
-    name = translate(session, handle, "votes.messages.close") or "Close",
-    lore = { translate(session, handle, "votes.messages.close_lore") or "" },
+    name = "<red>Close</red>",
+    lore = { "<gray>Close this menu.</gray>" },
     actions = { "CLOSE" },
   }
 
   return items
 end
 
-local function openMenu(session, handle, voteState)
-  local title = translate(session, handle, "vote_menu.name") or "Build Battle"
-  local items = buildMenuItems(session, handle, voteState)
-  if session then
-    return session.menu.open(handle, title, 36, items, {})
+local function buildMenuPlaceholders(handle, voteState)
+  local placeholders = {}
+  for themeId in pairs(getValidThemeIds()) do
+    placeholders["{votes_theme_" .. themeId .. "}"] = tostring(getVotesFor(voteState, themeId))
   end
-  return ba.menu.open(handle, title, 36, items, {})
+
+  local defaultTheme = ba.config.getString("votes.defaults.theme")
+  if voteState then
+    placeholders["{selected_theme}"] = getThemeLabel(VoteState.resolveWinner(voteState))
+    local option = VoteState.getPlayerVote(voteState, handle) or VoteState.resolveWinner(voteState)
+    placeholders["{player_vote_theme}"] = getThemeLabel(option)
+  else
+    placeholders["{selected_theme}"] = getThemeLabel(defaultTheme)
+    placeholders["{player_vote_theme}"] = getThemeLabel(defaultTheme)
+  end
+  return placeholders
+end
+
+local function openMenu(session, handle, voteState)
+  local items = buildMenuItems()
+  local placeholders = buildMenuPlaceholders(handle, voteState)
+  if session then
+    return session.menu.open(handle, MENU_TITLE, MENU_SIZE, items, placeholders)
+  end
+  return ba.menu.open(handle, MENU_TITLE, MENU_SIZE, items, placeholders)
 end
 
 function M.handleVoteCommand(session, handle, args)
@@ -262,19 +297,26 @@ function M.handleVoteCommand(session, handle, args)
 
   if action == "vote" then
     if #args < 3 then
-      session.messages.sendRaw(handle, session.config.translation(handle, "votes.messages.invalid"))
+      local invalid = session.config.translation(handle, "votes.messages.invalid")
+      if invalid and invalid:match("%S") then
+        session.messages.sendRaw(handle, invalid)
+      end
       return true
     end
 
     local theme = args[3]:lower()
     if not isThemeValid(theme) then
-      session.messages.sendRaw(handle, session.config.translation(handle, "votes.messages.invalid"))
+      local invalid = session.config.translation(handle, "votes.messages.invalid")
+      if invalid and invalid:match("%S") then
+        session.messages.sendRaw(handle, invalid)
+      end
       return true
     end
     if not hasThemePermission(session, handle, theme) then
       local message = session.config.translation(handle, "votes.messages.no_permission")
       if message then
-        session.messages.sendRaw(handle, message:gsub("{theme}", getThemeLabel(theme)))
+        local themeLabel = getThemeLabel(theme)
+        session.messages.sendRaw(handle, (message:gsub("{theme}", function() return themeLabel end)))
       end
       return true
     end
@@ -287,8 +329,8 @@ function M.handleVoteCommand(session, handle, args)
     local cooldownRemaining = getRemainingVoteCooldownSeconds(handle)
     if cooldownRemaining > 0 then
       local message = session.config.translation(handle, "votes.messages.cooldown")
-      if message then
-        session.messages.sendRaw(handle, message:gsub("{time}", tostring(cooldownRemaining)))
+      if message and message:match("%S") then
+        session.messages.sendRaw(handle, (message:gsub("{time}", tostring(cooldownRemaining))))
       end
       return true
     end
@@ -299,13 +341,16 @@ function M.handleVoteCommand(session, handle, args)
 
     if previousVote ~= theme then
       local message = session.config.translation(handle, "votes.messages.broadcast")
-      if message and message ~= "" then
+      if message and message:match("%S") then
         local voteCount = VoteState.getVotes(voteState, theme)
-        message = message:gsub("{player}", session.player.name(handle))
-          :gsub("{theme}", getThemeLabel(theme))
+        local themeLabel = getThemeLabel(theme)
+        message = message:gsub("{player}", function() return session.player.name(handle) end)
+          :gsub("{theme}", function() return themeLabel end)
           :gsub("{votes}", tostring(voteCount))
         for _, p in ipairs(session.players()) do
-          session.messages.sendRaw(p, message)
+          if session.player.isOnline(p) then
+            session.messages.sendRaw(p, message)
+          end
         end
       end
     end
@@ -352,6 +397,10 @@ function M.handleVoteCommandWithoutContext(handle, args)
 
     local cooldownRemaining = getRemainingVoteCooldownSeconds(handle)
     if cooldownRemaining > 0 then
+      local message = ba.config.translation(nil, "votes.messages.cooldown")
+      if message and message:match("%S") then
+        ba.messages.sendRaw(handle, (message:gsub("{time}", tostring(cooldownRemaining))))
+      end
       openMenu(nil, handle, waiting)
       return true
     end
@@ -359,6 +408,17 @@ function M.handleVoteCommandWithoutContext(handle, args)
     local previousVote = VoteState.getPlayerVote(waiting, handle)
     VoteState.castVote(waiting, handle, theme)
     voteCooldowns[handle] = os.clock()
+
+    if previousVote ~= theme then
+      local message = ba.config.translation(nil, "votes.messages.broadcast")
+      if message and message:match("%S") then
+        local themeLabel = getThemeLabel(theme)
+        message = message:gsub("{player}", function() return ba.playerUtil.offlineName(handle) or "" end)
+          :gsub("{theme}", function() return themeLabel end)
+          :gsub("{votes}", tostring(VoteState.getVotes(waiting, theme)))
+        ba.messages.sendRaw(handle, message)
+      end
+    end
     openMenu(nil, handle, waiting)
     return true
   end
@@ -374,8 +434,7 @@ function M.handleVoteAction(handle, args)
 
   local phase = session.phase()
   if phase == "PLAYING" or phase == "ENDING" or phase == "FINISHED" then
-    session.messages.sendRaw(handle, session.config.translation(handle, "votes.messages.not_available"))
-    return true
+    return false
   end
 
   return M.handleVoteCommand(session, handle, args)

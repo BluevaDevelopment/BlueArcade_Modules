@@ -22,6 +22,33 @@ function M.centerLocation(loc)
   return { x = math.floor(loc.x) + 0.5, y = loc.y, z = math.floor(loc.z) + 0.5, yaw = loc.yaw, pitch = loc.pitch }
 end
 
+local function isAir(material)
+  return material == "AIR" or material == "CAVE_AIR" or material == "VOID_AIR"
+end
+
+local function halve(value)
+  if value >= 0 then return math.floor(value / 2) end
+  return -math.floor(-value / 2)
+end
+
+function M.findSafeTeleport(session, plot)
+  if not plot.min or not plot.max then
+    return plot.spawn
+  end
+  local centerX = halve(math.floor(plot.min.x) + math.floor(plot.max.x))
+  local centerZ = halve(math.floor(plot.min.z) + math.floor(plot.max.z))
+  local minY = math.min(math.floor(plot.min.y), math.floor(plot.max.y))
+  local maxY = math.max(math.floor(plot.min.y), math.floor(plot.max.y))
+
+  for y = minY + 1, maxY - 1 do
+    if isAir(session.world.blockTypeAt(centerX, y, centerZ)) and isAir(session.world.blockTypeAt(centerX, y + 1, centerZ)) then
+      return { x = centerX + 0.5, y = y, z = centerZ + 0.5, yaw = 0, pitch = 0 }
+    end
+  end
+
+  return { x = centerX + 0.5, y = minY + 1.0, z = centerZ + 0.5, yaw = 0, pitch = 0 }
+end
+
 function M.loadPlots(session)
   local totalPlots = session.dataAccess.getGameDataNumber("game.plots.total") or 0
   for i = 1, totalPlots do

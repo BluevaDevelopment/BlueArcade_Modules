@@ -42,6 +42,10 @@ local function newState()
   }
 end
 
+local function fillTheme(text, theme)
+  return (text:gsub("{theme}", function() return theme end))
+end
+
 local function formatTime(totalSeconds)
   local minutes = math.floor(totalSeconds / 60)
   local seconds = totalSeconds % 60
@@ -49,8 +53,11 @@ local function formatTime(totalSeconds)
 end
 
 function M.startGame(session)
-  session.state = newState()
+  session.summary.setGameSummaryEnabled(false)
+  session.summary.setFinalSummaryEnabled(false)
+
   session.scheduler.cancelArenaTasks()
+  session.state = newState()
 
   session.state.voteState = voteService.createVoteState()
   voteService.applyPendingVotes(session)
@@ -62,30 +69,36 @@ function M.startGame(session)
   M.startParticleTask(session)
 
   for _, handle in ipairs(session.players()) do
-    plotService.teleportToPlot(session, handle)
+    if session.player.isOnline(handle) then
+      plotService.teleportToPlot(session, handle)
+    end
   end
 end
 
 function M.handleCountdownTick(session, secondsLeft)
   for _, handle in ipairs(session.players()) do
-    session.sounds.play(handle, "sounds.starting_game.countdown")
-    local title = (session.coreConfig.language(handle, "titles.starting_game.title") or "")
-      :gsub("{game_display_name}", "Build Battle"):gsub("{time}", tostring(secondsLeft))
-    local subtitle = (session.coreConfig.language(handle, "titles.starting_game.subtitle") or "")
-      :gsub("{game_display_name}", "Build Battle"):gsub("{time}", tostring(secondsLeft))
-    session.titles.sendRaw(handle, title, subtitle, 0, 20, 5)
+    if session.player.isOnline(handle) then
+      session.sounds.play(handle, session.coreConfig.getSound("sounds.starting_game.countdown"))
+      local title = (session.coreConfig.language(handle, "titles.starting_game.title") or "")
+        :gsub("{game_display_name}", "Build Battle"):gsub("{time}", tostring(secondsLeft))
+      local subtitle = (session.coreConfig.language(handle, "titles.starting_game.subtitle") or "")
+        :gsub("{game_display_name}", "Build Battle"):gsub("{time}", tostring(secondsLeft))
+      session.titles.sendRaw(handle, title, subtitle, 0, 20, 5)
+    end
   end
 end
 
 function M.handleCountdownFinish(session)
   for _, handle in ipairs(session.players()) do
-    session.sounds.play(handle, "sounds.starting_game.start")
+    if session.player.isOnline(handle) then
+      session.sounds.play(handle, session.coreConfig.getSound("sounds.starting_game.start"))
+    end
   end
 end
 
 local function readBuildTimeSeconds(session)
   local ticks = session.dataAccess.getGameDataNumber("basic.time")
-  if ticks and ticks > 0 then
+  if ticks ~= nil then
     return math.max(10, math.floor(ticks))
   end
   return 300
@@ -94,7 +107,9 @@ end
 local function updateScoreboard(session)
   local placeholders = { theme = session.state.selectedTheme, time = formatTime(session.state.buildTimeLeft) }
   for _, handle in ipairs(session.players()) do
-    session.scoreboard.update(handle, "scoreboard.default", placeholders)
+    if session.player.isOnline(handle) then
+      session.scoreboard.update(handle, "scoreboard.default", placeholders)
+    end
   end
 end
 
@@ -105,7 +120,9 @@ local function broadcastTimeMessage(session, path, seconds)
   end
   local message = template:gsub("{time}", tostring(seconds))
   for _, handle in ipairs(session.players()) do
-    session.messages.sendRaw(handle, message)
+    if session.player.isOnline(handle) then
+      session.messages.sendRaw(handle, message)
+    end
   end
 end
 
@@ -144,7 +161,9 @@ local function startBuildTimer(session)
 
     if notificationSeconds[timeLeft] then
       for _, handle in ipairs(session.players()) do
-        session.sounds.play(handle, "sounds.in_game.countdown")
+        if session.player.isOnline(handle) then
+          session.sounds.play(handle, session.coreConfig.getSound("sounds.in_game.countdown"))
+        end
       end
       broadcastTimeMessage(session, "build.time_remaining", timeLeft)
     end
@@ -159,28 +178,37 @@ function M.beginPlaying(session)
 
   local theme = session.state.selectedTheme
   for _, handle in ipairs(session.players()) do
-    session.player.setGameMode(handle, "CREATIVE")
-    session.player.setAllowFlight(handle, true)
-    session.player.setFlying(handle, true)
-    session.player.setHealth(handle, 20.0)
-    session.player.setFoodLevel(handle, 20)
-    session.player.setSaturation(handle, 20.0)
-    session.player.setFireTicks(handle, 0)
-    session.player.clearInventory(handle)
-    optionsService.giveOptionsItem(session, handle)
+    if session.player.isOnline(handle) then
+      session.player.setGameMode(handle, "CREATIVE")
+      session.player.setAllowFlight(handle, true)
+      session.player.setFlying(handle, true)
+      session.player.setHealth(handle, 20.0)
+      session.player.setFoodLevel(handle, 20)
+      session.player.setSaturation(handle, 20.0)
+      session.player.setFireTicks(handle, 0)
+      session.player.clearInventory(handle)
+      optionsService.giveOptionsItem(session, handle)
 
-    local title = session.config.translation(handle, "titles.theme_reveal.title")
-    local subtitle = session.config.translation(handle, "titles.theme_reveal.subtitle")
-    if title and subtitle then
-      session.titles.sendRaw(handle, title, subtitle:gsub("{theme}", theme), 0, 40, 20)
+      session.scheduler.runLater("arena_" .. session.arenaId .. "_flight_" .. tostring(handle), function()
+        if session.player.isOnline(handle) and session.state.phase == "BUILDING" then
+          session.player.setAllowFlight(handle, true)
+          session.player.setFlying(handle, true)
+        end
+      end, 2)
+
+      local title = session.config.translation(handle, "titles.theme_reveal.title")
+      local subtitle = session.config.translation(handle, "titles.theme_reveal.subtitle")
+      if title and subtitle then
+        session.titles.sendRaw(handle, fillTheme(title, theme), fillTheme(subtitle, theme), 0, 40, 20)
+      end
+
+      local broadcast = session.config.translation(handle, "build.theme_broadcast")
+      if broadcast then
+        session.messages.sendRaw(handle, fillTheme(broadcast, theme))
+      end
+
+      session.scoreboard.show(handle, "scoreboard.default")
     end
-
-    local broadcast = session.config.translation(handle, "build.theme_broadcast")
-    if broadcast then
-      session.messages.sendRaw(handle, broadcast:gsub("{theme}", theme))
-    end
-
-    session.scoreboard.show(handle, "scoreboard.default")
   end
 
   updateScoreboard(session)
@@ -191,21 +219,23 @@ function M.endBuildPhase(session)
   session.state.phase = "PLOT_VOTING"
 
   for _, handle in ipairs(session.players()) do
-    session.player.setGameMode(handle, "SURVIVAL")
-    session.player.clearInventory(handle)
-    session.player.resetTime(handle)
-    session.player.resetWeather(handle)
-    optionsService.removeOptionsItem(session, handle)
+    if session.player.isOnline(handle) then
+      session.player.setGameMode(handle, "SURVIVAL")
+      session.player.clearInventory(handle)
+      session.player.resetTime(handle)
+      session.player.resetWeather(handle)
+      optionsService.removeOptionsItem(session, handle)
 
-    local title = session.config.translation(handle, "titles.build_ended.title")
-    local subtitle = session.config.translation(handle, "titles.build_ended.subtitle")
-    if title and subtitle then
-      session.titles.sendRaw(handle, title, subtitle, 0, 30, 10)
-    end
+      local title = session.config.translation(handle, "titles.build_ended.title")
+      local subtitle = session.config.translation(handle, "titles.build_ended.subtitle")
+      if title and subtitle then
+        session.titles.sendRaw(handle, title, subtitle, 0, 30, 10)
+      end
 
-    local message = session.config.translation(handle, "build.build_ended")
-    if message then
-      session.messages.sendRaw(handle, message)
+      local message = session.config.translation(handle, "build.build_ended")
+      if message then
+        session.messages.sendRaw(handle, message)
+      end
     end
   end
 
@@ -229,6 +259,30 @@ function M.startParticleTask(session)
   end, 20, 20)
 end
 
+local function resetWorldDefaults(session)
+  session.world.setTime(1000)
+  session.world.setStorm(false)
+  session.world.setThundering(false)
+end
+
+local function resetPlayerStates(session)
+  for _, handle in ipairs(session.players()) do
+    session.player.setGameMode(handle, "SURVIVAL")
+    session.player.resetTime(handle)
+    session.player.resetWeather(handle)
+    session.player.resetMaxHealth(handle)
+    session.player.setHealth(handle, math.min(session.player.health(handle), 20.0))
+  end
+end
+
+local function clearPlayerInventories(session)
+  for _, handle in ipairs(session.players()) do
+    session.player.clearInventory(handle)
+    session.player.clearArmor(handle)
+    session.player.setItemInOffHand(handle, "AIR")
+  end
+end
+
 function M.finishGame(session)
   session.scheduler.cancelArenaTasks()
 
@@ -236,18 +290,17 @@ function M.finishGame(session)
   plotService.regeneratePlotFloors(session)
   session.state.plotParticles = {}
 
-  session.world.setTime(1000)
-  session.world.setStorm(false)
-  session.world.setThundering(false)
+  resetWorldDefaults(session)
+  resetPlayerStates(session)
+  clearPlayerInventories(session)
+end
 
-  for _, handle in ipairs(session.players()) do
-    session.player.setGameMode(handle, "SURVIVAL")
-    session.player.resetTime(handle)
-    session.player.resetWeather(handle)
-    session.player.resetMaxHealth(handle)
-    session.player.setHealth(handle, math.min(session.player.health(handle), 20.0))
-    session.player.clearInventory(handle)
-  end
+function M.shutdown(session)
+  session.scheduler.cancelModuleTasks()
+  if session.state then session.state.plotParticles = {} end
+  resetWorldDefaults(session)
+  resetPlayerStates(session)
+  clearPlayerInventories(session)
 end
 
 function M.getCustomPlaceholders(session, handle)

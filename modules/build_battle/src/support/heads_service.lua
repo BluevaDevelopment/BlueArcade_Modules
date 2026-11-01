@@ -83,7 +83,12 @@ local function findCategory(id)
   return nil
 end
 
+local function stripColor(text)
+  return (text:gsub("<[^>]+>", ""):gsub("&[0-9a-fk-or]", ""))
+end
+
 function M.openCategoriesMenu(session, handle)
+  local size = math.min(54, (math.floor((#CATEGORIES + 8) / 9) + 1) * 9)
   local items = {}
   for i, cat in ipairs(CATEGORIES) do
     items[#items + 1] = {
@@ -96,15 +101,15 @@ function M.openCategoriesMenu(session, handle)
     }
   end
   items[#items + 1] = {
-    slot = BACK_SLOT,
+    slot = size - 1,
     material = "ARROW",
     amount = 1,
     name = session.config.translation(handle, "options.banner.back") or "Back",
     lore = {},
-    actions = { "MODULE;build_battle;options menu main" },
+    actions = { "CLOSE" },
   }
   local title = session.config.translation(handle, "options.heads.title") or "Player Heads"
-  session.menu.open(handle, title, 54, items, {})
+  session.menu.open(handle, title, size, items, {})
 end
 
 function M.openHeadsMenu(session, handle, categoryId)
@@ -133,7 +138,8 @@ function M.openHeadsMenu(session, handle, categoryId)
     actions = { "MODULE;build_battle;options heads menu" },
   }
   local titleTemplate = session.config.translation(handle, "options.heads.category_title") or "{category}"
-  session.menu.open(handle, titleTemplate:gsub("{category}", category.name), 54, items, {})
+  local categoryName = stripColor(category.name)
+  session.menu.open(handle, (titleTemplate:gsub("{category}", function() return categoryName end)), 54, items, {})
 end
 
 function M.takeHead(session, handle, categoryId, index)

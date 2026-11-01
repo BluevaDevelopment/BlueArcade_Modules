@@ -26,11 +26,18 @@ local function calculateSortedResults(session)
   return sorted
 end
 
+local function placeName(session, handle)
+  if session.player.isOnline(handle) then
+    return session.player.name(handle)
+  end
+  return "???"
+end
+
 local function sendResultMessages(session, sorted)
   local basePlaceholders = {}
   for i = 1, 5 do
     if sorted[i] then
-      basePlaceholders["place_" .. i] = session.player.name(sorted[i].handle)
+      basePlaceholders["place_" .. i] = placeName(session, sorted[i].handle)
       basePlaceholders["score_" .. i] = tostring(sorted[i].score)
     else
       basePlaceholders["place_" .. i] = "-"
@@ -40,7 +47,7 @@ local function sendResultMessages(session, sorted)
 
   for _, handle in ipairs(session.players()) do
     local lines = session.config.translationList(handle, "messages.result_lines")
-    if #lines > 0 then
+    if session.player.isOnline(handle) and #lines > 0 then
       local playerPos, playerScore = 0, 0
       for i, entry in ipairs(sorted) do
         if entry.handle == handle then
@@ -68,7 +75,7 @@ local function showFinalScoreboard(session, sorted)
   local basePlaceholders = {}
   for i = 1, 5 do
     if sorted[i] then
-      basePlaceholders["place_" .. i] = session.player.name(sorted[i].handle)
+      basePlaceholders["place_" .. i] = placeName(session, sorted[i].handle)
       basePlaceholders["score_" .. i] = tostring(sorted[i].score)
     else
       basePlaceholders["place_" .. i] = "-"
@@ -78,19 +85,22 @@ local function showFinalScoreboard(session, sorted)
   basePlaceholders.players = tostring(#session.players())
 
   for _, handle in ipairs(session.players()) do
-    local playerPos, playerScore = 0, 0
-    for i, entry in ipairs(sorted) do
-      if entry.handle == handle then
-        playerPos, playerScore = i, entry.score
-        break
+    local lines = session.config.translationList(handle, "messages.result_lines")
+    if session.player.isOnline(handle) and #lines > 0 then
+      local playerPos, playerScore = 0, 0
+      for i, entry in ipairs(sorted) do
+        if entry.handle == handle then
+          playerPos, playerScore = i, entry.score
+          break
+        end
       end
-    end
-    local placeholders = {}
-    for k, v in pairs(basePlaceholders) do placeholders[k] = v end
-    placeholders.player_position = playerPos > 0 and tostring(playerPos) or "-"
-    placeholders.player_score = tostring(playerScore)
+      local placeholders = {}
+      for k, v in pairs(basePlaceholders) do placeholders[k] = v end
+      placeholders.player_position = playerPos > 0 and tostring(playerPos) or "-"
+      placeholders.player_score = tostring(playerScore)
 
-    session.scoreboard.showFinalModule(handle, "scoreboard.final.winner", placeholders)
+      session.scoreboard.showFinalModule(handle, "scoreboard.final.winner", placeholders)
+    end
   end
 end
 
@@ -98,26 +108,31 @@ local function sendWinnerTitles(session, winner)
   if not winner then
     return
   end
+  local winnerName = session.player.name(winner)
   for _, handle in ipairs(session.players()) do
-    local title = session.config.translation(handle, "titles.winner.title")
-    local subtitle = session.config.translation(handle, "titles.winner.subtitle")
-    if title and subtitle then
-      session.titles.sendRaw(handle, title, subtitle:gsub("{player}", session.player.name(winner)), 0, 40, 20)
+    if session.player.isOnline(handle) then
+      local title = session.config.translation(handle, "titles.winner.title")
+      local subtitle = session.config.translation(handle, "titles.winner.subtitle")
+      if title and subtitle then
+        session.titles.sendRaw(handle, title, (subtitle:gsub("{player}", function() return winnerName end)), 0, 40, 20)
+      end
     end
   end
 end
 
 local function recordStats(session, sorted)
   for _, entry in ipairs(sorted) do
-    if entry.score > 0 then
-      session.stats.add(entry.handle, "points_total", entry.score)
-    end
-    local highest = session.stats.get(entry.handle, "points_highest")
-    if entry.score > highest then
-      session.stats.add(entry.handle, "points_highest", entry.score - highest)
+    if session.player.isOnline(entry.handle) then
+      if entry.score > 0 then
+        session.stats.add(entry.handle, "points_total", entry.score)
+      end
+      local highest = session.stats.get(entry.handle, "points_highest")
+      if entry.score > highest then
+        session.stats.add(entry.handle, "points_highest", entry.score - highest)
+      end
     end
   end
-  if sorted[1] then
+  if sorted[1] and session.player.isOnline(sorted[1].handle) then
     session.stats.add(sorted[1].handle, "wins", 1)
   end
   for _, handle in ipairs(session.players()) do
@@ -135,17 +150,26 @@ function M.endGame(session)
 
   local sorted = calculateSortedResults(session)
   local winner = sorted[1] and sorted[1].handle or nil
+  if winner and not session.player.isOnline(winner) then
+    winner = nil
+  end
   if winner then
     session.setWinner(winner)
   end
 
   if winner then
     local winnerPlot = session.state.playerPlot[winner]
-    local target = winnerPlot and winnerPlot.spawn or session.state.playerPlotSpawn[winner]
+    local target
+    if winnerPlot then
+      target = PlotService.findSafeTeleport(session, winnerPlot)
+    else
+      target = session.state.playerPlotSpawn[winner]
+    end
     if target then
-      local centered = PlotService.centerLocation(target)
       for _, handle in ipairs(session.players()) do
-        session.player.teleport(handle, centered)
+        if session.player.isOnline(handle) then
+          session.player.teleport(handle, target)
+        end
       end
     end
   end

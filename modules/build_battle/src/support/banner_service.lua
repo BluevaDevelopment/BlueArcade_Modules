@@ -37,7 +37,7 @@ local M = {}
 
 local function sendMessage(session, handle, path)
   local message = session.config.translation(handle, path)
-  if message then
+  if message and message:match("%S") then
     session.messages.sendRaw(handle, message)
   end
 end
@@ -62,7 +62,7 @@ end
 local function getBuilder(session, handle)
   local builder = session.state.bannerBuilder[handle]
   if not builder then
-    builder = { baseColor = nil, layers = {}, pendingPattern = nil }
+    builder = { baseColor = nil, layers = {} }
     session.state.bannerBuilder[handle] = builder
   end
   return builder
@@ -81,12 +81,12 @@ local function createItem(session, handle, builder)
     slot = CREATE_SLOT, material = builder.baseColor and (builder.baseColor .. "_BANNER") or "WHITE_BANNER", amount = 1,
     name = session.config.translation(handle, "options.banner.create") or "Create Banner",
     lore = { "<gray>Click to add this banner to your inventory.</gray>" },
-    actions = { "MODULE;build_battle;options banner create" },
+    actions = { "MODULE;build_battle;options banner create", "CLOSE" },
   }
 end
 
 function M.openBaseColorMenu(session, handle)
-  session.state.bannerBuilder[handle] = { baseColor = nil, layers = {}, pendingPattern = nil }
+  session.state.bannerBuilder[handle] = { baseColor = nil, layers = {} }
   local builder = session.state.bannerBuilder[handle]
 
   local items = {}
@@ -96,7 +96,7 @@ function M.openBaseColorMenu(session, handle)
       actions = { "MODULE;build_battle;options banner color " .. color },
     }
   end
-  items[#items + 1] = backItem(session, handle, "MODULE;build_battle;options menu main")
+  items[#items + 1] = backItem(session, handle, "CLOSE")
   items[#items + 1] = createItem(session, handle, builder)
 
   local title = session.config.translation(handle, "options.banner.color_title") or "Banner Color"
@@ -106,14 +106,22 @@ end
 function M.openLayerMenu(session, handle)
   local builder = getBuilder(session, handle)
   local items = {}
-  for i, pattern in ipairs(PATTERN_NAMES) do
+  local slot = 0
+  for _, pattern in ipairs(PATTERN_NAMES) do
+    if slot == BACK_SLOT or slot == CREATE_SLOT then
+      slot = slot + 1
+    end
+    if slot >= 54 then
+      break
+    end
     items[#items + 1] = {
-      slot = i - 1, material = (builder.baseColor or "WHITE") .. "_BANNER", amount = 1,
+      slot = slot, material = (builder.baseColor or "WHITE") .. "_BANNER", amount = 1,
       name = "<white>" .. formatEnumName(pattern), lore = { "<gray>Click to add this pattern.</gray>" },
       actions = { "MODULE;build_battle;options banner pattern " .. pattern },
     }
+    slot = slot + 1
   end
-  items[#items + 1] = backItem(session, handle, "MODULE;build_battle;options banner")
+  items[#items + 1] = backItem(session, handle, "CLOSE")
   items[#items + 1] = createItem(session, handle, builder)
 
   local title = session.config.translation(handle, "options.banner.layer_title") or "Banner Pattern"
@@ -123,14 +131,22 @@ end
 function M.openLayerColorMenu(session, handle)
   local builder = getBuilder(session, handle)
   local items = {}
-  for i, color in ipairs(DYE_COLORS) do
+  local slot = 0
+  for _, color in ipairs(DYE_COLORS) do
+    if slot == BACK_SLOT or slot == CREATE_SLOT then
+      slot = slot + 1
+    end
+    if slot >= 54 then
+      break
+    end
     items[#items + 1] = {
-      slot = i - 1, material = color .. "_BANNER", amount = 1, name = "<light_purple>" .. formatEnumName(color),
+      slot = slot, material = color .. "_BANNER", amount = 1, name = "<light_purple>" .. formatEnumName(color),
       lore = { "<gray>Click to use this color.</gray>" },
       actions = { "MODULE;build_battle;options banner pattern_color " .. color },
     }
+    slot = slot + 1
   end
-  items[#items + 1] = backItem(session, handle, "MODULE;build_battle;options banner")
+  items[#items + 1] = backItem(session, handle, "CLOSE")
   items[#items + 1] = createItem(session, handle, builder)
 
   local title = session.config.translation(handle, "options.banner.layer_color_title") or "Pattern Color"
@@ -146,15 +162,15 @@ end
 
 local function selectPattern(session, handle, pattern)
   local builder = getBuilder(session, handle)
-  builder.pendingPattern = pattern
+  builder.layers[#builder.layers + 1] = { color = contrastColor(builder.baseColor), pattern = pattern }
   M.openLayerColorMenu(session, handle)
 end
 
 local function selectPatternColor(session, handle, color)
   local builder = getBuilder(session, handle)
-  if builder.pendingPattern then
-    builder.layers[#builder.layers + 1] = { color = color, pattern = builder.pendingPattern }
-    builder.pendingPattern = nil
+  local last = builder.layers[#builder.layers]
+  if last then
+    builder.layers[#builder.layers] = { color = color, pattern = last.pattern }
   end
   M.openLayerMenu(session, handle)
 end

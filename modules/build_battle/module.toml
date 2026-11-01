@@ -6,7 +6,7 @@ type = "MINIGAME"
 api = "^1.0"
 entry = "src/main.lua"
 authors = ["Blueva", "Whiron"]
-description = "Vote for a theme, build your creation, then vote on everyone else's builds."
+description = "Vote for a theme, build within the time limit, and rate each other's creations."
 disabledRequirements = ["SPAWNS"]
 
 [replaces]

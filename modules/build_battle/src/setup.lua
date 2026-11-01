@@ -10,7 +10,7 @@
 local M = {}
 
 local function msg(ctx, key)
-  local message = ba.config.translation(nil, "setup_messages." .. key)
+  local message = ba.config.translation(ctx.player, "setup_messages." .. key)
   return message or ""
 end
 
@@ -58,6 +58,10 @@ local function boundsOf(pos1, pos2)
 end
 
 local function handlePlotAdd(ctx)
+  if not ctx.isPlayer then
+    return true
+  end
+
   if not ctx.selection.hasCompleteSelection() then
     ctx.reply(msg(ctx, "plot.add.must_use_stick"))
     return true
@@ -95,8 +99,8 @@ local function handlePlotAdd(ctx)
   ctx.data.setInt("game.plots.total", newPlotNumber)
   ctx.data.save()
 
-  local x = math.abs(pos2.x - pos1.x) + 1
-  local z = math.abs(pos2.z - pos1.z) + 1
+  local x = math.floor(math.abs(pos2.x - pos1.x)) + 1
+  local z = math.floor(math.abs(pos2.z - pos1.z)) + 1
   local blocks = x * height * z
 
   ctx.reply(msg(ctx, "plot.add.set")
@@ -115,11 +119,11 @@ local function handlePlotAdd(ctx)
 end
 
 local function parsePlotId(ctx, idArg)
-  local plotId = tonumber(idArg)
-  if not plotId or plotId ~= math.floor(plotId) then
+  if not idArg:match("^[+-]?%d+$") then
     ctx.reply(msg(ctx, "plot.invalid_id"))
     return nil
   end
+  local plotId = tonumber(idArg)
   local totalPlots = ctx.data.getInt("game.plots.total", 0)
   if plotId < 1 or plotId > totalPlots then
     ctx.reply(msg(ctx, "plot.not_found"))
@@ -136,6 +140,10 @@ local function handlePlotSet(ctx)
   end
   local plotId = parsePlotId(ctx, idArg)
   if not plotId then
+    return true
+  end
+
+  if not ctx.isPlayer then
     return true
   end
 
@@ -172,8 +180,8 @@ local function handlePlotSet(ctx)
   ctx.data.setLocation(basePath .. ".spawn", ctx.playerLocation)
   ctx.data.save()
 
-  local x = math.abs(pos2.x - pos1.x) + 1
-  local z = math.abs(pos2.z - pos1.z) + 1
+  local x = math.floor(math.abs(pos2.x - pos1.x)) + 1
+  local z = math.floor(math.abs(pos2.z - pos1.z)) + 1
   local blocks = x * height * z
 
   ctx.reply(msg(ctx, "plot.set.success")
@@ -272,7 +280,7 @@ function M.register()
   ba.setup.on("plot", handlePlot)
 
   ba.setup.status("plot", function(ctx)
-    return ctx.data.getInt("game.plots.total", 0) > 0
+    return ctx.data.getInt("game.plots.total", 0) > 0 or ctx.data.has("game.plot.bounds.min.x")
   end)
 end
 

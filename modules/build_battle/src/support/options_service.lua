@@ -69,7 +69,7 @@ local function buildMainMenuItems(session, handle)
       actions = { "MODULE;build_battle;options menu weather" } },
     { slot = 14, material = "OAK_PLANKS", amount = 1, name = "<gold>Change Floor</gold>",
       lore = { "<gray>Change your plot floor material.</gray>", "<green>Click to activate</green>" },
-      actions = { "MODULE;build_battle;options floor" } },
+      actions = { "MODULE;build_battle;options floor", "CLOSE" } },
     { slot = 16, material = "GRASS_BLOCK", amount = 1, name = "<dark_green>Biome</dark_green>",
       lore = { "<gray>Change the biome of your plot.</gray>", "<green>Click to open</green>" },
       actions = { "MODULE;build_battle;options biome" } },
@@ -84,7 +84,7 @@ local function buildMainMenuItems(session, handle)
       actions = { "MODULE;build_battle;options banner" } },
     { slot = 25, material = "BARRIER", amount = 1, name = "<red>Reset Plot</red>",
       lore = { "<gray>Clear your plot and reset the floor.</gray>", "<red>Click to reset</red>" },
-      actions = { "MODULE;build_battle;options reset" } },
+      actions = { "MODULE;build_battle;options reset", "CLOSE" } },
     { slot = 40, material = "RED_DYE", amount = 1, name = "<red>Close</red>",
       lore = { "<gray>Close this menu.</gray>" },
       actions = { "CLOSE" } },
@@ -130,7 +130,7 @@ local function buildBiomeMenuItems(session, handle)
       amount = 1,
       name = entry.name,
       lore = {},
-      actions = { "MODULE;build_battle;options biome_select " .. entry.biome },
+      actions = { "MODULE;build_battle;options biome_select " .. entry.biome, "CLOSE" },
     }
   end
   return items
@@ -139,13 +139,34 @@ end
 function M.openMenu(session, handle, menuId)
   local title, items, size
   if menuId == "time" then
-    title, items, size = session.config.translation(handle, "options.time.title") or "Change Time", buildTimeMenuItems(), 27
+    title, items, size = "<yellow>Change Time</yellow>", buildTimeMenuItems(), 27
   elseif menuId == "weather" then
-    title, items, size = session.config.translation(handle, "options.weather.title") or "Change Weather", buildWeatherMenuItems(), 27
+    title, items, size = "<aqua>Change Weather</aqua>", buildWeatherMenuItems(), 27
+  elseif menuId == "main" then
+    title, items, size = "<gold><bold>Build Options</bold></gold>", buildMainMenuItems(session, handle), 45
   else
-    title, items, size = session.config.translation(handle, "options.menu.title") or "Build Options", buildMainMenuItems(session, handle), 45
+    return false
   end
-  return session.menu.open(handle, title, size, items, {})
+  if session then
+    return session.menu.open(handle, title, size, items, {})
+  end
+  return ba.menu.open(handle, title, size, items, {})
+end
+
+function M.openMenuById(session, handle, menuId)
+  if menuId == nil then
+    return false
+  end
+  local normalized = menuId:lower()
+  if normalized:sub(1, #"build_battle_options_") == "build_battle_options_" then
+    normalized = normalized:sub(#"build_battle_options_" + 1)
+  elseif normalized:sub(1, #"options_") == "options_" then
+    normalized = normalized:sub(#"options_" + 1)
+  end
+  if normalized == "time" or normalized == "weather" then
+    return M.openMenu(session, handle, normalized)
+  end
+  return M.openMenu(session, handle, "main")
 end
 
 function M.handleOptionsClick(session, handle)
@@ -162,7 +183,7 @@ end
 local function getPlotMembers(session, plot)
   local members = {}
   for _, handle in ipairs(session.players()) do
-    if getPlot(session, handle) == plot then
+    if session.player.isOnline(handle) and getPlot(session, handle) == plot then
       members[#members + 1] = handle
     end
   end
@@ -171,7 +192,7 @@ end
 
 local function sendMessage(session, handle, path)
   local message = session.config.translation(handle, path)
-  if message then
+  if message and message:match("%S") then
     session.messages.sendRaw(handle, message)
   end
 end
@@ -303,15 +324,33 @@ local function selectBiome(session, handle, biomeName)
 end
 
 function M.handleModuleAction(session, handle, args, plotService)
-  local action = args[1] and args[1]:lower()
+  if #args == 0 then
+    return false
+  end
+
+  local action = args[1]:lower()
+  local idx = 1
+  if action == "options" and #args > 1 then
+    action = args[2]:lower()
+    idx = 2
+  end
+
   if action == "menu" then
-    M.openMenu(session, handle, args[2] and args[2]:lower() or "main")
-    return true
-  elseif action == "time" then
-    if args[2] then applyTime(session, handle, args[2]) end
+    if #args > idx then
+      return M.openMenuById(session, handle, args[idx + 1])
+    end
+    return M.openMenu(session, handle, "main")
+  end
+
+  if not session then
+    return action == "time" or action == "weather" or action == "floor" or action == "reset" or action == "biome"
+  end
+
+  if action == "time" then
+    if #args > idx then applyTime(session, handle, args[idx + 1]) end
     return true
   elseif action == "weather" then
-    if args[2] then applyWeather(session, handle, args[2]) end
+    if #args > idx then applyWeather(session, handle, args[idx + 1]) end
     return true
   elseif action == "floor" then
     enterFloorChangeMode(session, handle)
@@ -323,14 +362,20 @@ function M.handleModuleAction(session, handle, args, plotService)
     openBiomeMenu(session, handle)
     return true
   elseif action == "biome_select" then
-    if args[2] then selectBiome(session, handle, args[2]:upper()) end
+    if #args > idx then selectBiome(session, handle, args[idx + 1]:upper()) end
     return true
-  elseif action == "banner" then
-    return bannerService.handleModuleAction(session, handle, args)
+  end
+
+  local rest = {}
+  for i = idx, #args do
+    rest[#rest + 1] = args[i]
+  end
+  if action == "banner" then
+    return bannerService.handleModuleAction(session, handle, rest)
   elseif action == "particle" then
-    return particleService.handleModuleAction(session, handle, args)
+    return particleService.handleModuleAction(session, handle, rest)
   elseif action == "heads" then
-    return headsService.handleModuleAction(session, handle, args)
+    return headsService.handleModuleAction(session, handle, rest)
   end
   return false
 end

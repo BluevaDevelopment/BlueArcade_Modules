@@ -58,7 +58,7 @@ function M.register()
       local plot = session.state.playerPlot[e.player]
       if plot then
         if not isInsidePlot(plot, e.to) then
-          e.setTo(plotService.centerLocation(plot.spawn))
+          session.player.teleport(e.player, plotService.findSafeTeleport(session, plot))
         end
         return
       end
@@ -67,7 +67,7 @@ function M.register()
     if not session.isInsideBounds(e.to) then
       local spawn = session.state.playerPlotSpawn[e.player]
       if spawn then
-        e.setTo(spawn)
+        session.player.teleport(e.player, spawn)
       end
     end
   end)
@@ -132,6 +132,15 @@ function M.register()
 
   ba.events.on("player_damage_by_entity", function(session, e)
     if session.isPlaying(e.target) then
+      e:cancel()
+    end
+  end)
+
+  ba.events.on("inventory_click", function(session, e)
+    if not session.isPlaying(e.player) then
+      return
+    end
+    if session.state.phase == "PLOT_VOTING" and e.clickedInventoryType ~= "PLAYER" then
       e:cancel()
     end
   end)

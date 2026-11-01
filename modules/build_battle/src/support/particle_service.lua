@@ -56,7 +56,7 @@ local M = {}
 
 local function sendMessage(session, handle, path)
   local message = session.config.translation(handle, path)
-  if message then
+  if message and message:match("%S") then
     session.messages.sendRaw(handle, message)
   end
 end
@@ -73,7 +73,7 @@ function M.openParticleMenu(session, handle)
     end
     items[#items + 1] = {
       slot = slot, material = entry.icon, amount = 1, name = entry.name, lore = {},
-      actions = { "MODULE;build_battle;options particle place " .. entry.effect },
+      actions = { "MODULE;build_battle;options particle place " .. entry.effect, "CLOSE" },
     }
     slot = slot + 1
   end
@@ -81,12 +81,12 @@ function M.openParticleMenu(session, handle)
   items[#items + 1] = {
     slot = BACK_SLOT, material = "ARROW", amount = 1,
     name = session.config.translation(handle, "options.banner.back") or "Back", lore = {},
-    actions = { "MODULE;build_battle;options menu main" },
+    actions = { "CLOSE" },
   }
   items[#items + 1] = {
     slot = REMOVE_SLOT, material = "BARRIER", amount = 1,
     name = "<red>Remove Particles", lore = {},
-    actions = { "MODULE;build_battle;options particle remove_menu" },
+    actions = { "CLOSE", "MODULE;build_battle;options particle remove_menu" },
   }
 
   local title = session.config.translation(handle, "options.particle.title") or "Particles"
@@ -99,24 +99,26 @@ function M.openRemoveMenu(session, handle)
     return
   end
   local particles = session.state.plotParticles[handle] or {}
+  local size = math.max(27, math.min(54, math.floor((#particles + 8) / 9) * 9 + 9))
   local items = {}
   for i, particle in ipairs(particles) do
-    if i - 1 >= 53 then
+    if i - 1 >= size then
       break
     end
+    local locStr = string.format("%d, %d, %d", math.floor(particle.location.x), math.floor(particle.location.y), math.floor(particle.location.z))
     items[#items + 1] = {
       slot = i - 1, material = "BLAZE_POWDER", amount = 1,
-      name = "<yellow>" .. particle.effect, lore = { "<red>Click to remove" },
-      actions = { "MODULE;build_battle;options particle remove " .. (i - 1) },
+      name = "<yellow>" .. particle.effect, lore = { "<gray>Location: " .. locStr, "<red>Click to remove" },
+      actions = { "MODULE;build_battle;options particle remove " .. (i - 1), "CLOSE" },
     }
   end
   items[#items + 1] = {
-    slot = 53, material = "ARROW", amount = 1,
+    slot = size - 1, material = "ARROW", amount = 1,
     name = session.config.translation(handle, "options.banner.back") or "Back", lore = {},
-    actions = { "MODULE;build_battle;options particle menu" },
+    actions = {},
   }
-  local title = (session.config.translation(handle, "options.particle.title") or "Particles") .. " - Remove"
-  session.menu.open(handle, title, 54, items, {})
+  local title = (session.config.translation(handle, "options.particle.title") or "") .. " - Remove"
+  session.menu.open(handle, title, size, items, {})
 end
 
 local function placeParticle(session, handle, effect)

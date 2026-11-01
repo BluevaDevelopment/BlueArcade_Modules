@@ -17,7 +17,8 @@ local function loadVoteItemsConfig(session)
   local items = {}
   for _, key in ipairs(VOTE_ITEM_KEYS) do
     local prefix = "vote_items." .. key
-    items[key] = {
+    items[#items + 1] = {
+      key = key,
       enabled = session.config.getBoolean(prefix .. ".enabled", false),
       material = session.config.getString(prefix .. ".material"),
       slot = session.config.getInt(prefix .. ".slot", 0),
@@ -30,7 +31,7 @@ local function loadVoteItemsConfig(session)
 end
 
 local function resolveVoteEntry(session, material)
-  for _, entry in pairs(loadVoteItemsConfig(session)) do
+  for _, entry in ipairs(loadVoteItemsConfig(session)) do
     if entry.material and entry.material:upper() == material then
       return entry
     end
@@ -39,7 +40,7 @@ local function resolveVoteEntry(session, material)
 end
 
 local function giveVoteItems(session, handle)
-  for _, config in pairs(loadVoteItemsConfig(session)) do
+  for _, config in ipairs(loadVoteItemsConfig(session)) do
     if config.enabled and config.material and config.slot >= 0 and config.slot <= 8 then
       session.player.giveEnchantedItem(handle, config.material, 1, config.slot, nil, nil, false, config.displayName, config.lore)
     end
@@ -53,14 +54,16 @@ local function updateVotingScoreboard(session, builder)
     builder = session.player.name(builder),
   }
   for _, handle in ipairs(session.players()) do
-    session.scoreboard.update(handle, "scoreboard.voting", placeholders)
+    if session.player.isOnline(handle) then
+      session.scoreboard.update(handle, "scoreboard.voting", placeholders)
+    end
   end
 end
 
 local function applyDefaultVotesForCurrentPlot(session, builder)
   local defaultPoints = session.config.getInt("voting.default_vote_points", 3)
   for _, handle in ipairs(session.players()) do
-    if handle ~= builder and not session.state.votedCurrentPlot[handle] then
+    if session.player.isOnline(handle) and handle ~= builder and not session.state.votedCurrentPlot[handle] then
       session.state.plotVotes[builder] = session.state.plotVotes[builder] or {}
       session.state.plotVotes[builder][handle] = defaultPoints
     end
@@ -70,9 +73,11 @@ end
 local function endVotingPhase(session, outcomeService)
   session.state.phase = "ENDED"
   for _, handle in ipairs(session.players()) do
-    local message = session.config.translation(handle, "plot_voting.voting_ended")
-    if message then
-      session.messages.sendRaw(handle, message)
+    if session.player.isOnline(handle) then
+      local message = session.config.translation(handle, "plot_voting.voting_ended")
+      if message then
+        session.messages.sendRaw(handle, message)
+      end
     end
   end
   outcomeService.endGame(session)
@@ -93,36 +98,39 @@ local function advanceToNextPlot(session, outcomeService)
 
   session.state.votedCurrentPlot = {}
 
+  local builderName = session.player.name(builder)
   local plotTime = session.state.plotTimeOverride[builder]
   local plotWeather = session.state.plotWeatherOverride[builder]
 
   for _, handle in ipairs(players) do
-    session.player.clearInventory(handle)
-    session.player.setAllowFlight(handle, true)
-    session.player.setFlying(handle, true)
+    if session.player.isOnline(handle) then
+      session.player.clearInventory(handle)
+      session.player.setAllowFlight(handle, true)
+      session.player.setFlying(handle, true)
 
-    if plotTime then
-      session.player.setTime(handle, plotTime, false)
-    else
-      session.player.resetTime(handle)
-    end
-    if plotWeather then
-      session.player.setWeather(handle, plotWeather)
-    else
-      session.player.resetWeather(handle)
-    end
+      if plotTime then
+        session.player.setTime(handle, plotTime, false)
+      else
+        session.player.resetTime(handle)
+      end
+      if plotWeather then
+        session.player.setWeather(handle, plotWeather)
+      else
+        session.player.resetWeather(handle)
+      end
 
-    if plot then
-      session.player.teleport(handle, PlotService.centerLocation(plot))
-    end
+      if plot then
+        session.player.teleport(handle, PlotService.centerLocation(plot))
+      end
 
-    local header = session.config.translation(handle, "plot_voting.header")
-    if header then
-      session.messages.sendRaw(handle, header:gsub("{player}", session.player.name(builder)))
-    end
+      local header = session.config.translation(handle, "plot_voting.header")
+      if header then
+        session.messages.sendRaw(handle, (header:gsub("{player}", function() return builderName end)))
+      end
 
-    if handle ~= builder then
-      giveVoteItems(session, handle)
+      if handle ~= builder then
+        giveVoteItems(session, handle)
+      end
     end
   end
 
@@ -154,10 +162,12 @@ function M.startPlotVoting(session, outcomeService)
   session.state.votedCurrentPlot = {}
 
   for _, handle in ipairs(players) do
-    local title = session.config.translation(handle, "titles.voting_started.title")
-    local subtitle = session.config.translation(handle, "titles.voting_started.subtitle")
-    if title and subtitle then
-      session.titles.sendRaw(handle, title, subtitle, 0, 30, 10)
+    if session.player.isOnline(handle) then
+      local title = session.config.translation(handle, "titles.voting_started.title")
+      local subtitle = session.config.translation(handle, "titles.voting_started.subtitle")
+      if title and subtitle then
+        session.titles.sendRaw(handle, title, subtitle, 0, 30, 10)
+      end
     end
   end
 
@@ -202,7 +212,8 @@ function M.handleVoteItemClick(session, voter, material)
 
   local msg = session.config.translation(voter, "plot_voting.vote_cast")
   if msg then
-    session.messages.sendRaw(voter, msg:gsub("{rating_name}", entry.displayName or tostring(entry.points)))
+    local ratingName = entry.displayName or entry.key
+    session.messages.sendRaw(voter, (msg:gsub("{rating_name}", function() return ratingName end)))
   end
 end
 

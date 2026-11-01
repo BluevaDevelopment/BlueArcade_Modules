@@ -32,7 +32,7 @@ function M.onLoad()
   ba.achievements.register("achievements.yml")
 
   ba.vote.register(
-    ba.config.getString("menus.vote.item"),
+    ba.config.getString("menus.vote.item") or "CRAFTING_TABLE",
     ba.config.translation(nil, "vote_menu.name"),
     ba.config.translationList(nil, "vote_menu.lore")
   )
@@ -40,9 +40,8 @@ function M.onLoad()
   voteService.registerWaitingItem()
   voteService.registerClickHandler()
 
-  -- Mirrors legacy: OptionsService gets first refusal on "options ..." payloads, then falls back to the vote command.
   ba.menu.onAction(function(playerHandle, payload)
-    if not payload or payload == "" then
+    if not playerHandle or not payload or not payload:match("%S") then
       return false
     end
     local args = {}
@@ -50,19 +49,22 @@ function M.onLoad()
       args[#args + 1] = word
     end
 
-    if args[1] and args[1]:lower() == "options" then
-      local rest = {}
-      for i = 2, #args do
-        rest[#rest + 1] = args[i]
-      end
-      local session = ba.session.forPlayer(playerHandle)
-      if session then
-        return optionsService.handleModuleAction(session, playerHandle, rest, plotService)
-      end
+    local session = ba.session.forPlayer(playerHandle)
+    if optionsService.handleModuleAction(session, playerHandle, args, plotService) then
+      return true
+    end
+    return voteService.handleVoteAction(playerHandle, args)
+  end)
+
+  ba.menu.onOpenById(function(playerHandle, menuId)
+    if not menuId then
       return false
     end
-
-    return voteService.handleVoteAction(playerHandle, args)
+    local lower = menuId:lower()
+    if lower:sub(1, 8) == "options_" or lower:sub(1, 21) == "build_battle_options_" then
+      return optionsService.openMenuById(ba.session.forPlayer(playerHandle), playerHandle, menuId)
+    end
+    return voteService.handleVoteCommandWithoutContext(playerHandle, { "menu", "theme" })
   end)
 end
 
@@ -93,7 +95,7 @@ end
 -- Mirrors legacy BuildBattleGame.shutdown(): per active arena, cancel tasks and reset world/player state; gameManager.finishGame already does exactly that (no stats/messages of its own), so it's reused directly.
 function M.onDisable()
   for _, session in ipairs(ba.session.all()) do
-    gameManager.finishGame(session)
+    gameManager.shutdown(session)
   end
 end
 
