@@ -10,10 +10,18 @@ local M = {}
 
 local function splitColon(text)
   local parts = {}
-  for part in string.gmatch(text, "[^:]+") do
+  for part in string.gmatch(text .. ":", "([^:]*):") do
     parts[#parts + 1] = part
   end
+  while #parts > 0 and parts[#parts] == "" do
+    parts[#parts] = nil
+  end
   return parts
+end
+
+local function parseInt(text)
+  if text ~= nil and string.match(text, "^[+-]?%d+$") then return tonumber(text) end
+  return nil
 end
 
 function M.giveStartingItems(session, handle)
@@ -21,9 +29,12 @@ function M.giveStartingItems(session, handle)
   for _, itemString in ipairs(items) do
     local parts = splitColon(itemString)
     if #parts >= 2 then
+      local amount = parseInt(parts[2])
       local slotNumber = -1
-      if #parts >= 3 then slotNumber = tonumber(parts[3]) end
-      session.player.giveItem(handle, parts[1], tonumber(parts[2]), slotNumber)
+      if #parts >= 3 then slotNumber = parseInt(parts[3]) end
+      if amount ~= nil and slotNumber ~= nil then
+        session.player.giveItem(handle, parts[1], amount, slotNumber)
+      end
     end
   end
 end
@@ -33,7 +44,10 @@ local function applyEffects(session, handle, path)
   for _, effectString in ipairs(effects) do
     local parts = splitColon(effectString)
     if #parts >= 3 then
-      session.player.addPotionEffect(handle, parts[1], tonumber(parts[2]), tonumber(parts[3]))
+      local duration, amplifier = parseInt(parts[2]), parseInt(parts[3])
+      if duration ~= nil and amplifier ~= nil then
+        session.player.addPotionEffect(handle, parts[1], duration, amplifier)
+      end
     end
   end
 end

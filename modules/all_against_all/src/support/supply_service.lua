@@ -10,10 +10,18 @@ local M = {}
 
 local function splitColon(text)
   local parts = {}
-  for part in string.gmatch(text, "[^:]+") do
+  for part in string.gmatch(text .. ":", "([^:]*):") do
     parts[#parts + 1] = part
   end
+  while #parts > 0 and parts[#parts] == "" do
+    parts[#parts] = nil
+  end
   return parts
+end
+
+local function parseInt(text)
+  if text ~= nil and string.match(text, "^[+-]?%d+$") then return tonumber(text) end
+  return nil
 end
 
 function M.giveTimedSupplies(session)
@@ -29,8 +37,9 @@ function M.giveTimedSupplies(session)
     if session.isPlaying(handle) then
       for _, itemString in ipairs(supplies) do
         local parts = splitColon(itemString)
-        if #parts >= 2 then
-          session.player.giveItem(handle, parts[1], tonumber(parts[2]), -1)
+        local amount = #parts >= 2 and parseInt(parts[2]) or nil
+        if amount ~= nil then
+          session.player.giveItem(handle, parts[1], amount, -1)
         end
       end
     end
