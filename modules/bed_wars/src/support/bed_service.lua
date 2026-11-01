@@ -170,7 +170,7 @@ end
 local function buildBedHologramLines(session, teamDisplay)
   local titleLine = session.config.translation(nil, "messages.bed.hologram_title") or "<red>\u{2764} BED \u{2764}</red>"
   local teamLine = (session.config.translation(nil, "messages.bed.hologram_label") or "<white>{team}</white>"):gsub("{team}", teamDisplay)
-  local statusLine = session.config.translation(nil, "messages.bed.hologram_status") or "<green>Protected</green>"
+  local statusLine = session.config.translation(nil, "messages.bed.hologram_status") or "<green>\u{2714} Protected</green>"
   return { titleLine, teamLine, statusLine }
 end
 
@@ -178,13 +178,14 @@ function M.spawnBedHolograms(session)
   for _, def in ipairs(session.state.beds) do
     if (session.state.bedState[def.teamId] or "intact") == "intact" and not session.state.bedHolograms[def.teamId] then
       if hasTeamAnyPlayers(session, def.teamId) then
-        session.world.repairBed(def.x, def.y, def.z)
-        local teamDisplay = resolveTeamDisplay(session, def.teamId)
-        local holoLoc = { x = def.x + 0.5, y = def.y + 2.0, z = def.z + 0.5 }
-        local lines = buildBedHologramLines(session, teamDisplay)
-        local hologram = session.hologram.spawn(holoLoc, lines)
-        if hologram then
-          session.state.bedHolograms[def.teamId] = hologram
+        if session.world.repairBed(def.x, def.y, def.z) then
+          local teamDisplay = resolveTeamDisplay(session, def.teamId)
+          local holoLoc = { x = def.x + 0.5, y = def.y + 2.0, z = def.z + 0.5 }
+          local lines = buildBedHologramLines(session, teamDisplay)
+          local hologram = session.hologram.spawn(holoLoc, lines)
+          if hologram then
+            session.state.bedHolograms[def.teamId] = hologram
+          end
         end
       end
     end

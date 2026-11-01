@@ -52,7 +52,7 @@ function M.loadSpawnerDefinitions(session)
   local definitions = {}
   local base = resolveDataBasePath(session, "spawners")
 
-  local registryRaw = session.dataAccess.getGameDataString(base .. ".spawner_registry")
+  local registryRaw = session.dataAccess.getGameDataString(base:gsub("%.spawners", "", 1) .. ".spawner_registry")
     or session.dataAccess.getGameDataString("game.spawner_registry")
 
   local ids, seen = {}, {}
@@ -260,21 +260,21 @@ end
 function M.spawnSpawnerHolograms(session)
   for _, def in ipairs(session.state.spawners) do
     if def.hologramEnabled then
-      local existing = session.state.spawnerHolograms[def.key]
-      if existing and not session.hologram.isAlive(existing) then
-        session.state.spawnerHolograms[def.key] = nil
-        existing = nil
-      end
       local holoLoc = { x = def.x + 0.5, y = def.y + 2.5, z = def.z + 0.5 }
-      if session.world.isChunkLoaded(math.floor(holoLoc.x / 16), math.floor(holoLoc.z / 16)) and not existing then
+      local existing = session.state.spawnerHolograms[def.key]
+      local alive = existing ~= nil and session.hologram.isAlive(existing)
+      if session.world.isChunkLoaded(math.floor(holoLoc.x / 16), math.floor(holoLoc.z / 16)) and not alive then
+        session.state.spawnerHolograms[def.key] = nil
+
         local lines = buildSpawnerHologramLines(session, def, nil)
         local hologram = session.hologram.spawn(holoLoc, lines)
         if hologram then
           session.state.spawnerHolograms[def.key] = hologram
         end
-      end
-      if ITEM_STAND_TYPES[def.type] then
-        spawnSpawnerItemStand(session, def)
+
+        if ITEM_STAND_TYPES[def.type] then
+          spawnSpawnerItemStand(session, def)
+        end
       end
     end
   end

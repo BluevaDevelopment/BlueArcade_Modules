@@ -157,7 +157,7 @@ end
 local function handleSponge(session, handle, e)
   if e.action ~= "RIGHT_CLICK_BLOCK" or not e.clickedBlockLocation then return end
   e:cancel()
-  local center = e.clickedBlockLocation
+  local center = { x = e.clickedBlockLocation.x, y = e.clickedBlockLocation.y + 1, z = e.clickedBlockLocation.z }
   local radius = math.max(0, session.config.getInt("special_items.sponge.radius_blocks", 2))
   for x = -radius, radius do
     for y = -radius, radius do
@@ -175,7 +175,7 @@ end
 local function handleTower(session, handle, e)
   if e.action ~= "RIGHT_CLICK_BLOCK" or not e.clickedBlockLocation then return end
   e:cancel()
-  local base = e.clickedBlockLocation
+  local base = { x = e.clickedBlockLocation.x, y = e.clickedBlockLocation.y + 1, z = e.clickedBlockLocation.z }
   local wool = getTeamWool(session, handle)
   local height = math.max(1, session.config.getInt("special_items.tower.height_blocks", 5))
   local bx, bz = math.floor(base.x), math.floor(base.z)
@@ -202,8 +202,9 @@ end
 local function runConfiguredSpecialAction(session, handle, special, rawAction)
   if not rawAction or rawAction == "" then return end
   local action = applySpecialPlaceholders(session, handle, rawAction, special)
-  local type, data = action:match("^([^:]+):?(.*)$")
-  type = type and type:lower() or ""
+  local type, data = action:match("^([^:]*):?(.*)$")
+  type = type and type:match("^%s*(.-)%s*$"):lower() or ""
+  data = (data or ""):match("^%s*(.-)%s*$")
   if type == "message" then
     session.messages.sendRaw(handle, data)
   elseif type == "broadcast" then
@@ -369,14 +370,14 @@ function M.register()
     local special = session.state.specialProjectiles[e.projectile]
     if special == "bridge-egg" then
       session.state.specialProjectiles[e.projectile] = nil
-      local loc = e.hitBlock or session.player.location(e.shooter)
+      local loc = e.hitBlock or session.entities.location(e.projectile) or session.player.location(e.shooter)
       local useTeamWool = session.config.getBoolean("special_items.bridge_egg.use_team_wool", true)
       local material = useTeamWool and getTeamWool(session, e.shooter)
         or (session.config.getString("special_items.bridge_egg.fallback_material") or "WHITE_WOOL")
       buildBridge(session, loc, material)
     elseif special == "bedbug" then
       session.state.specialProjectiles[e.projectile] = nil
-      local loc = e.hitBlock or session.player.location(e.shooter)
+      local loc = e.hitBlock or session.entities.location(e.projectile) or session.player.location(e.shooter)
       session.world.spawnEntity(loc, "SILVERFISH")
     end
   end)

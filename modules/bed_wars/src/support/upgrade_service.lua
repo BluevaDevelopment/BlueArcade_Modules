@@ -13,7 +13,39 @@
 local ROMAN = { "I", "II", "III", "IV", "V" }
 local RESOURCE_CURRENCY = { iron = "IRON_INGOT", gold = "GOLD_INGOT", diamond = "DIAMOND", emerald = "EMERALD" }
 
+local POTION_ALIASES = {
+  FAST_DIGGING = "HASTE", HASTE = "FAST_DIGGING", SLOW_DIGGING = "MINING_FATIGUE", MINING_FATIGUE = "SLOW_DIGGING",
+  INCREASE_DAMAGE = "STRENGTH", STRENGTH = "INCREASE_DAMAGE", HEAL = "INSTANT_HEALTH", INSTANT_HEALTH = "HEAL",
+  HARM = "INSTANT_DAMAGE", INSTANT_DAMAGE = "HARM", JUMP = "JUMP_BOOST", JUMP_BOOST = "JUMP",
+  CONFUSION = "NAUSEA", NAUSEA = "CONFUSION", SLOW = "SLOWNESS", SLOWNESS = "SLOW",
+}
+local ENCHANT_LEGACY_NAMES = {
+  sharpness = "DAMAGE_ALL", smite = "DAMAGE_UNDEAD", bane_of_arthropods = "DAMAGE_ARTHROPODS", protection = "PROTECTION_ENVIRONMENTAL",
+  fire_protection = "PROTECTION_FIRE", blast_protection = "PROTECTION_EXPLOSIONS", projectile_protection = "PROTECTION_PROJECTILE",
+  feather_falling = "PROTECTION_FALL", respiration = "OXYGEN", aqua_affinity = "WATER_WORKER", unbreaking = "DURABILITY",
+  efficiency = "DIG_SPEED", fortune = "LOOT_BONUS_BLOCKS", looting = "LOOT_BONUS_MOBS", power = "ARROW_DAMAGE",
+  punch = "ARROW_KNOCKBACK", flame = "ARROW_FIRE", infinity = "ARROW_INFINITE",
+}
+
 local M = {}
+
+function M.addTeamPotionEffect(session, handle, name, duration, amplifier)
+  local upper = name:upper()
+  session.player.addPotionEffect(handle, upper, duration, amplifier, true, true)
+  local alias = POTION_ALIASES[upper]
+  if alias then
+    session.player.addPotionEffect(handle, alias, duration, amplifier, true, true)
+  end
+end
+
+function M.enchantmentNames(name)
+  local lower = name:lower()
+  local legacy = ENCHANT_LEGACY_NAMES[lower]
+  if legacy then
+    return { lower, legacy }
+  end
+  return { lower }
+end
 
 local upgrades = nil -- lazily-loaded, module-scoped: ordered list of {id, icon, amount, name, lore, slot, tiers}
 local menuSize = 27
@@ -193,12 +225,12 @@ local function applyAction(session, team, action)
     if #parts >= 3 then
       local amplifier = tonumber(parts[2])
       local duration = tonumber(parts[3])
-      if duration and duration <= 0 then duration = 2000000000 end
+      if duration and duration <= 0 then duration = 2147483647 end
       if amplifier and duration then
         session.state.teamEffects[teamId] = session.state.teamEffects[teamId] or {}
         table.insert(session.state.teamEffects[teamId], { type = parts[1]:upper(), duration = duration, amplifier = amplifier })
         for _, handle in ipairs(teamMembers) do
-          session.player.addPotionEffect(handle, parts[1], duration, amplifier, true, true)
+          M.addTeamPotionEffect(session, handle, parts[1], duration, amplifier)
         end
       end
     end
@@ -222,12 +254,14 @@ local function applyAction(session, team, action)
       local target = parts[3]:lower()
       if level and (target == "sword" or target == "armor" or target == "bow" or target == "pickaxe" or target == "axe") then
         local listKey = target == "sword" and "teamSwordEnchantments" or (target == "armor" and "teamArmorEnchantments" or (target == "bow" and "teamBowEnchantments" or nil))
-        if listKey then
-          session.state[listKey][teamId] = session.state[listKey][teamId] or {}
-          table.insert(session.state[listKey][teamId], { name = encName, level = level })
-        end
-        for _, handle in ipairs(teamMembers) do
-          session.player.enchantEquipped(handle, target, encName, level)
+        for _, name in ipairs(M.enchantmentNames(encName)) do
+          if listKey then
+            session.state[listKey][teamId] = session.state[listKey][teamId] or {}
+            table.insert(session.state[listKey][teamId], { name = name, level = level })
+          end
+          for _, handle in ipairs(teamMembers) do
+            session.player.enchantEquipped(handle, target, name, level)
+          end
         end
       end
     end

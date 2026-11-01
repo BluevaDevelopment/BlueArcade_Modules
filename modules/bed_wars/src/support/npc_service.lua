@@ -22,7 +22,7 @@ function M.loadNpcDefinitions(session)
   local definitions = {}
   local base = resolveDataBasePath(session, "npcs")
 
-  local registryRaw = session.dataAccess.getGameDataString(base .. ".npc_registry")
+  local registryRaw = session.dataAccess.getGameDataString(base:gsub("%.npcs", "", 1) .. ".npc_registry")
     or session.dataAccess.getGameDataString("game.npc_registry")
 
   local ids, seen = {}, {}
@@ -47,6 +47,7 @@ function M.loadNpcDefinitions(session)
   for _, npcId in ipairs(ids) do
     local basePath = base .. "." .. npcId
     local typeRaw = session.dataAccess.getGameDataString(basePath .. ".type")
+    typeRaw = typeRaw and typeRaw:upper()
     if typeRaw == "STORE" or typeRaw == "UPGRADE" then
       local loc = session.dataAccess.getGameLocation(basePath .. ".location")
       if loc then
@@ -54,7 +55,7 @@ function M.loadNpcDefinitions(session)
           npcId = npcId,
           key = npcId:lower(),
           type = typeRaw,
-          x = loc.x, y = loc.y, z = loc.z,
+          x = loc.x, y = loc.y, z = loc.z, yaw = loc.yaw, pitch = loc.pitch,
           entityHandle = nil,
         }
       end
@@ -67,7 +68,7 @@ end
 function M.spawnNpcs(session)
   for _, def in ipairs(session.state.npcs) do
     if not def.entityHandle then
-      local handle = session.world.spawnEntity({ x = def.x, y = def.y, z = def.z }, "VILLAGER")
+      local handle = session.world.spawnEntity({ x = def.x, y = def.y, z = def.z, yaw = def.yaw, pitch = def.pitch }, "VILLAGER")
       if handle then
         session.entities.configureShopNpc(handle)
         def.entityHandle = handle

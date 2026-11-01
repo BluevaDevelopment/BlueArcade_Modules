@@ -7,8 +7,6 @@
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
 -- Mirrors legacy SpawnCageService.java. CageDefinition is a plain {material, headClear} table.
--- StoreAPI-driven cage-skin selection is skipped (unbound); always uses `cage.yml`'s
--- `default_cage`. The arena-level `getSpawns()` fallback isn't ported - team spawns are always
 -- required before a match can start, so it's unreachable.
 local M = {}
 
@@ -16,8 +14,13 @@ function M.isEnabled(session)
   return session.config.getBoolean("cages.enabled", true)
 end
 
-local function resolveCageDefinition(session)
+local function resolveCageDefinition(session, handle)
   local cageId = session.config.getStringFrom("cage.yml", "default_cage", "clear_glass")
+  local categoryId = session.config.getStringFrom("store.yml", "category_settings.cages.id", "bed_wars_cages")
+  local selected = session.store.resolveSelected(handle, categoryId)
+  if selected and session.config.containsFrom("cage.yml", "cages." .. selected) then
+    cageId = selected
+  end
   local base = "cages." .. cageId
   local materialName = session.config.getStringFrom("cage.yml", base .. ".material", "GLASS")
   local headClear = session.config.getBooleanFrom("cage.yml", base .. ".head_clear", false)
@@ -83,7 +86,7 @@ function M.buildCages(session)
     if not session.state.cagedPlayers[handle] then
       local candidateSpawn = resolveSpawnForPlayer(session, handle)
       if candidateSpawn then
-        local cage = resolveCageDefinition(session)
+        local cage = resolveCageDefinition(session, handle)
         local spawn = session.player.location(handle)
         if spawn and session.isInsideBounds(spawn) then
           local baseX, baseY, baseZ = math.floor(spawn.x), math.floor(spawn.y), math.floor(spawn.z)

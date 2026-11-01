@@ -6,13 +6,12 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- Mirrors legacy BedWarsModule.java. store.yml isn't registered - bed_wars' shop currency is
--- resource items, not a store category (no legacy StoreAPI usage to port here).
 local gameManager = require("game_manager")
 local listener = require("listener")
 local setup = require("setup")
 local voteService = require("support.vote_service")
 local specialItemsService = require("support.special_items_service")
+local storeService = require("support.store_service")
 
 local M = {}
 
@@ -29,6 +28,8 @@ function M.onLoad()
   ba.stats.define("final_kills", ba.config.translation(nil, "stats.labels.final_kills"), ba.config.translation(nil, "stats.descriptions.final_kills"))
 
   ba.achievements.register("achievements.yml")
+
+  storeService.registerStoreItems()
 
   ba.vote.register(
     ba.config.getString("menus.vote.item"),

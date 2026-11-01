@@ -17,7 +17,7 @@ id = "bed"
 required = true
 displayName = "Configure Bed"
 description = "Configure the module-specific bed setup data."
-commandExamples = ["/baa game <arena> bed_wars bed set <team_id>"]
+commandExamples = ["/baa game <arena> bed_wars bed"]
 expectedInput = "team bed location"
 
 [[setup.steps]]
@@ -25,7 +25,7 @@ id = "npc"
 required = true
 displayName = "Configure Npc"
 description = "Configure the module-specific npc setup data."
-commandExamples = ["/baa game <arena> bed_wars npc add <store|upgrade>"]
+commandExamples = ["/baa game <arena> bed_wars npc"]
 expectedInput = "NPC type and location"
 
 [[setup.steps]]
@@ -33,7 +33,7 @@ id = "region"
 required = true
 displayName = "Configure Region"
 description = "Configure the module-specific region setup data."
-commandExamples = ["/baa game <arena> bed_wars region set", "/baa game <arena> bed_wars region clear"]
+commandExamples = ["/baa game <arena> bed_wars region"]
 expectedInput = "selection region"
 
 [[setup.steps]]
@@ -41,7 +41,7 @@ id = "spawner"
 required = true
 displayName = "Configure Spawner"
 description = "Configure the module-specific spawner setup data."
-commandExamples = ["/baa game <arena> bed_wars spawner add <iron|gold|diamond|emerald> <true|false>"]
+commandExamples = ["/baa game <arena> bed_wars spawner"]
 expectedInput = "spawner type and location"
 
 [[setup.steps]]
@@ -49,35 +49,35 @@ id = "team"
 required = true
 displayName = "Configure Team"
 description = "Configure the module-specific team setup data."
-commandExamples = ["/baa game <arena> bed_wars team count <value>", "/baa game <arena> bed_wars team size <value>", "/baa game <arena> bed_wars team spawn <team_id>"]
+commandExamples = ["/baa game <arena> bed_wars team"]
 expectedInput = "team count and team size"
 
 [[setup.commands]]
 name = "bed"
-usage = "/baa game <arena> bed_wars bed set <team_id>"
+usage = "/baa game <arena> bed_wars bed"
 description = "Configure bed setup data."
 requiredHint = true
 
 [[setup.commands]]
 name = "npc"
-usage = "/baa game <arena> bed_wars npc <add|list|remove>"
+usage = "/baa game <arena> bed_wars npc"
 description = "Configure npc setup data."
 requiredHint = true
 
 [[setup.commands]]
 name = "region"
-usage = "/baa game <arena> bed_wars region <set|clear>"
+usage = "/baa game <arena> bed_wars region"
 description = "Configure region setup data."
 requiredHint = true
 
 [[setup.commands]]
 name = "spawner"
-usage = "/baa game <arena> bed_wars spawner <add|list|remove>"
+usage = "/baa game <arena> bed_wars spawner"
 description = "Configure spawner setup data."
 requiredHint = true
 
 [[setup.commands]]
 name = "team"
-usage = "/baa game <arena> bed_wars team <count|size|spawn> <value>"
+usage = "/baa game <arena> bed_wars team"
 description = "Configure team setup data."
 requiredHint = true

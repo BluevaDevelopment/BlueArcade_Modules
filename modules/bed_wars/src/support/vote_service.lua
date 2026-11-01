@@ -75,11 +75,35 @@ local function normalizeOption(value, category, fallback)
 end
 
 local function getCategoryLabel(session, handle, category)
-  return translate(session, handle, "votes.labels.categories." .. category) or category
+  return translate(session, nil, "votes.labels.categories." .. category) or ""
 end
 
 local function getOptionLabel(session, handle, category, option)
-  return translate(session, handle, "votes.labels.options." .. category .. "." .. option) or option
+  return translate(session, nil, "votes.labels.options." .. category .. "." .. option) or ""
+end
+
+local function formatVoteMessage(session, path, category, option)
+  local message = translate(session, nil, path)
+  if not message or message:match("^%s*$") then
+    return ""
+  end
+  if category then
+    message = message:gsub("{category}", getCategoryLabel(session, nil, category))
+  end
+  if option then
+    message = message:gsub("{option}", getOptionLabel(session, nil, category, option))
+  end
+  return message
+end
+
+local function sendVoteMessage(session, handle, path, category, option)
+  local message = formatVoteMessage(session, path, category, option)
+  if message == "" then return end
+  if session then
+    session.messages.sendRaw(handle, message)
+  else
+    ba.messages.sendRaw(handle, message)
+  end
 end
 
 local function hasVotePermission(session, handle, category, option)
@@ -228,7 +252,7 @@ local function broadcastResultForCategory(session, voteState, category, messageK
   local source = session.config.translation(nil, sourceKey)
   local message = session.config.translation(nil, messageKey)
   if not message or message == "" then return end
-  message = message:gsub("{option}", getOptionLabel(session, nil, category, option)):gsub("{source}", source or "")
+  message = message:gsub("{option}", getOptionLabel(session, nil, category, option):upper()):gsub("{source}", source or "")
   for _, handle in ipairs(session.players()) do
     session.messages.sendRaw(handle, message)
   end
@@ -242,6 +266,23 @@ function M.broadcastVoteResults(session)
   broadcastResultForCategory(session, voteState, "weather", "votes.messages.selected.weather")
 end
 
+local DEFAULT_OPTIONS = { hearts = "10", time = "day", weather = "sunny" }
+
+local function defaultOption(category)
+  return normalizeOption(ba.config.getString("votes.defaults." .. category), category, DEFAULT_OPTIONS[category])
+end
+
+local function resolvePlayerVoteLabel(session, handle, voteState, category)
+  local vote = voteState and VoteState.getPlayerVote(voteState, handle, category) or nil
+  if vote == nil and voteState then
+    vote = VoteState.resolveWinner(voteState, category)
+  end
+  if vote == nil or vote == "" then
+    vote = defaultOption(category)
+  end
+  return getOptionLabel(session, handle, category, vote)
+end
+
 local function buildMainMenuItems(session, handle, voteState)
   local items = {}
 
@@ -253,8 +294,7 @@ local function buildMainMenuItems(session, handle, voteState)
   }
 
   for _, button in ipairs(MAIN_MENU_BUTTONS) do
-    local playerVote = VoteState.getPlayerVote(voteState, handle, button.category)
-    local valueLine = button.placeholderLoreLine:gsub("{value}", playerVote and getOptionLabel(session, handle, button.category, playerVote) or "-")
+    local valueLine = button.placeholderLoreLine:gsub("{value}", resolvePlayerVoteLabel(session, handle, voteState, button.category))
     items[#items + 1] = {
       slot = button.slot, material = button.material, amount = 1,
       name = button.name,
@@ -339,49 +379,42 @@ function M.handleVoteCommand(session, handle, args)
   end
 
   if action == "vote" then
-    if #args < 3 then
-      session.messages.sendRaw(handle, session.config.translation(handle, "votes.messages.invalid"))
-      return true
-    end
-
-    local category = args[2]:lower()
-    local option = args[3]:lower()
-    if not isOptionValid(category, option) then
-      session.messages.sendRaw(handle, session.config.translation(handle, "votes.messages.invalid"))
+    local category = args[2] and args[2]:lower()
+    local option = args[3] and args[3]:lower()
+    if not category or not option or not isOptionValid(category, option) then
+      sendVoteMessage(session, handle, "votes.messages.invalid")
       return true
     end
     if not hasVotePermission(session, handle, category, option) then
-      local message = session.config.translation(handle, "votes.messages.no_permission")
-      if message then
-        session.messages.sendRaw(handle, message:gsub("{option}", getOptionLabel(session, handle, category, option)))
-      end
+      sendVoteMessage(session, handle, "votes.messages.no_permission", category, option)
       return true
     end
-    if not voteState then return true end
 
     local cooldownRemaining = getRemainingVoteCooldownSeconds(handle)
     if cooldownRemaining > 0 then
       local message = session.config.translation(handle, "votes.messages.cooldown")
-      if message then
+      if message and not message:match("^%s*$") then
         session.messages.sendRaw(handle, message:gsub("{time}", tostring(cooldownRemaining)))
       end
       return true
     end
 
-    local previousVote = VoteState.getPlayerVote(voteState, handle, category)
-    VoteState.castVote(voteState, handle, category, option)
-    voteCooldowns[handle] = os.clock()
+    if voteState then
+      local previousVote = VoteState.getPlayerVote(voteState, handle, category)
+      VoteState.castVote(voteState, handle, category, option)
+      voteCooldowns[handle] = os.clock()
 
-    if previousVote ~= option then
-      local message = session.config.translation(handle, "votes.messages.broadcast")
-      if message and message ~= "" then
-        local voteCount = VoteState.getVotes(voteState, category, option)
-        message = message:gsub("{player}", session.player.name(handle))
-          :gsub("{category}", getCategoryLabel(session, handle, category))
-          :gsub("{option}", getOptionLabel(session, handle, category, option))
-          :gsub("{votes}", tostring(voteCount))
-        for _, p in ipairs(session.players()) do
-          session.messages.sendRaw(p, message)
+      if previousVote ~= option then
+        local message = session.config.translation(handle, "votes.messages.broadcast")
+        if message and not message:match("^%s*$") then
+          local voteCount = VoteState.getVotes(voteState, category, option)
+          message = message:gsub("{player}", session.player.name(handle))
+            :gsub("{category}", getCategoryLabel(session, handle, category))
+            :gsub("{option}", getOptionLabel(session, handle, category, option))
+            :gsub("{votes}", tostring(voteCount))
+          for _, p in ipairs(session.players()) do
+            session.messages.sendRaw(p, message)
+          end
         end
       end
     end
@@ -389,6 +422,44 @@ function M.handleVoteCommand(session, handle, args)
   end
 
   openMenu(session, handle, voteState, "main")
+  return true
+end
+
+local function openMenuWaiting(handle)
+  local arenaId = ba.playerUtil.getArena(handle)
+  if not arenaId then
+    openMenu(nil, handle, M.createVoteState(), "main")
+    return true
+  end
+  local waiting = getWaitingVoteState(arenaId)
+  cleanStaleVotesForArena(waiting, arenaId)
+  openMenu(nil, handle, waiting, "main")
+  return true
+end
+
+local function castWaitingVote(handle, args, waiting)
+  local category = args[2] and args[2]:lower()
+  local option = args[3] and args[3]:lower()
+  if not category or not option or not isOptionValid(category, option) then
+    sendVoteMessage(nil, handle, "votes.messages.invalid")
+    return false
+  end
+  if not hasVotePermission(nil, handle, category, option) then
+    sendVoteMessage(nil, handle, "votes.messages.no_permission", category, option)
+    return false
+  end
+
+  local cooldownRemaining = getRemainingVoteCooldownSeconds(handle)
+  if cooldownRemaining > 0 then
+    local message = ba.config.translation(handle, "votes.messages.cooldown")
+    if message and not message:match("^%s*$") then
+      ba.messages.sendRaw(handle, message:gsub("{time}", tostring(cooldownRemaining)))
+    end
+    return true
+  end
+
+  VoteState.castVote(waiting, handle, category, option)
+  voteCooldowns[handle] = os.clock()
   return true
 end
 
@@ -401,35 +472,19 @@ function M.handleVoteCommandWithoutContext(handle, args)
 
   args = args or {}
   if #args == 0 then
-    openMenu(nil, handle, waiting, "main")
-    return true
+    return openMenuWaiting(handle)
   end
 
   local action = args[1]:lower()
   if action == "menu" then
-    openMenu(nil, handle, waiting, mapMenuId(args[2]))
-    return true
+    return openMenuWaiting(handle)
   end
 
   if action == "vote" then
-    if #args < 3 then return true end
-
-    local category = args[2]:lower()
-    local option = args[3]:lower()
-    if not isOptionValid(category, option) then return true end
-    if not hasVotePermission(nil, handle, category, option) then return true end
-
-    local cooldownRemaining = getRemainingVoteCooldownSeconds(handle)
-    if cooldownRemaining > 0 then
-      openMenu(nil, handle, waiting, mapMenuId(category))
+    if not castWaitingVote(handle, args, waiting) then
       return true
     end
-
-    -- A waiting-room vote doesn't broadcast to the rest of the lobby - no such binding exists yet.
-    VoteState.castVote(waiting, handle, category, option)
-    voteCooldowns[handle] = os.clock()
-    openMenu(nil, handle, waiting, mapMenuId(category))
-    return true
+    return openMenuWaiting(handle)
   end
 
   return false
@@ -456,8 +511,7 @@ function M.handleVoteAction(handle, payload)
 
   local phase = session.phase()
   if phase == "PLAYING" or phase == "ENDING" or phase == "FINISHED" then
-    session.messages.sendRaw(handle, session.config.translation(handle, "votes.messages.not_available"))
-    return true
+    return false
   end
 
   return M.handleVoteCommand(session, handle, args)

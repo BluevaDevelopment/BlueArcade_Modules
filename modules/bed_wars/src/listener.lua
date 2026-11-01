@@ -7,9 +7,6 @@
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
 -- Mirrors legacy BedWarsListener.java. `onPlayerInteractAtEntity` isn't ported - it's dead/redundant
--- in legacy (`PlayerInteractAtEntityEvent` never fires for a plain Villager). The Fireball-vs-own-shooter
--- damage guard isn't needed either - this module's fireball damages manually via config, which
--- never fires a real damage event for itself. BedWarsVoteListener.java IS ported below (player_command).
 local gameManager = require("game_manager")
 local bedService = require("support.bed_service")
 local npcService = require("support.npc_service")
@@ -222,6 +219,11 @@ function M.register()
   end)
 
   ba.events.on("player_damage_by_entity", function(session, e)
+    if e.projectileType == "FIREBALL" and e.damager ~= nil and session.isPlaying(e.damager) then
+      e:cancel()
+      return
+    end
+
     if e.target == nil or not session.isPlaying(e.target) then return end
 
     if session.phase() ~= "PLAYING" then

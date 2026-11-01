@@ -315,7 +315,9 @@ local function formatMultiplier(multiplier)
 end
 
 local function applyGeneratorUpgradeEvent(session, event)
-  session.state.globalSpawnerMultiplier[event.type] = event.multiplier
+  if session.state.globalSpawnerMultiplier[event.type] ~= nil then
+    session.state.globalSpawnerMultiplier[event.type] = math.max(1.0, event.multiplier)
+  end
 
   local multiplierFormatted = formatMultiplier(event.multiplier)
   for _, handle in ipairs(session.players()) do
@@ -587,11 +589,12 @@ local function applyTeamUpgradesOnRespawn(session, handle)
   local teamId = team.id:lower()
 
   for _, effect in ipairs(session.state.teamEffects[teamId] or {}) do
-    session.player.addPotionEffect(handle, effect.type, effect.duration, effect.amplifier, true, true)
+    upgradeService.addTeamPotionEffect(session, handle, effect.type, effect.duration, effect.amplifier)
   end
 
   for _, enchant in ipairs(session.state.teamSwordEnchantments[teamId] or {}) do
     session.player.enchantEquipped(handle, "sword", resolveEnchantmentAliasName(enchant.name), enchant.level)
+    session.player.enchantEquipped(handle, "axe", resolveEnchantmentAliasName(enchant.name), enchant.level)
   end
   for _, enchant in ipairs(session.state.teamBowEnchantments[teamId] or {}) do
     session.player.enchantEquipped(handle, "bow", resolveEnchantmentAliasName(enchant.name), enchant.level)
@@ -766,7 +769,8 @@ end
 function M.openArenaEnderChest(session, handle)
   local teamId = enderChestTeamId(session, handle)
   local contents = session.state.enderChests[teamId] or {}
-  local title = session.config.translation(nil, "inventories.ender_chest_title") or "Ender Chest"
+  local configuredTitle = session.config.getString("inventories.ender_chest_title") or "<dark_purple>Ender Chest</dark_purple>"
+  local title = configuredTitle:gsub("<[^>]*>", "")
   session.player.openTrackedInventory(handle, title, 27, contents, M.enderChestTrackingKey(session, teamId))
 end
 

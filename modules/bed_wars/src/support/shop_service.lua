@@ -248,19 +248,43 @@ local function parseQuickBuyEntries(raw)
   return entries
 end
 
+local function isValidQuickBuyEntry(catalog, entry)
+  local inSlots = false
+  for _, qbSlot in ipairs(catalog.quickBuySlots) do
+    if qbSlot == entry.slot then inSlots = true break end
+  end
+  if not inSlots then return false end
+  local category = findCategory(catalog, entry.categoryId)
+  return category ~= nil and findContent(category, entry.contentId) ~= nil
+end
+
+local function containsQuickBuyEntry(entries, candidate)
+  for _, entry in ipairs(entries) do
+    if entry.slot == candidate.slot or (entry.categoryId == candidate.categoryId and entry.contentId == candidate.contentId) then
+      return true
+    end
+  end
+  return false
+end
+
 -- Mirrors legacy ShopServiceImpl.getPlayerQuickBuy: per-player customization via PersistentPlayerDataAPI, cached for the session.
 local function getPlayerQuickBuy(session, handle, catalog)
   local cached = session.state.shopQuickBuy[handle]
   if cached then return cached end
 
   local customized = session.playerData.getBoolean(handle, "shop_quick_buy_customized", false)
-  local entries
+  local entries = {}
   if customized then
-    entries = parseQuickBuyEntries(session.playerData.getString(handle, "shop_quick_buy_entries", ""))
+    for _, entry in ipairs(parseQuickBuyEntries(session.playerData.getString(handle, "shop_quick_buy_entries", ""))) do
+      if isValidQuickBuyEntry(catalog, entry) and not containsQuickBuyEntry(entries, entry) then
+        entries[#entries + 1] = entry
+      end
+    end
   else
-    entries = {}
     for _, entry in ipairs(catalog.quickBuyDefaults) do
-      entries[#entries + 1] = { slot = entry.slot, categoryId = entry.categoryId, contentId = entry.contentId }
+      if isValidQuickBuyEntry(catalog, entry) and not containsQuickBuyEntry(entries, entry) then
+        entries[#entries + 1] = { slot = entry.slot, categoryId = entry.categoryId, contentId = entry.contentId }
+      end
     end
   end
   session.state.shopQuickBuy[handle] = entries
@@ -268,8 +292,15 @@ local function getPlayerQuickBuy(session, handle, catalog)
 end
 
 local function savePlayerQuickBuy(session, handle, entries)
+  local catalog = loadShop()
+  local valid = {}
+  for _, entry in ipairs(entries) do
+    if isValidQuickBuyEntry(catalog, entry) and not containsQuickBuyEntry(valid, entry) then
+      valid[#valid + 1] = entry
+    end
+  end
   session.playerData.set(handle, "shop_quick_buy_customized", true)
-  session.playerData.set(handle, "shop_quick_buy_entries", serializeQuickBuyEntries(entries))
+  session.playerData.set(handle, "shop_quick_buy_entries", serializeQuickBuyEntries(valid))
   session.playerData.save(handle)
   session.state.shopQuickBuy[handle] = entries
 end
@@ -432,8 +463,9 @@ local function runConfiguredActions(session, handle, category, content, tier, ac
   for _, rawAction in ipairs(actions) do
     if rawAction and rawAction ~= "" then
       local action = applyActionPlaceholders(session, handle, rawAction, category, content, tier)
-      local type, data = action:match("^([^:]+):?(.*)$")
-      type = type and type:lower() or ""
+      local type, data = action:match("^([^:]*):?(.*)$")
+      type = type and type:match("^%s*(.-)%s*$"):lower() or ""
+      data = (data or ""):match("^%s*(.-)%s*$")
       if type == "message" then
         session.messages.sendRaw(handle, data)
       elseif type == "broadcast" then
@@ -724,6 +756,9 @@ function M.openShop(session, handle)
   M.openQuickBuy(session, handle)
 end
 
+local SHIFT_CLICK_GRACE_SECONDS = 0.5
+local lastShiftClick = {}
+
 function M.handleAction(session, handle, payload)
   if payload == "shop:back" then
     session.state.shopSelectedCategory[handle] = nil
@@ -745,6 +780,10 @@ function M.handleAction(session, handle, payload)
 
   local contentId = payload:match("^shop:buy:(.+)$")
   if contentId then
+    local lastShift = lastShiftClick[handle]
+    if lastShift and os.clock() - lastShift < SHIFT_CLICK_GRACE_SECONDS then
+      return true
+    end
     local catalog = loadShop()
     local currentCategory = session.state.shopSelectedCategory[handle]
     local cat, content = nil, nil
@@ -783,6 +822,7 @@ end
 -- to the first free Quick Buy slot, shift-click in the Quick Buy view removes that slot's entry.
 function M.handleShopShiftClick(session, handle, slot)
   if not M.isPlayerInShop(session, handle) then return false end
+  lastShiftClick[handle] = os.clock()
 
   local catalog = loadShop()
   local currentCategory = session.state.shopSelectedCategory[handle]

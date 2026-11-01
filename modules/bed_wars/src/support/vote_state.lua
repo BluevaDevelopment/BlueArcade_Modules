@@ -85,15 +85,7 @@ end
 
 function M.hasVotes(state, category)
   local categoryVotes = state.votes[category]
-  if not categoryVotes then
-    return false
-  end
-  for _, count in pairs(categoryVotes) do
-    if count > 0 then
-      return true
-    end
-  end
-  return false
+  return categoryVotes ~= nil and next(categoryVotes) ~= nil
 end
 
 function M.resolveWinner(state, category)
