@@ -331,7 +331,7 @@ function M.startDrop(session)
   for _, handle in ipairs(session.players()) do
     session.state.planePlayers[handle] = true
     session.state.planeBoardedAt[handle] = os.clock()
-    session.state.planeExitReleaseRequired[handle] = nil
+    session.state.planeExitReleaseRequired[handle] = session.state.sneaking[handle] == true or nil
     applyDropInvisibility(session, handle)
 
     local playerLoc = session.player.location(handle)

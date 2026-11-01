@@ -104,7 +104,7 @@ local function announceStormIncoming(session, stages)
   for _, handle in ipairs(session.players()) do
     local message = session.config.translation(handle, "messages.storm.incoming")
     if message and message ~= "" then
-      session.messages.sendRaw(handle, message:gsub("{seconds}", tostring(standbySeconds)))
+      session.messages.sendRaw(handle, (message:gsub("{seconds}", tostring(standbySeconds))))
     end
   end
 end
@@ -125,6 +125,7 @@ local function initializeWorldBorder(session)
   if not session.state.stormCenter then
     return
   end
+  session.state.stormBorderActive = true
   session.world.border.setCenter(session.state.stormCenter)
   session.world.border.setSize(math.max(1.0, session.state.stormRadius * 2.0))
   session.world.border.setWarningDistance(0)
@@ -153,7 +154,9 @@ function M.initializeStorm(session)
   session.state.stormPhaseTicks = 0
   session.state.stormPhaseDuration = resolveInitialStandbySeconds(session, stages)
   initializeWorldBorder(session)
-  session.world.border.setDamageAmount(stages[1].damagePerSecond)
+  if session.state.stormBorderActive then
+    session.world.border.setDamageAmount(stages[1].damagePerSecond)
+  end
   announceStormIncoming(session, stages)
 end
 
@@ -164,8 +167,10 @@ local function startStormMovement(session, stages)
   end
   local stage = stages[nextIndex + 1]
   local targetRadius = session.state.stormMaxRadius * stage.radiusPercent
-  session.world.border.setSize(math.max(1.0, targetRadius * 2.0), stage.durationSeconds)
-  session.world.border.setDamageAmount(stage.damagePerSecond)
+  if session.state.stormBorderActive then
+    session.world.border.setSize(math.max(1.0, targetRadius * 2.0), stage.durationSeconds)
+    session.world.border.setDamageAmount(stage.damagePerSecond)
+  end
 
   session.state.stormMoving = true
   session.state.stormPhaseTicks = 0
@@ -209,7 +214,10 @@ local function tickStormPhase(session, stages)
 end
 
 local function resolveCurrentRadius(session)
-  return math.max(0.0, session.world.border.getSize() / 2.0)
+  if session.state.stormBorderActive then
+    return math.max(0.0, session.world.border.getSize() / 2.0)
+  end
+  return math.max(0.0, session.state.stormRadius)
 end
 
 local function spawnStormLightning(session)
@@ -260,11 +268,17 @@ function M.tickStorm(session)
   end
 
   tickStormPhase(session, stages)
-  session.state.stormRadius = math.max(0.0, session.world.border.getSize() / 2.0)
+  if session.state.stormBorderActive then
+    session.state.stormRadius = math.max(0.0, session.world.border.getSize() / 2.0)
+  end
   spawnStormLightning(session)
 end
 
 function M.clearWorldBorder(session)
+  if not session.state.stormBorderActive then
+    return
+  end
+  session.state.stormBorderActive = false
   session.world.border.setSize(59999968.0)
   session.world.border.setDamageBuffer(5.0)
   session.world.border.setDamageAmount(0.2)

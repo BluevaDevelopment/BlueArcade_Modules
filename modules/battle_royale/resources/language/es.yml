@@ -6,6 +6,9 @@
 #
 # [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
+# Battle Royale Module - Spanish (ES)
+# Module-specific Spanish translations
+
 display_name: "Battle Royale"
 
 description:
@@ -42,6 +45,7 @@ stats:
 
 messages:
   eliminated: "<red>¡Has sido eliminado! Ahora eres espectador.</red>"
+  out_of_bounds: "<yellow>No puedes salir de la zona de batalla.</yellow>"
   storm:
     incoming: "<aqua>La tormenta empezará a moverse en <white>{seconds}</white> segundos.</aqua>"
     moving: "<red>¡La tormenta se está cerrando!</red>"

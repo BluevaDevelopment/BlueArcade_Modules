@@ -54,17 +54,21 @@ combat:
 
 # Game items (optional)
 items:
-  # Items to give players on game start. Format: MATERIAL:AMOUNT:SLOT
+  # Items to give players on game start
+  # Format: MATERIAL:AMOUNT:SLOT
   starting_items: []
 
 # Potion effects (optional)
 effects:
-  # Effects to give players during the game. Format: EFFECT_TYPE:DURATION_TICKS:AMPLIFIER
+  # Effects to give players during the game
+  # Format: EFFECT_TYPE:DURATION_TICKS:AMPLIFIER
   starting_effects:
     - "DAMAGE_RESISTANCE:60:1"
 
 storm:
   enabled: true
+  # If players escape the play area, teleport them back to safety
+  prevent_escape: true
   # Default radius for the storm
   default_radius: 80
   # Standby time (in seconds) between storm movements

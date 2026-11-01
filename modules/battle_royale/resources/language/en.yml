@@ -6,6 +6,8 @@
 #
 # [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
+# Battle Royale Module - English (UK)
+# Only Battle Royale-specific content
 display_name: "Battle Royale"
 
 description:
@@ -18,6 +20,7 @@ description:
   - " "
   - "<dark_gray><strikethrough>----------------------------------------------</strikethrough></dark_gray>"
 
+# Vote menu
 vote_menu:
   name: "<green>Battle Royale</green>"
   lore:
@@ -27,6 +30,7 @@ vote_menu:
     - "<white>{votes}</white> <gray>votes.</gray>"
 
 stats:
+
   descriptions:
     wins: "Battle Royale victories"
     games_played: "Battle Royale matches played"
@@ -42,6 +46,7 @@ stats:
 
 messages:
   eliminated: "<red>You are out! You are now a spectator.</red>"
+  out_of_bounds: "<yellow>You cannot leave the battle zone.</yellow>"
   storm:
     incoming: "<aqua>The storm will start moving in <white>{seconds}</white> seconds.</aqua>"
     moving: "<red>The storm is closing in!</red>"

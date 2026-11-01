@@ -36,10 +36,12 @@ local function newState()
     stormMaxRadius = 0,
     stormCenter = nil,
     stormLightningTicks = 0,
+    stormBorderActive = false,
 
     dropVehicle = nil,
     planeDisplays = {},
     droppingPlayers = {},
+    sneaking = {},
     dropInvisiblePlayers = {},
     planePlayers = {},
     planeExitReleaseRequired = {},
@@ -123,7 +125,7 @@ function M.handleCountdownTick(session, secondsLeft)
       session.player.setGameMode(handle, "SPECTATOR")
     end
 
-    session.sounds.play(handle, "sounds.starting_game.countdown")
+    session.sounds.play(handle, session.coreConfig.getSound("sounds.starting_game.countdown"))
     local title = (session.coreConfig.language(handle, "titles.starting_game.title") or "")
       :gsub("{game_display_name}", "Battle Royale"):gsub("{time}", tostring(secondsLeft))
     local subtitle = (session.coreConfig.language(handle, "titles.starting_game.subtitle") or "")
@@ -137,7 +139,7 @@ function M.handleCountdownFinish(session)
     local title = (session.coreConfig.language(handle, "titles.game_started.title") or ""):gsub("{game_display_name}", "Battle Royale")
     local subtitle = (session.coreConfig.language(handle, "titles.game_started.subtitle") or ""):gsub("{game_display_name}", "Battle Royale")
     session.titles.sendRaw(handle, title, subtitle, 0, 20, 20)
-    session.sounds.play(handle, "sounds.starting_game.start")
+    session.sounds.play(handle, session.coreConfig.getSound("sounds.starting_game.start"))
   end
 end
 
@@ -311,7 +313,7 @@ local function broadcastGraceMessage(session, path, seconds)
   for _, handle in ipairs(session.players()) do
     local message = session.config.translation(handle, path)
     if message and message ~= "" then
-      session.messages.sendRaw(handle, message:gsub("{seconds}", tostring(seconds)))
+      session.messages.sendRaw(handle, (message:gsub("{seconds}", tostring(seconds))))
     end
   end
 end

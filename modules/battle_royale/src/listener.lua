@@ -12,6 +12,11 @@ local lootService = require("support.loot_service")
 
 local M = {}
 
+local ENTITY_CAUSES = {
+  ENTITY_ATTACK = true, ENTITY_SWEEP_ATTACK = true, PROJECTILE = true, ENTITY_EXPLOSION = true,
+  THORNS = true, LIGHTNING = true, FALLING_BLOCK = true, DRAGON_BREATH = true,
+}
+
 local function isInteractiveBlock(materialName)
   return materialName:match("_DOOR$") or materialName:match("_BUTTON$")
     or materialName:match("_PRESSURE_PLATE$") or materialName:match("_TRAPDOOR$")
@@ -29,12 +34,16 @@ function M.register()
   end)
 
   ba.events.on("player_toggle_sneak", function(session, e)
+    session.state.sneaking[e.player] = e.sneaking
     if session.state.planePlayers[e.player] then
       require("support.drop_service").handlePlaneSneakToggle(session, e.player, e.sneaking)
     end
   end)
 
   ba.events.on("player_interact", function(session, e)
+    if e.hand ~= "HAND" then
+      return
+    end
     local materialName = e.clickedBlockType
     if not materialName then
       return
@@ -154,6 +163,9 @@ function M.register()
 
   ba.events.on("player_damage", function(session, e)
     if not session.isPlaying(e.player) then
+      return
+    end
+    if ENTITY_CAUSES[e.cause] then
       return
     end
     if session.phase() ~= "PLAYING" then

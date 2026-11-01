@@ -17,8 +17,9 @@ function M.giveStartingItems(session, handle)
     end
     if #parts >= 2 then
       local amount = tonumber(parts[2])
-      local slot = parts[3] and tonumber(parts[3]) or -1
-      if amount then
+      local slot = -1
+      if parts[3] then slot = tonumber(parts[3]) end
+      if amount and slot then
         session.player.giveItem(handle, parts[1], amount, slot)
       end
     end

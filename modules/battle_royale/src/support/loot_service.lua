@@ -10,7 +10,7 @@
 local M = {}
 
 local function blockKey(x, y, z)
-  return x .. ":" .. y .. ":" .. z
+  return string.format("%d:%d:%d", math.floor(x), math.floor(y), math.floor(z))
 end
 
 local function parseEntries(session, path)
@@ -80,7 +80,8 @@ function M.handleChestLoot(session, handle, x, y, z, blockType)
   end
 
   local key = blockKey(x, y, z)
-  session.state.trackedChests[key] = session.state.trackedChests[key] or { x = x, y = y, z = z, material = blockType }
+  session.state.trackedChests[key] = session.state.trackedChests[key]
+    or { x = math.floor(x), y = math.floor(y), z = math.floor(z), material = blockType }
 
   if M.isChestLooted(session, x, y, z) then
     return
