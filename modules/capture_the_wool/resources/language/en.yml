@@ -234,6 +234,11 @@ setup_messages:
     invalid_count: "{prefix} <red>Team count must be at least 2.</red>"
     invalid_size: "{prefix} <red>Team size must be at least 2.</red>"
     numeric_ids_only: "{prefix} <red>team_id must be numeric and within configured range: <white>{min}</white> to <white>{max}</white>.</red>"
+  search_chests:
+    missing_bounds: "{prefix} <red>Game bounds are not configured yet.</red>"
+    start: "{prefix} <yellow>Searching for chests... ({blocks} blocks to scan)</yellow>"
+    action_bar: "<gold>Searching chests</gold> <gray>(Time elapsed: {time})</gray> <dark_gray>•</dark_gray> <green>{found}</green>"
+    complete: "{prefix} <green>Chest search completed.</green> <yellow>Found {found} chests in {time}.</yellow>"
   region:
     usage: "{prefix} <red>Usage:</red> <yellow>/baa game <id> capture_the_wool region <set|clear></yellow>"
     must_use_stick: "{prefix} <red>Select two corners with the setup tool first.</red>"

@@ -109,7 +109,9 @@ local function sendWinnerOutcomeMessage(session, winningTeamId, placeholders)
 
   local teamIndex = 1
   for _, teamInfo in ipairs(session.teams.all()) do
-    if teamInfo.id and teamInfo.id ~= "" then
+    if not teamInfo.id then
+      teamIndex = teamIndex + 1
+    else
       local teamId = teamInfo.id
       local teamDisplay = (teamInfo.displayName ~= nil and teamInfo.displayName ~= "") and teamInfo.displayName or teamId
 

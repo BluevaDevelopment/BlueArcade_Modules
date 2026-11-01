@@ -15,6 +15,11 @@ local voteService = require("support.vote_service")
 
 local M = {}
 
+local ENTITY_DAMAGE_CAUSES = {
+  ENTITY_ATTACK = true, ENTITY_SWEEP_ATTACK = true, PROJECTILE = true, ENTITY_EXPLOSION = true,
+  THORNS = true, FALLING_BLOCK = true, LIGHTNING = true, DRAGON_BREATH = true, SONIC_BOOM = true,
+}
+
 function M.register()
   -- Mirrors legacy CaptureTheWoolVoteListener: /capture_the_woolvote is a second entry point into the same vote system as the waiting item.
   ba.events.on("player_command", function(session, e)
@@ -206,6 +211,10 @@ function M.register()
     end
     if session.phase() ~= "PLAYING" then
       e:cancel()
+      return
+    end
+
+    if ENTITY_DAMAGE_CAUSES[e.cause] then
       return
     end
 

@@ -41,6 +41,18 @@ local function parseTeamList(raw, exclude)
   return result
 end
 
+local function resolveMaterial(session, name, fallback)
+  if name and name ~= "" then
+    local upper = name:upper()
+    for _, candidate in ipairs(session.world.allItemMaterials()) do
+      if candidate == upper then
+        return upper
+      end
+    end
+  end
+  return fallback
+end
+
 function M.loadWoolDefinitions(session)
   local definitions = {}
   local basePath = resolveWoolBasePath(session)
@@ -68,7 +80,7 @@ function M.loadWoolDefinitions(session)
     end
   end
 
-  local defaultMaterial = session.config.getString("wools.default_material") or "WHITE_WOOL"
+  local defaultMaterial = resolveMaterial(session, session.config.getString("wools.default_material") or "WHITE_WOOL", "WHITE_WOOL")
 
   for _, woolId in ipairs(ids) do
     local woolBase = basePath .. ".wools." .. woolId
@@ -95,7 +107,7 @@ function M.loadWoolDefinitions(session)
       local spawnLocation = session.dataAccess.getGameLocation(woolBase .. ".spawn")
       local captureLocation = session.dataAccess.getGameLocation(woolBase .. ".capture")
       if spawnLocation then
-        local material = session.dataAccess.getGameDataString(woolBase .. ".material") or defaultMaterial
+        local material = resolveMaterial(session, session.dataAccess.getGameDataString(woolBase .. ".material"), defaultMaterial)
         definitions[#definitions + 1] = {
           key = woolId:lower(),
           woolId = woolId,
@@ -204,7 +216,13 @@ local function keepWoolSpawnBlockAlive(session, def)
     session.world.setBlockType(x, y, z, def.material)
   end
 
-  if not session.state.woolHolograms[def.key] then
+  local tracked = session.state.woolHolograms[def.key]
+  if tracked and not session.hologram.isAlive(tracked) then
+    session.hologram.delete(tracked)
+    session.state.woolHolograms[def.key] = nil
+    tracked = nil
+  end
+  if not tracked then
     local title = session.config.translation(nil, "messages.wool.break_hint.title") or "<yellow><bold>BREAK THIS WOOL</bold></yellow>"
     local subtitle = session.config.translation(nil, "messages.wool.break_hint.subtitle") or "<gray>Break it to carry it.</gray>"
     local hologramLoc = { x = x + 0.5, y = y + 1.8, z = z + 0.5 }
@@ -381,7 +399,7 @@ function M.handleWoolPickup(session, playerHandle, x, y, z)
       session.world.setBlockType(x, y, z, "AIR")
       clearSpawnWoolVisuals(session, def.key)
 
-      local itemName = "&6Wool &e#" .. def.woolId .. " &7(" .. def.ownerTeamId .. " -> " .. (def.captureTeamIds[1] or "") .. ")"
+      local itemName = "&6Wool &e#" .. def.woolId .. " &7(" .. def.ownerTeamId .. " → " .. (def.captureTeamIds[1] or "") .. ")"
       session.player.giveEnchantedItem(playerHandle, def.material, 1, -1, nil, 1, false, itemName, nil)
 
       session.state.woolStates[def.key] = "CARRIED"

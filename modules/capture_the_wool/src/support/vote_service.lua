@@ -36,19 +36,19 @@ local MAIN_MENU_BUTTONS = {
 
 local CATEGORY_MENU_ITEMS = {
   hearts = {
-    { option = "10", slot = 10, material = "REDSTONE" },
-    { option = "20", slot = 13, material = "GOLDEN_APPLE" },
-    { option = "30", slot = 16, material = "ENCHANTED_GOLDEN_APPLE" },
+    { option = "10", slot = 10, material = "REDSTONE", color = "white" },
+    { option = "20", slot = 13, material = "GOLDEN_APPLE", color = "yellow" },
+    { option = "30", slot = 16, material = "ENCHANTED_GOLDEN_APPLE", color = "light_purple" },
   },
   time = {
-    { option = "day", slot = 10, material = "SUNFLOWER" },
-    { option = "sunset", slot = 12, material = "ORANGE_DYE" },
-    { option = "night", slot = 14, material = "END_ROD" },
-    { option = "sunrise", slot = 16, material = "YELLOW_DYE" },
+    { option = "day", slot = 10, material = "SUNFLOWER", color = "yellow" },
+    { option = "sunset", slot = 12, material = "ORANGE_DYE", color = "gold" },
+    { option = "night", slot = 14, material = "END_ROD", color = "blue" },
+    { option = "sunrise", slot = 16, material = "YELLOW_DYE", color = "yellow" },
   },
   weather = {
-    { option = "sunny", slot = 11, material = "SUNFLOWER" },
-    { option = "rainy", slot = 15, material = "WATER_BUCKET" },
+    { option = "sunny", slot = 11, material = "SUNFLOWER", color = "yellow" },
+    { option = "rainy", slot = 15, material = "WATER_BUCKET", color = "blue" },
   },
 }
 
@@ -70,7 +70,7 @@ local function isOptionValid(category, option)
 end
 
 local function normalizeOption(value, category, fallback)
-  local normalized = value and value:lower() or fallback
+  local normalized = value and value:gsub("^%s+", ""):gsub("%s+$", ""):lower() or fallback
   if isOptionValid(category, normalized) then
     return normalized
   end
@@ -87,6 +87,32 @@ end
 
 local function getOptionLore(session, handle, category, option)
   return translate(session, handle, "votes.labels.option_lore." .. category .. "." .. option) or ""
+end
+
+local function formatVoteMessage(session, key, category, option)
+  local message = translate(session, nil, key)
+  if not message or message == "" then
+    return ""
+  end
+  if category then
+    message = message:gsub("{category}", getCategoryLabel(session, nil, category))
+  end
+  if option then
+    message = message:gsub("{option}", category and getOptionLabel(session, nil, category, option) or "")
+  end
+  return message
+end
+
+local function sendVoteMessage(session, handle, key, category, option)
+  local message = formatVoteMessage(session, key, category, option)
+  if message == "" then
+    return
+  end
+  if session then
+    session.messages.sendRaw(handle, message)
+  else
+    ba.messages.sendRaw(handle, message)
+  end
 end
 
 local function hasVotePermission(session, handle, category, option)
@@ -172,7 +198,7 @@ end
 
 function M.applyPendingVotes(session)
   local voteState = session.state.voteState
-  if not voteState then
+  if not voteState or #session.players() == 0 then
     return
   end
 
@@ -310,7 +336,7 @@ local function buildCategoryMenuItems(session, handle, voteState, category)
       slot = entry.slot,
       material = entry.material,
       amount = 1,
-      name = getOptionLabel(session, handle, category, entry.option),
+      name = "<" .. entry.color .. ">" .. getOptionLabel(session, handle, category, entry.option) .. "</" .. entry.color .. ">",
       lore = { votesLine, optionLore, clickToVote },
       actions = { "MODULE;capture_the_wool;vote " .. category .. " " .. entry.option },
     }
@@ -368,21 +394,18 @@ function M.handleVoteCommand(session, handle, args)
 
   if action == "vote" then
     if #args < 3 then
-      session.messages.sendRaw(handle, session.config.translation(handle, "votes.messages.invalid"))
+      sendVoteMessage(session, handle, "votes.messages.invalid")
       return true
     end
 
     local category = args[2]:lower()
     local option = args[3]:lower()
     if not isOptionValid(category, option) then
-      session.messages.sendRaw(handle, session.config.translation(handle, "votes.messages.invalid"))
+      sendVoteMessage(session, handle, "votes.messages.invalid")
       return true
     end
     if not hasVotePermission(session, handle, category, option) then
-      local message = session.config.translation(handle, "votes.messages.no_permission")
-      if message then
-        session.messages.sendRaw(handle, message:gsub("{option}", getOptionLabel(session, handle, category, option)))
-      end
+      sendVoteMessage(session, handle, "votes.messages.no_permission", category, option)
       return true
     end
     if not voteState then
@@ -391,9 +414,9 @@ function M.handleVoteCommand(session, handle, args)
 
     local cooldownRemaining = getRemainingVoteCooldownSeconds(handle)
     if cooldownRemaining > 0 then
-      local message = session.config.translation(handle, "votes.messages.cooldown")
-      if message then
-        session.messages.sendRaw(handle, message:gsub("{time}", tostring(cooldownRemaining)))
+      local message = formatVoteMessage(session, "votes.messages.cooldown"):gsub("{time}", tostring(cooldownRemaining))
+      if message ~= "" then
+        session.messages.sendRaw(handle, message)
       end
       return true
     end
@@ -407,8 +430,8 @@ function M.handleVoteCommand(session, handle, args)
       if message and message ~= "" then
         local voteCount = VoteState.getVotes(voteState, category, option)
         message = message:gsub("{player}", session.player.name(handle))
-          :gsub("{category}", getCategoryLabel(session, handle, category))
-          :gsub("{option}", getOptionLabel(session, handle, category, option))
+          :gsub("{category}", getCategoryLabel(session, nil, category))
+          :gsub("{option}", getOptionLabel(session, nil, category, option))
           :gsub("{votes}", tostring(voteCount))
         for _, p in ipairs(session.players()) do
           session.messages.sendRaw(p, message)
@@ -445,29 +468,46 @@ function M.handleVoteCommandWithoutContext(handle, args)
 
   if action == "vote" then
     if #args < 3 then
+      sendVoteMessage(nil, handle, "votes.messages.invalid")
       return true
     end
 
     local category = args[2]:lower()
     local option = args[3]:lower()
     if not isOptionValid(category, option) then
+      sendVoteMessage(nil, handle, "votes.messages.invalid")
       return true
     end
     if not hasVotePermission(nil, handle, category, option) then
+      sendVoteMessage(nil, handle, "votes.messages.no_permission", category, option)
       return true
     end
 
     local cooldownRemaining = getRemainingVoteCooldownSeconds(handle)
     if cooldownRemaining > 0 then
-      openMenu(nil, handle, waiting, mapMenuId(category))
+      local message = formatVoteMessage(nil, "votes.messages.cooldown"):gsub("{time}", tostring(cooldownRemaining))
+      if message ~= "" then
+        ba.messages.sendRaw(handle, message)
+      end
+      openMenu(nil, handle, waiting, "main")
       return true
     end
 
-    -- Unlike an in-session vote, a waiting-room vote doesn't broadcast to the rest of the lobby (no "list this
-    -- waiting arena's players" binding yet) - same deliberate gap as lucky_pillars. Vote/cooldown/menu still work.
+    local previousVote = VoteState.getPlayerVote(waiting, handle, category)
     VoteState.castVote(waiting, handle, category, option)
     voteCooldowns[handle] = os.clock()
-    openMenu(nil, handle, waiting, mapMenuId(category))
+
+    if previousVote ~= option and ba.playerUtil.isInWaitingArena(handle) then
+      local message = ba.config.translation(nil, "votes.messages.broadcast")
+      if message and message ~= "" then
+        message = message:gsub("{player}", ba.playerUtil.offlineName(handle) or "")
+          :gsub("{category}", getCategoryLabel(nil, nil, category))
+          :gsub("{option}", getOptionLabel(nil, nil, category, option))
+          :gsub("{votes}", tostring(VoteState.getVotes(waiting, category, option)))
+        ba.messages.sendRaw(handle, message)
+      end
+    end
+    openMenu(nil, handle, waiting, "main")
     return true
   end
 
@@ -484,8 +524,7 @@ function M.handleVoteAction(handle, args)
 
   local phase = session.phase()
   if phase == "PLAYING" or phase == "ENDING" or phase == "FINISHED" then
-    session.messages.sendRaw(handle, session.config.translation(handle, "votes.messages.not_available"))
-    return true
+    return false
   end
 
   return M.handleVoteCommand(session, handle, args)

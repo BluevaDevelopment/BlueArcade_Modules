@@ -236,6 +236,11 @@ setup_messages:
     invalid_count: "{prefix} <red>El número de equipos debe ser al menos 2.</red>"
     invalid_size: "{prefix} <red>El tamaño del equipo debe ser al menos 2.</red>"
     numeric_ids_only: "{prefix} <red>team_id debe ser numérico y estar dentro del rango configurado: <white>{min}</white> a <white>{max}</white>.</red>"
+  search_chests:
+    missing_bounds: "{prefix} <red>Los límites del juego aún no están configurados.</red>"
+    start: "{prefix} <yellow>Buscando cofres... ({blocks} bloques que escanear)</yellow>"
+    action_bar: "<gold>Buscando cofres</gold> <gray>(Tiempo transcurrido: {time})</gray> <dark_gray>•</dark_gray> <green>{found}</green>"
+    complete: "{prefix} <green>Búsqueda de cofres completada.</green> <yellow>Encontrados {found} cofres en {time}.</yellow>"
   region:
     usage: "{prefix} <red>Uso:</red> <yellow>/baa game <id> capture_the_wool region <set|clear></yellow>"
     must_use_stick: "{prefix} <red>Selecciona primero dos esquinas con la herramienta de setup.</red>"

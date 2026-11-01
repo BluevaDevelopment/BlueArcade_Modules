@@ -46,7 +46,8 @@ local function newState()
 end
 
 local function applyVoteDefaults(session)
-  session.state.selectedHearts = session.config.getInt("votes.defaults.hearts", 10)
+  local hearts = session.config.getInt("votes.defaults.hearts", 10)
+  if hearts > 0 then session.state.selectedHearts = hearts end
   session.state.selectedTime = session.config.getString("votes.defaults.time") or "day"
   session.state.selectedWeather = session.config.getString("votes.defaults.weather") or "sunny"
 end
@@ -160,42 +161,48 @@ end
 
 local function teleportToTeamSpawn(session, handle)
   if not session.teams.isEnabled() then
-    return
+    error("CTW requires TeamsAPI enabled to teleport players to team spawns.")
   end
   local team = session.teams.forPlayer(handle)
   if not team then
-    return
+    error("Player '" .. session.player.name(handle) .. "' has no assigned team. Team spawn teleport cannot continue.")
   end
   local spawn = session.state.teamSpawns[team.id:lower()]
   if not spawn then
-    return
+    error("Missing configured team spawn for team '" .. team.id .. "' (player '" .. session.player.name(handle) .. "'). Refusing fallback to legacy spawn.")
   end
   session.player.teleport(handle, spawn)
 end
 
 function M.handleCountdownTick(session, secondsLeft)
   for _, handle in ipairs(session.players()) do
-    if markCountdownPrepared(session, handle) then
-      teleportToTeamSpawn(session, handle)
-      session.player.setGameMode(handle, "SPECTATOR")
+    if session.player.isOnline(handle) then
+      if markCountdownPrepared(session, handle) then
+        pcall(function()
+          teleportToTeamSpawn(session, handle)
+          session.player.setGameMode(handle, "SPECTATOR")
+        end)
+      end
+
+      session.sounds.play(handle, session.coreConfig.getSound("sounds.starting_game.countdown"))
+
+      local title = (session.coreConfig.language(handle, "titles.starting_game.title") or "")
+        :gsub("{game_display_name}", "Capture The Wool"):gsub("{time}", tostring(secondsLeft))
+      local subtitle = (session.coreConfig.language(handle, "titles.starting_game.subtitle") or "")
+        :gsub("{game_display_name}", "Capture The Wool"):gsub("{time}", tostring(secondsLeft))
+      session.titles.sendRaw(handle, title, subtitle, 0, 20, 5)
     end
-
-    session.sounds.play(handle, "sounds.starting_game.countdown")
-
-    local title = (session.coreConfig.language(handle, "titles.starting_game.title") or "")
-      :gsub("{game_display_name}", "Capture The Wool"):gsub("{time}", tostring(secondsLeft))
-    local subtitle = (session.coreConfig.language(handle, "titles.starting_game.subtitle") or "")
-      :gsub("{game_display_name}", "Capture The Wool"):gsub("{time}", tostring(secondsLeft))
-    session.titles.sendRaw(handle, title, subtitle, 0, 20, 5)
   end
 end
 
 function M.handleCountdownFinish(session)
   for _, handle in ipairs(session.players()) do
-    local title = (session.coreConfig.language(handle, "titles.game_started.title") or ""):gsub("{game_display_name}", "Capture The Wool")
-    local subtitle = (session.coreConfig.language(handle, "titles.game_started.subtitle") or ""):gsub("{game_display_name}", "Capture The Wool")
-    session.titles.sendRaw(handle, title, subtitle, 0, 20, 20)
-    session.sounds.play(handle, "sounds.starting_game.start")
+    if session.player.isOnline(handle) then
+      local title = (session.coreConfig.language(handle, "titles.game_started.title") or ""):gsub("{game_display_name}", "Capture The Wool")
+      local subtitle = (session.coreConfig.language(handle, "titles.game_started.subtitle") or ""):gsub("{game_display_name}", "Capture The Wool")
+      session.titles.sendRaw(handle, title, subtitle, 0, 20, 20)
+      session.sounds.play(handle, session.coreConfig.getSound("sounds.starting_game.start"))
+    end
   end
 end
 
@@ -236,7 +243,9 @@ local function refreshFallProtection(session, protectionSeconds)
     return
   end
   for _, handle in ipairs(session.players()) do
-    if not session.state.fallProtectionUntil[handle] and session.state.matchSeconds == 1 then
+    local protectedUntil = session.state.fallProtectionUntil[handle]
+    local hasProtection = protectedUntil ~= nil and os.clock() <= protectedUntil
+    if not hasProtection and session.state.matchSeconds == 1 then
       session.state.fallProtectionUntil[handle] = os.clock() + protectionSeconds
     end
   end
@@ -274,20 +283,23 @@ local function startGameTimer(session)
     end
 
     for _, handle in ipairs(session.players()) do
-      local placeholders = placeholderService.buildPlaceholders(session, handle, M)
-      local actionBarTemplate = session.config.translation(handle, "messages.action_bar.in_game")
-      if actionBarTemplate then
-        local message = actionBarTemplate
-          :gsub("{team}", placeholders.team or "-")
-          :gsub("{captured}", placeholders.team_wools_captured or "0")
-          :gsub("{objectives}", placeholders.team_wools_total or "0")
-          :gsub("{kills}", placeholders.kills or "0")
-          :gsub("{deaths}", placeholders.deaths or "0")
-          :gsub("{carrying}", placeholders.carrying_wool or session.config.translation(handle, "messages.common.boolean_false"))
-        session.messages.sendActionBar(handle, message)
-      end
+      if session.player.isOnline(handle) then
+        local placeholders = placeholderService.buildPlaceholders(session, handle, M)
+        local actionBarTemplate = session.config.translation(handle, "messages.action_bar.in_game")
+        if actionBarTemplate then
+          local message = actionBarTemplate
+            :gsub("{team}", placeholders.team or "-")
+            :gsub("{captured}", placeholders.team_wools_captured or "0")
+            :gsub("{objectives}", placeholders.team_wools_total or "0")
+            :gsub("{kills}", placeholders.kills or "0")
+            :gsub("{deaths}", placeholders.deaths or "0")
+            :gsub("{carrying}", placeholders.carrying_wool or session.config.translation(handle, "messages.common.boolean_false"))
+            :gsub("{elapsed}", tostring(session.state.matchSeconds))
+          session.messages.sendActionBar(handle, message)
+        end
 
-      session.scoreboard.update(handle, getScoreboardPath(session), placeholders)
+        session.scoreboard.update(handle, getScoreboardPath(session), placeholders)
+      end
     end
   end, 0, 20)
 end
@@ -450,7 +462,7 @@ function M.isObjectiveWoolMaterial(session, material)
 end
 
 function M.respawnPlayer(session, handle)
-  if not session.isPlaying(handle) then
+  if not session.player.isOnline(handle) then
     return
   end
   teleportToTeamSpawn(session, handle)

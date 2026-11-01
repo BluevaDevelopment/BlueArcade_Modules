@@ -16,8 +16,7 @@ local function setupMessage(key)
 end
 
 local function isNumber(value)
-  local n = tonumber(value)
-  return n ~= nil and n == math.floor(n)
+  return value ~= nil and value:match("^[+-]?%d+$") ~= nil
 end
 
 local function isNumericId(raw)
@@ -79,7 +78,7 @@ local function handleTeamConfig(ctx)
   end
 
   local setting = ctx.args[1]
-  if setting ~= "count" and setting ~= "size" then
+  if setting == nil or (setting:lower() ~= "count" and setting:lower() ~= "size") then
     ctx.reply(setupMessage("team.usage"))
     return
   end
@@ -95,18 +94,18 @@ local function handleTeamConfig(ctx)
     ctx.reply(setupMessage("team.invalid_value"):gsub("{setting}", setting))
     return
   end
-  if setting == "count" and value < 2 then
+  if setting:lower() == "count" and value < 2 then
     ctx.reply(setupMessage("team.invalid_count"))
     return
   end
-  if setting == "size" and value < 2 then
+  if setting:lower() == "size" and value < 2 then
     ctx.reply(setupMessage("team.invalid_size"))
     return
   end
 
   local teamCount = ctx.data.getInt("teams.count", 0)
   local teamSize = ctx.data.getInt("teams.size", 0)
-  if setting == "count" then
+  if setting:lower() == "count" then
     teamCount = value
   else
     teamSize = value
@@ -288,7 +287,7 @@ local function handleTeamZone(ctx)
 end
 
 local function handleTeam(ctx)
-  local sub = ctx.args[1]
+  local sub = ctx.args[1] and ctx.args[1]:lower() or nil
   if sub == "spawn" then
     handleTeamSpawn(ctx)
   elseif sub == "zone" then
@@ -304,7 +303,7 @@ local function handleRegion(ctx)
     return
   end
 
-  local action = ctx.args[1]
+  local action = ctx.args[1] and ctx.args[1]:lower() or nil
   if action == "clear" then
     ctx.data.remove("game.play_area")
     ctx.data.remove("regeneration.regions")
@@ -332,9 +331,9 @@ local function handleRegion(ctx)
   ctx.data.registerRegenerationRegion("game.play_area", pos1, pos2)
   ctx.data.save()
 
-  local x = math.abs(pos2.x - pos1.x) + 1
-  local y = math.abs(pos2.y - pos1.y) + 1
-  local z = math.abs(pos2.z - pos1.z) + 1
+  local x = math.floor(math.abs(pos2.x - pos1.x)) + 1
+  local y = math.floor(math.abs(pos2.y - pos1.y)) + 1
+  local z = math.floor(math.abs(pos2.z - pos1.z)) + 1
   local blocks = x * y * z
 
   ctx.reply(setupMessage("region.set")
@@ -360,7 +359,10 @@ local function parseRegistry(raw)
 end
 
 local function handleWoolList(ctx)
-  local registryRaw = ctx.data.getString("game.play_area.wool_registry") or ctx.data.getString("game.wool_registry")
+  local registryRaw = ctx.data.getString("game.play_area.wool_registry")
+  if registryRaw == nil or registryRaw == "" then
+    registryRaw = ctx.data.getString("game.wool_registry")
+  end
   local entries = parseRegistry(registryRaw)
   if #entries == 0 then
     ctx.reply(setupMessage("wool.list_empty"))

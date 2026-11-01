@@ -39,9 +39,10 @@ local function giveItems(session, handle, items)
     local parts = parseParts(itemStr)
     if #parts >= 2 then
       local amount = tonumber(parts[2])
-      local slot = parts[3] and tonumber(parts[3]) or -1
+      local slot = -1
+      if parts[3] then slot = tonumber(parts[3]) end
       local hexColor = parts[4]
-      if amount then
+      if amount and slot then
         session.player.giveItem(handle, parts[1], amount, slot, hexColor)
       end
     end
