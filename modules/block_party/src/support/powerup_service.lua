@@ -42,7 +42,7 @@ local function schedulePowerupParticles(session, x, y, z)
     local speed = session.config.getDouble("powerups.particles.speed", 0.12)
     local location = { x = x + 0.5, y = y + 0.6, z = z + 0.5 }
     if not session.world.spawnParticleAt(location, particle, count, spread, spread, spread, speed) then
-      session.world.spawnParticleAt(location, "CLOUD", count, spread, spread, spread, speed)
+      session.world.spawnParticleAt(location, "FLAME", count, spread, spread, spread, speed)
     end
   end, 0, 10)
   return taskId
@@ -178,7 +178,7 @@ local function applyColorPatch(session, state)
   local alive = session.alivePlayers()
   if #alive == 0 then return end
 
-  local minY = math.min(state.floor.min.y, state.floor.max.y)
+  local minY = math.floor(math.min(state.floor.min.y, state.floor.max.y))
   local player = alive[math.random(#alive)]
   local center = session.player.location(player)
   local radius = math.max(1, session.config.getInt("powerups.patch.radius", 2))
@@ -211,7 +211,7 @@ function M.applyPowerupEffect(session, handle, powerupType)
     session.player.addPotionEffect(handle, "SPEED", duration, amplifier)
   elseif powerupType == "BONUS_TIME" then
     if state.phase == "SEARCH" then
-      local bonus = session.config.getInt("powerups.bonus_time_ticks", 40)
+      local bonus = math.max(0, session.config.getInt("powerups.bonus_time_ticks", 40))
       state.phaseTicksRemaining = state.phaseTicksRemaining + bonus
       state.phaseTotalTicks = state.phaseTotalTicks + bonus
     end
@@ -226,7 +226,7 @@ function M.applyPowerupEffect(session, handle, powerupType)
     local location = session.player.location(handle)
     location.y = location.y + 1
     if not session.world.spawnParticleAt(location, particle, count, spread, spread, spread, speed) then
-      session.world.spawnParticleAt(location, "CLOUD", count, spread, spread, spread, speed)
+      session.world.spawnParticleAt(location, "FLAME", count, spread, spread, spread, speed)
     end
   end
 end

@@ -37,9 +37,8 @@ function M.register()
     gameManager.handlePowerupPickup(session, e.player, e.clickedBlockLocation)
   end)
 
-  -- block_party has no combat at all - any PvP hit during a match is always blocked.
   ba.events.on("player_damage_by_entity", function(session, e)
-    if not session.isPlaying(e.target) then return end
+    if e.damager == nil then return end
     e:cancel()
   end)
 

@@ -37,6 +37,14 @@ function M.sendCountdownFinish(session)
   end
 end
 
+function M.sendStartTitle(session)
+  for _, handle in ipairs(session.players()) do
+    local title = string.gsub(session.coreConfig.language(handle, "titles.game_started.title"), "{game_display_name}", "Block Party")
+    local subtitle = string.gsub(session.coreConfig.language(handle, "titles.game_started.subtitle"), "{game_display_name}", "Block Party")
+    session.titles.sendRaw(handle, title, subtitle, 0, 20, 10)
+  end
+end
+
 local function isSpectator(session, handle)
   for _, spectator in ipairs(session.spectators()) do
     if spectator == handle then return true end

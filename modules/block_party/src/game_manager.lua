@@ -30,6 +30,12 @@ local function formatSeconds(seconds)
   return math.floor(tenths / 10) .. "." .. (tenths % 10)
 end
 
+local function parseParticle(name, fallback)
+  if name == nil then return fallback end
+  if name:upper() == "WITCH" then return "SPELL_WITCH" end
+  return name
+end
+
 local function locationKey(x, y, z)
   return x .. "," .. y .. "," .. z
 end
@@ -154,6 +160,9 @@ end
 
 function M.getCustomPlaceholders(session, handle)
   local state = session.state
+  if state == nil then
+    return { alive = tostring(#session.alivePlayers()), spectators = tostring(#session.spectators()), bp_round = "-", bp_time = "-" }
+  end
   return {
     alive = tostring(#session.alivePlayers()),
     spectators = tostring(#session.spectators()),
@@ -333,7 +342,7 @@ local function collapseFloor(session, state)
           fallingBlockService.spawnFallingShard(session, { x = block.x + 0.5, y = block.y + 0.1, z = block.z + 0.5 }, currentType)
         end
         if collapseParticlesEnabled then
-          local particle = session.config.getString("particles.collapse.type") or "FLAME"
+          local particle = parseParticle(session.config.getString("particles.collapse.type"), "FLAME")
           local count = session.config.getInt("particles.collapse.count", 10)
           local spread = session.config.getDouble("particles.collapse.spread", 0.35)
           local speed = session.config.getDouble("particles.collapse.speed", 0.1)
@@ -367,7 +376,7 @@ local function advancePhase(session, state)
     collapseFloor(session, state)
     if state.ended then return end
     state.phase = "PAUSE"
-    state.phaseTicksRemaining = session.config.getInt("gameplay.round_pause_ticks", 60)
+    state.phaseTicksRemaining = math.max(0, session.config.getInt("gameplay.round_pause_ticks", 60))
     state.phaseTotalTicks = state.phaseTicksRemaining
     state.displayedTime = ticksToSeconds(state.phaseTicksRemaining)
   elseif state.phase == "PAUSE" then
@@ -398,7 +407,7 @@ local function startGameLoop(session, state)
     if state.phaseTicksRemaining <= 0 then
       advancePhase(session, state)
     end
-  end, 0, 1)
+  end, 1, 1)
 end
 
 local function scheduleMaxGameTime(session)
@@ -426,7 +435,7 @@ local function spawnRegionParticles(session)
   local perimeter = 2 * ((maxX - minX) + (maxZ - minZ))
   local samples = math.max(8, math.floor(perimeter / spacing + 0.5))
 
-  local particle = session.config.getString("particles.region.type") or "NOTE"
+  local particle = parseParticle(session.config.getString("particles.region.type"), "NOTE")
   local count = session.config.getInt("particles.region.count", 6)
   local speed = session.config.getDouble("particles.region.speed", 0.02)
 
@@ -442,7 +451,7 @@ local function spawnRegionParticles(session)
     end
     local y = minY + math.random() * (maxY - minY)
     if not session.world.spawnParticleAt({ x = x, y = y, z = z }, particle, count, 0, 0, 0, speed) then
-      session.world.spawnParticleAt({ x = x, y = y, z = z }, "NOTE", count, 0, 0, 0, speed)
+      session.world.spawnParticleAt({ x = x, y = y, z = z }, "FLAME", count, 0, 0, 0, speed)
     end
   end
 end
@@ -464,17 +473,18 @@ function M.handleGameStart(session)
   local state = session.state
   local gameMode = session.config.getString("gameplay.game_mode") or "SURVIVAL"
 
+  messagingService.sendStartTitle(session)
+  startRegionParticles(session)
+  powerupService.startPowerupSpawns(session)
+  startGameLoop(session, state)
+  scheduleMaxGameTime(session)
+
   for _, handle in ipairs(session.players()) do
     session.player.setGameMode(handle, gameMode)
     playerEffectsService.giveStartingItems(session, handle)
     playerEffectsService.applyStartingEffects(session, handle)
     session.scoreboard.show(handle, "scoreboard.main")
   end
-
-  startRegionParticles(session)
-  powerupService.startPowerupSpawns(session)
-  startGameLoop(session, state)
-  scheduleMaxGameTime(session)
 end
 
 function M.shouldEliminate(session, to)
@@ -522,6 +532,7 @@ end
 
 function M.handleEnd(session)
   session.scheduler.cancelArenaTasks()
+  applyPattern(session, session.state.currentPattern)
   fallingBlockService.cleanupAll(session)
   powerupService.removeActivePowerups(session)
   session.hologram.deleteArena()

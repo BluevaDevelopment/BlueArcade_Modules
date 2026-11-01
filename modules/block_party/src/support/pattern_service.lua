@@ -20,13 +20,24 @@ local function parseIndex(index)
   return names
 end
 
--- "world,x,y,z,MATERIAL" per entry, matching the real setup command's own save format.
 local function parseBlockList(raw)
   local blocks = {}
   for _, entry in ipairs(raw) do
-    local x, y, z, material = entry:match("^[^,]+,(-?%d+),(-?%d+),(-?%d+),([%u_]+)$")
+    local x, y, z, material = entry:match("^[^,]*,(-?%d+),(-?%d+),(-?%d+),([%w_]+)$")
     if x ~= nil then
       blocks[#blocks + 1] = { x = tonumber(x), y = tonumber(y), z = tonumber(z), material = material }
+    else
+      local x1, y1, z1, x2, y2, z2, rangeMaterial = entry:match("^[^,]*,(-?%d+),(-?%d+),(-?%d+),(-?%d+),(-?%d+),(-?%d+),([%w_]+)$")
+      if x1 ~= nil then
+        x1, y1, z1, x2, y2, z2 = tonumber(x1), tonumber(y1), tonumber(z1), tonumber(x2), tonumber(y2), tonumber(z2)
+        for bx = math.min(x1, x2), math.max(x1, x2) do
+          for by = math.min(y1, y2), math.max(y1, y2) do
+            for bz = math.min(z1, z2), math.max(z1, z2) do
+              blocks[#blocks + 1] = { x = bx, y = by, z = bz, material = rangeMaterial }
+            end
+          end
+        end
+      end
     end
   end
   return blocks
@@ -50,7 +61,7 @@ function M.createFallbackPattern(session, floor)
       end
     end
   end
-  return { blocks = blocks, targetMaterials = materials }
+  return { blocks = blocks }
 end
 
 function M.loadPatterns(session, floor)
