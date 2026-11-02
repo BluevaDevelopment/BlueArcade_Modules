@@ -31,7 +31,7 @@ function M.register()
   end)
 
   ba.setup.status("setmode", function(ctx)
-    return ctx.data.has("basic.win_mode")
+    return ctx.data.has("basic.win_mode") or ctx.data.has("basic.mode")
   end)
 end
 

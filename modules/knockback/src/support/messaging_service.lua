@@ -23,21 +23,25 @@ end
 
 function M.sendCountdownTick(session, secondsLeft)
   for _, handle in ipairs(session.players()) do
-    session.sounds.play(handle, session.coreConfig.getSound("sounds.starting_game.countdown"))
-    local title = string.gsub(session.coreConfig.language(handle, "titles.starting_game.title"), "{game_display_name}", "Knockback")
-    title = string.gsub(title, "{time}", tostring(secondsLeft))
-    local subtitle = string.gsub(session.coreConfig.language(handle, "titles.starting_game.subtitle"), "{game_display_name}", "Knockback")
-    subtitle = string.gsub(subtitle, "{time}", tostring(secondsLeft))
-    session.titles.sendRaw(handle, title, subtitle, 0, 20, 5)
+    if session.player.isOnline(handle) then
+      session.sounds.play(handle, session.coreConfig.getSound("sounds.starting_game.countdown"))
+      local title = string.gsub(session.coreConfig.language(handle, "titles.starting_game.title"), "{game_display_name}", "Knockback")
+      title = string.gsub(title, "{time}", tostring(secondsLeft))
+      local subtitle = string.gsub(session.coreConfig.language(handle, "titles.starting_game.subtitle"), "{game_display_name}", "Knockback")
+      subtitle = string.gsub(subtitle, "{time}", tostring(secondsLeft))
+      session.titles.sendRaw(handle, title, subtitle, 0, 20, 5)
+    end
   end
 end
 
 function M.sendCountdownFinish(session)
   for _, handle in ipairs(session.players()) do
-    local title = string.gsub(session.coreConfig.language(handle, "titles.game_started.title"), "{game_display_name}", "Knockback")
-    local subtitle = string.gsub(session.coreConfig.language(handle, "titles.game_started.subtitle"), "{game_display_name}", "Knockback")
-    session.titles.sendRaw(handle, title, subtitle, 0, 20, 20)
-    session.sounds.play(handle, session.coreConfig.getSound("sounds.starting_game.start"))
+    if session.player.isOnline(handle) then
+      local title = string.gsub(session.coreConfig.language(handle, "titles.game_started.title"), "{game_display_name}", "Knockback")
+      local subtitle = string.gsub(session.coreConfig.language(handle, "titles.game_started.subtitle"), "{game_display_name}", "Knockback")
+      session.titles.sendRaw(handle, title, subtitle, 0, 20, 20)
+      session.sounds.play(handle, session.coreConfig.getSound("sounds.starting_game.start"))
+    end
   end
 end
 

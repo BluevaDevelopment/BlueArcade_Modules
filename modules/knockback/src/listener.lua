@@ -50,6 +50,7 @@ function M.register()
 
   ba.events.on("player_damage_by_entity", function(session, e)
     if e.target == nil then return end
+    if e.damager == nil or e.projectileType ~= nil then return end
     if session.phase() ~= "PLAYING" then return end
 
     if not session.isPlaying(e.target) or not session.isPlaying(e.damager) or e.damager == e.target then

@@ -53,7 +53,9 @@ end
 local function topPlayersByKills(session)
   local entries = {}
   for _, handle in ipairs(session.players()) do
-    entries[#entries + 1] = { handle = handle, kills = playerKills(session, handle), name = session.player.name(handle) }
+    if session.player.isOnline(handle) then
+      entries[#entries + 1] = { handle = handle, kills = playerKills(session, handle), name = session.player.name(handle) }
+    end
   end
   table.sort(entries, function(a, b)
     if a.kills ~= b.kills then return a.kills > b.kills end
@@ -111,19 +113,16 @@ end
 function M.handleKnockbackHit(session, attacker, victim)
   statsService.recordKnockbackHit(session, attacker)
   session.state.lastHitBy[victim] = attacker
-  session.state.lastHitTime[victim] = os.time()
+  session.state.lastHitTime[victim] = os.clock()
 end
 
--- os.time() is second-precision (the sandbox has no millis clock), so the credit window is
--- rounded up to whole seconds rather than matching the legacy tick-exact comparison.
 local function recentKiller(session, victim)
   local killer = session.state.lastHitBy[victim]
   local hitTime = session.state.lastHitTime[victim]
   if killer == nil or hitTime == nil then return nil end
 
   local windowTicks = session.config.getInt("kills.credit_window_ticks", 200)
-  local windowSeconds = math.ceil(windowTicks * 50 / 1000)
-  if os.time() - hitTime > windowSeconds then return nil end
+  if os.clock() - hitTime > windowTicks * 0.05 then return nil end
 
   for _, handle in ipairs(session.players()) do
     if handle == killer then return handle end
@@ -190,14 +189,16 @@ local function startGameTimer(session)
     end
 
     for _, handle in ipairs(session.players()) do
-      local template = session.coreConfig.language(handle, "action_bar.in_game.global")
-      if template ~= nil then
-        local message = string.gsub(template, "{time}", formatTime(session.state.timeLeft))
-        message = string.gsub(message, "{round}", tostring(session.currentRound))
-        message = string.gsub(message, "{round_max}", tostring(session.maxRounds))
-        session.messages.sendActionBar(handle, message)
+      if session.player.isOnline(handle) then
+        local template = session.coreConfig.language(handle, "action_bar.in_game.global")
+        if template ~= nil then
+          local message = string.gsub(template, "{time}", formatTime(session.state.timeLeft))
+          message = string.gsub(message, "{round}", tostring(session.currentRound))
+          message = string.gsub(message, "{round_max}", tostring(session.maxRounds))
+          session.messages.sendActionBar(handle, message)
+        end
+        session.scoreboard.update(handle, scoreboardPath(session), customPlaceholders(session, handle))
       end
-      session.scoreboard.update(handle, scoreboardPath(session), customPlaceholders(session, handle))
     end
   end, 0, 20)
 end
@@ -253,6 +254,11 @@ end
 
 function M.handlePlayerFall(session, handle)
   if session.state.ended then return end
+
+  for _, spectator in ipairs(session.spectators()) do
+    if spectator == handle then return end
+  end
+
   if session.state.fallingPlayers[handle] then return end
   session.state.fallingPlayers[handle] = true
 
