@@ -108,7 +108,7 @@ function M.buildCages(session)
 
           placeBlock(session, cage.material, baseX, baseY + 3, baseZ)
 
-          markPlayersAtSpawn(session, { x = baseX, y = baseY, z = baseZ })
+          markPlayersAtSpawn(session, playerLocation)
         end
       end
     end

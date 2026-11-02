@@ -6,6 +6,9 @@
 #
 # [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
+# Pilares de la suerte Module - Spanish (ES)
+# Module-specific Spanish translations
+
 display_name: "Pilares de la suerte"
 
 description:
@@ -26,13 +29,10 @@ vote_menu:
     - ""
     - "<white>{votes}</white> <gray>votos.</gray>"
 
-vote_menu_modifiers:
-  title: "<green>Pilares de la suerte</green> <gray>-</gray> <yellow>Modificadores</yellow>"
-
 votes:
   labels:
     modifiers:
-      none: "Ninguno"
+      none: "None"
       elytra: "Elytra"
       swap: "Intercambiar posiciones"
       speed: "Velocidad"
@@ -43,18 +43,6 @@ votes:
       unbreakable: "Irrompible"
       ultra_jump: "Salto ultra"
       rising_lava: "Lava ascendente"
-    modifier_lore:
-      none: "<gray>Sin modificadores.</gray>"
-      elytra: "<gray>Todos los jugadores reciben un elytra.</gray>"
-      swap: "<gray>Intercambia posiciones cada 15 segundos.</gray>"
-      speed: "<gray>Objetos aleatorios más rápidos.</gray>"
-      slow_fall: "<gray>Todos los jugadores tienen caída lenta.</gray>"
-      invisibility: "<gray>Todos los jugadores son invisibles durante 30s.</gray>"
-      double_health: "<gray>Todos empiezan con 20 corazones.</gray>"
-      one_heart: "<gray>Todos juegan con 1 corazón.</gray>"
-      unbreakable: "<gray>Los bloques no se pueden romper.</gray>"
-      ultra_jump: "<gray>Todos saltan mucho más alto.</gray>"
-      rising_lava: "<gray>La lava sube desde abajo con el tiempo.</gray>"
   messages:
     broadcast: "<yellow>{player}</yellow> <gray>votó por</gray> <aqua>{modifier}</aqua> <yellow>({votes} votos)</yellow>"
     selected:
@@ -66,10 +54,6 @@ votes:
     not_available: "<red>Solo puedes votar mientras esperas a que empiece la partida.</red>"
     no_permission: "<red>No tienes permiso para votar por</red> <yellow>{modifier}</yellow><red>.</red>"
     cooldown: "<red>Debes esperar {time} segundos para volver a votar.</red>"
-    click_to_vote: "<green>Haz clic para votar</green>"
-    votes_count: "<gray>Votos:</gray> <white>{count}</white>"
-    close: "<red>Cerrar</red>"
-    close_lore: "<gray>Cerrar este menú.</gray>"
 
 stats:
   descriptions:
@@ -84,7 +68,6 @@ stats:
 messages:
   eliminated: "<red>¡Has sido eliminado! Ahora eres espectador.</red>"
   out_of_bounds: "<yellow>No puedes salir de la arena.</yellow>"
-  block_breaking_disabled: "<red>¡Romper bloques está desactivado! (Modificador Irrompible)</red>"
   block_placing_below_lava: "<red>¡No puedes construir por debajo de la lava!</red>"
   deaths:
     killed_by_player:
@@ -108,7 +91,7 @@ scoreboard:
   solo_team_label: "Solo"
   event:
     none: "None"
-    none_time: "-"
+    none_time: '-'
     now: "Ahora"
   default:
     title: "<bold><gradient:aqua:light_purple>Blue Arcade</gradient></bold>"

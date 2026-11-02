@@ -47,6 +47,10 @@ function M.onLoad()
     end
     return voteService.handleVoteAction(playerHandle, args)
   end)
+
+  ba.menu.onOpenById(function(playerHandle, menuId)
+    return voteService.handleVoteCommandWithoutContext(playerHandle, { "menu", "modifiers" })
+  end)
 end
 
 function M.onStart(session)
@@ -78,6 +82,7 @@ function M.onDisable()
   for _, session in ipairs(ba.session.all()) do
     gameManager.handleDisableCleanup(session)
   end
+  voteService.unregisterWaitingItem()
 end
 
 function M.getCustomPlaceholders(session, handle)

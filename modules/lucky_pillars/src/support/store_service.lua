@@ -31,7 +31,7 @@ local function registerCategoryFromStore(key)
   local category = {
     id = ba.config.getStringFrom("store.yml", base .. ".id", key),
     displayName = ba.config.getStringFrom("store.yml", base .. ".name", key),
-    icon = ba.config.getStringFrom("store.yml", base .. ".icon"),
+    icon = ba.config.getStringFrom("store.yml", base .. ".icon") or "CHEST",
     description = ba.config.getStringListFrom("store.yml", base .. ".description"),
     parentCategoryId = ba.config.getStringFrom("store.yml", base .. ".parent_id"),
     type = ba.config.getStringFrom("store.yml", base .. ".type", "SELECTION"),
@@ -40,7 +40,7 @@ local function registerCategoryFromStore(key)
     selectionEnabled = ba.config.getBooleanFrom("store.yml", base .. ".selection_enabled", true),
     randomSelectionEnabled = ba.config.getBooleanFrom("store.yml", base .. ".random_selection_enabled", false),
     randomItemDisplayName = ba.config.getStringFrom("store.yml", base .. ".random_item.display_name", "Random"),
-    randomItemIcon = ba.config.getStringFrom("store.yml", base .. ".random_item.icon"),
+    randomItemIcon = ba.config.getStringFrom("store.yml", base .. ".random_item.icon") or "ENDER_CHEST",
     randomItemDescription = ba.config.getStringListFrom("store.yml", base .. ".random_item.description"),
   }
 

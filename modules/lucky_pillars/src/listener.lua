@@ -12,6 +12,11 @@ local voteService = require("support.vote_service")
 
 local M = {}
 
+local ENTITY_DAMAGE_CAUSES = {
+  ENTITY_ATTACK = true, ENTITY_SWEEP_ATTACK = true, PROJECTILE = true, ENTITY_EXPLOSION = true,
+  THORNS = true, FALLING_BLOCK = true, DRAGON_BREATH = true,
+}
+
 function M.register()
   -- Mirrors legacy LuckyPillarsVoteListener: /lucky_pillarsvote is a second entry point into the same vote system as the waiting item.
   ba.events.on("player_command", function(session, e)
@@ -51,7 +56,7 @@ function M.register()
     end
     if session.state.blockBreakingDisabled then
       e:cancel()
-      session.messages.sendRaw(e.player, session.config.translation(e.player, "messages.block_breaking_disabled"))
+      session.messages.sendRaw(e.player, "<red>Block breaking is disabled! (Unbreakable modifier)</red>")
       return
     end
     if not session.isInsideBounds(e.location) then
@@ -111,6 +116,9 @@ function M.register()
   end)
 
   ba.events.on("player_damage", function(session, e)
+    if ENTITY_DAMAGE_CAUSES[e.cause] then
+      return
+    end
     if not session.isPlaying(e.player) then
       return
     end
@@ -119,7 +127,7 @@ function M.register()
       return
     end
 
-    if e.cause == "FALL" and session.state.fallProtectionUntil[e.player] and os.clock() <= session.state.fallProtectionUntil[e.player] then
+    if e.cause == "FALL" and gameManager.hasFallProtection(session, e.player) then
       e:cancel()
       return
     end

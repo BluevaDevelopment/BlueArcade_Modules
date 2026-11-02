@@ -172,7 +172,7 @@ end
 function M.handleCountdownTick(session, secondsLeft)
   -- {game_display_name} resolves to module.toml's fixed name, not a per-locale translation - matches legacy's moduleInfo.getName() usage.
   for _, handle in ipairs(session.players()) do
-    session.sounds.play(handle, "sounds.starting_game.countdown")
+    session.sounds.play(handle, session.coreConfig.getSound("sounds.starting_game.countdown"))
     local title = (session.coreConfig.language(handle, "titles.starting_game.title") or "")
       :gsub("{game_display_name}", "Lucky Pillars"):gsub("{time}", tostring(secondsLeft))
     local subtitle = (session.coreConfig.language(handle, "titles.starting_game.subtitle") or "")
@@ -186,7 +186,7 @@ function M.handleCountdownFinish(session)
     local title = (session.coreConfig.language(handle, "titles.game_started.title") or ""):gsub("{game_display_name}", "Lucky Pillars")
     local subtitle = (session.coreConfig.language(handle, "titles.game_started.subtitle") or ""):gsub("{game_display_name}", "Lucky Pillars")
     session.titles.sendRaw(handle, title, subtitle, 0, 20, 20)
-    session.sounds.play(handle, "sounds.starting_game.start")
+    session.sounds.play(handle, session.coreConfig.getSound("sounds.starting_game.start"))
   end
 end
 
@@ -356,6 +356,13 @@ function M.handleNonCombatDeath(session, victimHandle)
   M.checkForTeamVictory(session)
 end
 
+local function hasFallProtection(session, handle)
+  local untilClock = session.state.fallProtectionUntil[handle]
+  return untilClock ~= nil and os.clock() <= untilClock
+end
+
+M.hasFallProtection = hasFallProtection
+
 local function registerFallProtection(session, handle, protectionSeconds)
   if protectionSeconds <= 0 then
     return
@@ -368,7 +375,7 @@ local function refreshFallProtection(session, protectionSeconds)
     return
   end
   for _, handle in ipairs(session.players()) do
-    if not session.state.fallProtectionUntil[handle] and session.state.matchSeconds == 1 then
+    if not hasFallProtection(session, handle) and session.state.matchSeconds == 1 then
       session.state.fallProtectionUntil[handle] = os.clock() + protectionSeconds
     end
   end
@@ -488,6 +495,7 @@ end
 local function applyUltraJumpModifier(session)
   for _, handle in ipairs(session.players()) do
     session.player.addPotionEffect(handle, "JUMP_BOOST", 999999, 4)
+    session.player.addPotionEffect(handle, "JUMP", 999999, 4)
   end
 end
 
@@ -626,7 +634,10 @@ local function buildRandomItemCandidates(session)
   end
   local blacklist = {}
   for _, value in ipairs(blacklistValues) do
-    blacklist[value:upper()] = true
+    local trimmed = value:match("^%s*(.-)%s*$")
+    if trimmed ~= "" then
+      blacklist[trimmed:upper()] = true
+    end
   end
 
   local candidates = {}
@@ -639,7 +650,16 @@ local function buildRandomItemCandidates(session)
   return candidates
 end
 
--- Overflow from a full inventory is silently dropped, not spawned on the ground (giveItem has no leftover-drop return) - accepted simplification for this rare edge case.
+local function giveItemToPlayer(session, handle, material)
+  for slot = 0, 35 do
+    if session.player.getSlotItem(handle, slot) == nil then
+      session.player.giveItem(handle, material, 1)
+      return
+    end
+  end
+  session.world.dropItemAt(session.player.location(handle), material, 1)
+end
+
 local function distributeRandomItem(session)
   if session.phase() ~= "PLAYING" then
     return
@@ -654,7 +674,7 @@ local function distributeRandomItem(session)
   end
   for _, handle in ipairs(alivePlayers) do
     local material = candidates[math.random(#candidates)]
-    session.player.giveItem(handle, material, 1)
+    giveItemToPlayer(session, handle, material)
   end
 end
 
@@ -711,7 +731,12 @@ function M.beginPlaying(session)
   voteService.broadcastVoteResults(session)
 end
 
--- Uses dropInventory (drops at the player's feet) instead of legacy's silent discard - the arena resets right after this anyway, and no binding exposes a silent-discard equivalent.
+local function clearPlayerInventory(session, handle)
+  session.player.clearInventory(handle)
+  session.player.clearArmor(handle)
+  session.player.setItemInOffHand(handle, "AIR")
+end
+
 function M.finishGame(session)
   session.scheduler.cancelArenaTasks()
   spawnCageService.removeCages(session)
@@ -722,8 +747,8 @@ function M.finishGame(session)
 
   for _, handle in ipairs(session.players()) do
     session.player.resetMaxHealth(handle)
-    session.player.setHealth(handle, session.player.health(handle))
-    session.player.dropInventory(handle)
+    session.player.setHealth(handle, math.min(session.player.health(handle), 20.0))
+    clearPlayerInventory(session, handle)
   end
 
   for _, handle in ipairs(session.players()) do
@@ -743,7 +768,7 @@ function M.handleDisableCleanup(session)
   for _, handle in ipairs(session.players()) do
     session.player.resetMaxHealth(handle)
     session.player.setHealth(handle, math.min(session.player.health(handle), 20.0))
-    session.player.clearInventory(handle)
+    clearPlayerInventory(session, handle)
   end
 end
 

@@ -9,14 +9,13 @@
 -- Mirrors legacy LuckyPillarsSetup.java.
 local M = {}
 
-local function setupMessage(key)
-  local msg = ba.config.translation(nil, "setup_messages." .. key)
+local function setupMessage(ctx, key)
+  local msg = ba.config.translation(ctx.player, "setup_messages." .. key)
   return msg or ""
 end
 
 local function isNumber(value)
-  local n = tonumber(value)
-  return n ~= nil and n == math.floor(n)
+  return value ~= nil and value:match("^[+-]?%d+$") ~= nil
 end
 
 local function isNumericId(raw)
@@ -56,18 +55,19 @@ end
 local function sendTeamIdRangeMessage(ctx)
   local teamCount = ctx.data.getInt("teams.count", 0)
   local max = teamCount > 0 and tostring(teamCount) or "N"
-  ctx.reply(setupMessage("team.numeric_ids_only"):gsub("{min}", "1"):gsub("{max}", max))
+  ctx.reply(setupMessage(ctx, "team.numeric_ids_only"):gsub("{min}", "1"):gsub("{max}", max))
 end
 
 local function handleTeamConfig(ctx)
   if ctx.argCount < 2 then
-    ctx.reply(setupMessage("team.usage"))
+    ctx.reply(setupMessage(ctx, "team.usage"))
     return
   end
 
   local setting = ctx.args[1]
-  if setting ~= "count" and setting ~= "size" then
-    ctx.reply(setupMessage("team.usage"))
+  local settingKey = setting:lower()
+  if settingKey ~= "count" and settingKey ~= "size" then
+    ctx.reply(setupMessage(ctx, "team.usage"))
     return
   end
 
@@ -79,17 +79,17 @@ local function handleTeamConfig(ctx)
 
   local value = tonumber(valueRaw)
   if value <= 0 then
-    ctx.reply(setupMessage("team.invalid_value"):gsub("{setting}", setting))
+    ctx.reply(setupMessage(ctx, "team.invalid_value"):gsub("{setting}", setting))
     return
   end
-  if setting == "count" and value < 2 then
-    ctx.reply(setupMessage("team.invalid_count"))
+  if settingKey == "count" and value < 2 then
+    ctx.reply(setupMessage(ctx, "team.invalid_count"))
     return
   end
 
   local teamCount = ctx.data.getInt("teams.count", 0)
   local teamSize = ctx.data.getInt("teams.size", 0)
-  if setting == "count" then
+  if settingKey == "count" then
     teamCount = value
   else
     teamSize = value
@@ -97,14 +97,14 @@ local function handleTeamConfig(ctx)
 
   local maxPlayers = ctx.data.getArenaInt("arena.basic.max_players", 0)
   if teamCount > 0 and teamSize > 0 and maxPlayers > 0 and teamCount * teamSize > maxPlayers then
-    ctx.reply(setupMessage("team.invalid_limit"):gsub("{max_players}", tostring(maxPlayers)))
+    ctx.reply(setupMessage(ctx, "team.invalid_limit"):gsub("{max_players}", tostring(maxPlayers)))
     return
   end
 
   ctx.data.setTeamConfig(teamCount, teamSize)
   ctx.data.save()
 
-  ctx.reply(setupMessage("team.success")
+  ctx.reply(setupMessage(ctx, "team.success")
     :gsub("{game}", ctx.gameId)
     :gsub("{arena_id}", tostring(ctx.arenaId))
     :gsub("{setting}", setting:lower())
@@ -114,7 +114,11 @@ end
 local function handleTeamSpawnAdd(ctx)
   local teamCount = ctx.data.getInt("teams.count", 0)
   if teamCount <= 0 then
-    ctx.reply(setupMessage("team_spawn.teams_not_configured"))
+    ctx.reply(setupMessage(ctx, "team_spawn.teams_not_configured"))
+    return
+  end
+
+  if not ctx.isPlayer then
     return
   end
 
@@ -127,33 +131,33 @@ local function handleTeamSpawnAdd(ctx)
   end
 
   if not nextSlot then
-    ctx.reply(setupMessage("team_spawn.all_slots_filled"):gsub("{count}", tostring(teamCount)))
+    ctx.reply(setupMessage(ctx, "team_spawn.all_slots_filled"):gsub("{count}", tostring(teamCount)))
     return
   end
 
   ctx.data.setLocation("game.play_area.team_spawns." .. nextSlot, ctx.playerLocation)
   ctx.data.save()
 
-  ctx.reply(setupMessage("team_spawn.added")
+  ctx.reply(setupMessage(ctx, "team_spawn.added")
     :gsub("{slot}", tostring(nextSlot))
     :gsub("{count}", tostring(teamCount)))
 end
 
 local function handleTeamSpawnSet(ctx)
   if ctx.argCount < 3 then
-    ctx.reply(setupMessage("team_spawn.usage_set"))
+    ctx.reply(setupMessage(ctx, "team_spawn.usage_set"))
     return
   end
 
   local teamCount = ctx.data.getInt("teams.count", 0)
   if teamCount <= 0 then
-    ctx.reply(setupMessage("team_spawn.teams_not_configured"))
+    ctx.reply(setupMessage(ctx, "team_spawn.teams_not_configured"))
     return
   end
 
   local teamId = normalizeTeamId(ctx.args[3])
   if not teamId then
-    ctx.reply(setupMessage("team_spawn.usage_set"))
+    ctx.reply(setupMessage(ctx, "team_spawn.usage_set"))
     sendTeamIdRangeMessage(ctx)
     return
   end
@@ -162,27 +166,31 @@ local function handleTeamSpawnSet(ctx)
     return
   end
 
+  if not ctx.isPlayer then
+    return
+  end
+
   ctx.data.setLocation("game.play_area.team_spawns." .. teamId, ctx.playerLocation)
   ctx.data.save()
 
-  ctx.reply(setupMessage("team_spawn.set"):gsub("{team}", teamId))
+  ctx.reply(setupMessage(ctx, "team_spawn.set"):gsub("{team}", teamId))
 end
 
 local function handleTeamSpawnRemove(ctx)
   if ctx.argCount < 3 then
-    ctx.reply(setupMessage("team_spawn.usage_remove"))
+    ctx.reply(setupMessage(ctx, "team_spawn.usage_remove"))
     return
   end
 
   local teamCount = ctx.data.getInt("teams.count", 0)
   if teamCount <= 0 then
-    ctx.reply(setupMessage("team_spawn.teams_not_configured"))
+    ctx.reply(setupMessage(ctx, "team_spawn.teams_not_configured"))
     return
   end
 
   local teamId = normalizeTeamId(ctx.args[3])
   if not teamId then
-    ctx.reply(setupMessage("team_spawn.usage_remove"))
+    ctx.reply(setupMessage(ctx, "team_spawn.usage_remove"))
     sendTeamIdRangeMessage(ctx)
     return
   end
@@ -194,11 +202,11 @@ local function handleTeamSpawnRemove(ctx)
   ctx.data.remove("game.play_area.team_spawns." .. teamId)
   ctx.data.save()
 
-  ctx.reply(setupMessage("team_spawn.removed"):gsub("{team}", teamId))
+  ctx.reply(setupMessage(ctx, "team_spawn.removed"):gsub("{team}", teamId))
 end
 
 local function handleTeamSpawn(ctx)
-  local action = ctx.args[2]
+  local action = ctx.args[2] and ctx.args[2]:lower()
   if action == "add" then
     handleTeamSpawnAdd(ctx)
   elseif action == "set" then
@@ -206,14 +214,14 @@ local function handleTeamSpawn(ctx)
   elseif action == "remove" then
     handleTeamSpawnRemove(ctx)
   else
-    ctx.reply(setupMessage("team_spawn.usage_add"))
-    ctx.reply(setupMessage("team_spawn.usage_set"))
-    ctx.reply(setupMessage("team_spawn.usage_remove"))
+    ctx.reply(setupMessage(ctx, "team_spawn.usage_add"))
+    ctx.reply(setupMessage(ctx, "team_spawn.usage_set"))
+    ctx.reply(setupMessage(ctx, "team_spawn.usage_remove"))
   end
 end
 
 local function handleTeam(ctx)
-  if ctx.args[1] == "spawn" then
+  if ctx.args[1] and ctx.args[1]:lower() == "spawn" then
     handleTeamSpawn(ctx)
   else
     handleTeamConfig(ctx)
@@ -222,26 +230,30 @@ end
 
 local function handleRegion(ctx)
   if ctx.argCount < 1 then
-    ctx.reply(setupMessage("region.usage"))
+    ctx.reply(setupMessage(ctx, "region.usage"))
     return
   end
 
-  local action = ctx.args[1]
+  local action = ctx.args[1]:lower()
   if action == "clear" then
     ctx.data.remove("game.play_area")
     ctx.data.remove("regeneration.regions")
     ctx.data.save()
-    ctx.reply(setupMessage("region.cleared"))
+    ctx.reply(setupMessage(ctx, "region.cleared"))
     return
   end
 
   if action ~= "set" then
-    ctx.reply(setupMessage("region.usage"))
+    ctx.reply(setupMessage(ctx, "region.usage"))
+    return
+  end
+
+  if not ctx.isPlayer then
     return
   end
 
   if not ctx.selection.hasCompleteSelection() then
-    ctx.reply(setupMessage("region.must_use_stick"))
+    ctx.reply(setupMessage(ctx, "region.must_use_stick"))
     return
   end
 
@@ -251,12 +263,12 @@ local function handleRegion(ctx)
   ctx.data.registerRegenerationRegion("game.play_area", pos1, pos2)
   ctx.data.save()
 
-  local x = math.abs(pos2.x - pos1.x) + 1
-  local y = math.abs(pos2.y - pos1.y) + 1
-  local z = math.abs(pos2.z - pos1.z) + 1
+  local x = math.floor(math.abs(pos2.x - pos1.x)) + 1
+  local y = math.floor(math.abs(pos2.y - pos1.y)) + 1
+  local z = math.floor(math.abs(pos2.z - pos1.z)) + 1
   local blocks = x * y * z
 
-  ctx.reply(setupMessage("region.set")
+  ctx.reply(setupMessage(ctx, "region.set")
     :gsub("{blocks}", tostring(blocks))
     :gsub("{x}", tostring(x))
     :gsub("{y}", tostring(y))

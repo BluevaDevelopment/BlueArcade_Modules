@@ -25,7 +25,11 @@ local function resolveNextEventTime(session, handle)
 end
 
 local function resolveNextBlockTime(session, handle)
-  local seconds = session.state.nextBlockDropAtClock and math.ceil(session.state.nextBlockDropAtClock - os.clock()) or -1
+  local seconds = -1
+  if session.state.nextBlockDropAtClock then
+    local remaining = session.state.nextBlockDropAtClock - os.clock()
+    seconds = remaining <= 0 and 0 or math.ceil(remaining)
+  end
   if seconds < 0 then
     local noneTime = session.config.translation(handle, "scoreboard.event.none_time")
     return noneTime or ""

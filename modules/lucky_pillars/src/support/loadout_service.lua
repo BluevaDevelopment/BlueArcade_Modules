@@ -26,12 +26,12 @@ local POTION_MATERIALS = { POTION = true, SPLASH_POTION = true, LINGERING_POTION
 
 -- Lua truthiness means the string "false" is truthy - parse to a real boolean before crossing into Kotlin.
 local function toBool(str)
-  return str == "true"
+  return str:lower() == "true"
 end
 
 local function giveItems(session, handle, items)
   for _, itemStr in ipairs(items) do
-    local parts = parseParts(itemStr)
+    local parts = parseParts(itemStr:match("^%s*(.-)%s*$"))
     if #parts >= 2 then
       local material = parts[1]:upper()
       local amount = tonumber(parts[2])

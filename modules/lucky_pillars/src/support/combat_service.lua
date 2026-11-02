@@ -9,8 +9,8 @@
 local loadoutService = require("support.loadout_service")
 local M = {}
 
-local function getRandomMessage(session, handle, path)
-  local messages = session.config.translationList(handle, path)
+local function getRandomMessage(session, path)
+  local messages = session.config.translationList(nil, path)
   if #messages == 0 then
     return nil
   end
@@ -20,7 +20,7 @@ end
 local function broadcastDeathMessage(session, victimHandle, killerHandle)
   -- legacy's own spectator guard here is unreachable in practice - handleElimination already returns before this if the target is spectating.
   local path = killerHandle and "messages.deaths.killed_by_player" or "messages.deaths.generic"
-  local message = getRandomMessage(session, victimHandle, path)
+  local message = getRandomMessage(session, path)
   if not message then
     return
   end
@@ -35,7 +35,7 @@ end
 
 local function sendDeathTitle(session, targetHandle, killed)
   if killed then
-    session.sounds.play(targetHandle, "sounds.in_game.dead")
+    session.sounds.play(targetHandle, session.coreConfig.getSound("sounds.in_game.dead"))
     session.titles.sendRaw(targetHandle,
       session.config.translation(targetHandle, "titles.you_died.title"),
       session.config.translation(targetHandle, "titles.you_died.subtitle"),
@@ -43,7 +43,7 @@ local function sendDeathTitle(session, targetHandle, killed)
     return
   end
 
-  session.sounds.play(targetHandle, "sounds.in_game.classified")
+  session.sounds.play(targetHandle, session.coreConfig.getSound("sounds.in_game.classified"))
   session.titles.sendRaw(targetHandle,
     session.config.translation(targetHandle, "titles.classified.title"),
     session.config.translation(targetHandle, "titles.classified.subtitle"),
@@ -52,7 +52,7 @@ end
 
 function M.healKiller(session, killerHandle)
   loadoutService.handleKillRegeneration(session, killerHandle)
-  session.sounds.play(killerHandle, "sounds.in_game.respawn")
+  session.sounds.play(killerHandle, session.coreConfig.getSound("sounds.in_game.respawn"))
 end
 
 function M.handleKillCredit(session, killerHandle)

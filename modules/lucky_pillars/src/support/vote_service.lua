@@ -15,17 +15,17 @@ local M = {}
 local WAITING_ITEM_ID = "lucky_pillars_vote_settings"
 
 local MODIFIERS = {
-  { id = "none", material = "BARRIER", slot = 10 },
-  { id = "elytra", material = "ELYTRA", slot = 11 },
-  { id = "swap", material = "ENDER_PEARL", slot = 12 },
-  { id = "speed", material = "CLOCK", slot = 13 },
-  { id = "slow_fall", material = "FEATHER", slot = 14 },
-  { id = "invisibility", material = "POTION", slot = 15 },
-  { id = "double_health", material = "GOLDEN_APPLE", slot = 16 },
-  { id = "one_heart", material = "RED_DYE", slot = 19 },
-  { id = "unbreakable", material = "OBSIDIAN", slot = 20 },
-  { id = "ultra_jump", material = "RABBIT_FOOT", slot = 21 },
-  { id = "rising_lava", material = "LAVA_BUCKET", slot = 23 },
+  { id = "none", material = "BARRIER", slot = 10, name = "<gray>None</gray>", lore = "<gray>No modifiers.</gray>" },
+  { id = "elytra", material = "ELYTRA", slot = 11, name = "<aqua>Elytra</aqua>", lore = "<gray>All players get an elytra.</gray>" },
+  { id = "swap", material = "ENDER_PEARL", slot = 12, name = "<light_purple>Swap Positions</light_purple>", lore = "<gray>Swap positions every 15 seconds.</gray>" },
+  { id = "speed", material = "CLOCK", slot = 13, name = "<yellow>Speed</yellow>", lore = "<gray>Faster random block drops.</gray>" },
+  { id = "slow_fall", material = "FEATHER", slot = 14, name = "<white>Slow Fall</white>", lore = "<gray>All players get slow falling.</gray>" },
+  { id = "invisibility", material = "POTION", slot = 15, name = "<gray>Invisibility</gray>", lore = "<gray>All players are invisible for 30s.</gray>" },
+  { id = "double_health", material = "GOLDEN_APPLE", slot = 16, name = "<gold>Double Health</gold>", lore = "<gray>Everyone starts with 20 hearts.</gray>" },
+  { id = "one_heart", material = "RED_DYE", slot = 19, name = "<red>1 Heart</red>", lore = "<gray>Everyone plays with 1 heart.</gray>" },
+  { id = "unbreakable", material = "OBSIDIAN", slot = 20, name = "<dark_gray>Unbreakable</dark_gray>", lore = "<gray>Blocks cannot be broken.</gray>" },
+  { id = "ultra_jump", material = "RABBIT_FOOT", slot = 21, name = "<green>Ultra Jump</green>", lore = "<gray>Everyone jumps much higher.</gray>" },
+  { id = "rising_lava", material = "LAVA_BUCKET", slot = 23, name = "<red>Rising Lava</red>", lore = "<gray>Lava rises from the bottom over time.</gray>" },
 }
 
 local MODIFIER_SET = {}
@@ -182,22 +182,20 @@ function M.broadcastVoteResults(session)
   end
 end
 
-local function buildMenuItems(session, handle, voteState)
+local function buildMenuItems(voteState)
   local items = {}
   for _, entry in ipairs(MODIFIERS) do
     local votes = voteState and VoteState.getVotes(voteState, entry.id) or 0
-    local votesLine = translate(session, handle, "votes.messages.votes_count") or ""
-    votesLine = votesLine:gsub("{count}", tostring(votes))
 
     items[#items + 1] = {
       slot = entry.slot,
       material = entry.material,
       amount = 1,
-      name = getModifierLabel(session, handle, entry.id),
+      name = entry.name,
       lore = {
-        translate(session, handle, "votes.labels.modifier_lore." .. entry.id) or "",
-        votesLine,
-        translate(session, handle, "votes.messages.click_to_vote") or "",
+        entry.lore,
+        "<gray>Votes:</gray> <white>" .. tostring(votes) .. "</white>",
+        "<green>Click to vote</green>",
       },
       actions = { "MODULE;lucky_pillars;vote modifier " .. entry.id },
     }
@@ -207,8 +205,8 @@ local function buildMenuItems(session, handle, voteState)
     slot = 31,
     material = "BARRIER",
     amount = 1,
-    name = translate(session, handle, "votes.messages.close") or "Close",
-    lore = { translate(session, handle, "votes.messages.close_lore") or "" },
+    name = "<red>Close</red>",
+    lore = { "<gray>Close this menu.</gray>" },
     actions = { "CLOSE" },
   }
 
@@ -216,8 +214,8 @@ local function buildMenuItems(session, handle, voteState)
 end
 
 local function openMenu(session, handle, voteState)
-  local title = translate(session, handle, "vote_menu_modifiers.title") or "Lucky Pillars - Modifiers"
-  local items = buildMenuItems(session, handle, voteState)
+  local title = "<green>Lucky Pillars</green> <gray>-</gray> <yellow>Modifiers</yellow>"
+  local items = buildMenuItems(voteState)
   if session then
     return session.menu.open(handle, title, 36, items, {})
   end
@@ -339,6 +337,15 @@ function M.handleVoteCommandWithoutContext(handle, args)
     local previousVote = VoteState.getPlayerVote(waiting, handle)
     VoteState.castVote(waiting, handle, modifier)
     voteCooldowns[handle] = os.clock()
+    if previousVote ~= modifier then
+      local message = ba.config.translation(nil, "votes.messages.broadcast")
+      if message and message ~= "" then
+        message = message:gsub("{player}", ba.playerUtil.offlineName(handle) or "")
+          :gsub("{modifier}", getModifierLabel(nil, handle, modifier))
+          :gsub("{votes}", tostring(VoteState.getVotes(waiting, modifier)))
+        ba.messages.sendRaw(handle, message)
+      end
+    end
     openMenu(nil, handle, waiting)
     return true
   end
@@ -355,11 +362,7 @@ function M.handleVoteAction(handle, args)
 
   local phase = session.phase()
   if phase == "PLAYING" or phase == "ENDING" or phase == "FINISHED" then
-    local message = session.config.translation(handle, "votes.messages.not_available")
-    if message then
-      session.messages.sendRaw(handle, message)
-    end
-    return true
+    return false
   end
 
   return M.handleVoteCommand(session, handle, args)
@@ -374,6 +377,10 @@ function M.registerWaitingItem()
   local displayName = ba.config.getString("waiting_items.vote_settings.display_name") or ""
   local lore = ba.config.getStringList("waiting_items.vote_settings.lore")
   ba.items.registerWaitingItem(WAITING_ITEM_ID, material, slot, displayName, lore)
+end
+
+function M.unregisterWaitingItem()
+  ba.items.unregisterWaitingItem(WAITING_ITEM_ID)
 end
 
 function M.registerClickHandler()

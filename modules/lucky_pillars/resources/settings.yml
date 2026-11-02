@@ -50,10 +50,16 @@ kills:
   # into the void still counts as a kill. 20 ticks = 1 second.
   credit_window_ticks: 200
 
+combat:
+  kill_regeneration:
+    # Health restored on eliminations (set to 0 to disable)
+    health: 6.0
+
 # Random item distribution during the game
 item_distribution:
   enabled: true
   # Materials that will never be selected for random item drops.
+  # The legacy key "block_blacklist" is still supported for backwards compatibility.
   blacklist:
     # Unbreakable / technical blocks
     - "BEDROCK"
@@ -116,11 +122,13 @@ item_distribution:
 
 # Game items (optional)
 items:
-  # Items to give players on game start. Format: MATERIAL:AMOUNT:SLOT
+  # Items to give players on game start
+  # Format: MATERIAL:AMOUNT:SLOT
   starting_items: []
 
 # Potion effects (optional)
 effects:
-  # Effects to give players during the game. Format: EFFECT_TYPE:DURATION_TICKS:AMPLIFIER
+  # Effects to give players during the game
+  # Format: EFFECT_TYPE:DURATION_TICKS:AMPLIFIER
   starting_effects:
     - "DAMAGE_RESISTANCE:60:1"
