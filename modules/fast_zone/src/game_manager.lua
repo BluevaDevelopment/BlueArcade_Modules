@@ -59,7 +59,9 @@ local function topPlayersByDistance(session)
 
   local alive = {}
   for _, handle in ipairs(session.alivePlayers()) do
-    alive[#alive + 1] = { handle = handle, distance = distanceToFinish(session, handle) }
+    if session.player.isOnline(handle) then
+      alive[#alive + 1] = { handle = handle, distance = distanceToFinish(session, handle) }
+    end
   end
   table.sort(alive, function(a, b) return a.distance < b.distance end)
   for _, entry in ipairs(alive) do
@@ -77,7 +79,9 @@ local function livePosition(session, handle)
 
   local alive = {}
   for _, h in ipairs(session.alivePlayers()) do
-    alive[#alive + 1] = { handle = h, distance = distanceToFinish(session, h) }
+    if session.player.isOnline(h) then
+      alive[#alive + 1] = { handle = h, distance = distanceToFinish(session, h) }
+    end
   end
   table.sort(alive, function(a, b) return a.distance < b.distance end)
   for i, entry in ipairs(alive) do
@@ -201,26 +205,28 @@ local function startGameTimer(session)
     end
 
     for _, handle in ipairs(session.players()) do
-      local template = session.coreConfig.language(handle, "action_bar.in_game.global")
-      local message = ""
-      if template ~= nil then
-        message = string.gsub(template, "{time}", formatTime(session.state.timeLeft))
-        message = string.gsub(message, "{round}", tostring(session.currentRound))
-        message = string.gsub(message, "{round_max}", tostring(session.maxRounds))
+      if session.player.isOnline(handle) then
+        local template = session.coreConfig.language(handle, "action_bar.in_game.global")
+        local message = ""
+        if template ~= nil then
+          message = string.gsub(template, "{time}", formatTime(session.state.timeLeft))
+          message = string.gsub(message, "{round}", tostring(session.currentRound))
+          message = string.gsub(message, "{round_max}", tostring(session.maxRounds))
+        end
+        session.messages.sendActionBar(handle, message)
+
+        local entries = placeholders(session, handle)
+        entries.time = formatTime(session.state.timeLeft)
+        entries.round = tostring(session.currentRound)
+        entries.round_max = tostring(session.maxRounds)
+
+        local top = topPlayersByDistance(session)
+        for i = 1, 5 do
+          entries["distance_" .. i] = top[i] ~= nil and formatDistance(session, top[i]) or "-"
+        end
+
+        session.scoreboard.updateModule(handle, entries)
       end
-      session.messages.sendActionBar(handle, message)
-
-      local entries = placeholders(session, handle)
-      entries.time = formatTime(session.state.timeLeft)
-      entries.round = tostring(session.currentRound)
-      entries.round_max = tostring(session.maxRounds)
-
-      local top = topPlayersByDistance(session)
-      for i = 1, 5 do
-        entries["distance_" .. i] = top[i] ~= nil and formatDistance(session, top[i]) or "-"
-      end
-
-      session.scoreboard.updateModule(handle, entries)
     end
   end, 0, 10)
 end
