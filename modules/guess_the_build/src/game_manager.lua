@@ -161,7 +161,7 @@ function M.startBuildTimer(session)
     for _, secondsStr in ipairs(notificationSeconds) do
       if tonumber(secondsStr) == timeLeft then
         for _, handle in ipairs(session.players()) do
-          session.sounds.play(handle, "sounds.in_game.countdown")
+          session.sounds.play(handle, session.coreConfig.getSound("sounds.in_game.countdown"))
         end
         broadcastTimeMessage(session, "build.time_remaining", timeLeft)
         break
@@ -236,7 +236,7 @@ function M.onThemeSelected(session, theme)
   if session.state.phase ~= "THEME_SELECTION" then
     return
   end
-  session.scheduler.cancelTask("arena_" .. session.arenaId .. "_guess_the_build_open_theme_menu")
+  session.scheduler.cancelTask("arena_" .. session.arenaId .. "_guess_the_build_theme_timer")
   roundService.applyTheme(session, theme)
   updateScoreboard(session)
   M.startBuildTimer(session)
@@ -310,18 +310,18 @@ end
 
 function M.handleCountdownTick(session, secondsLeft)
   for _, handle in ipairs(session.players()) do
-    session.sounds.play(handle, "sounds.starting_game.countdown")
+    session.sounds.play(handle, session.coreConfig.getSound("sounds.starting_game.countdown"))
     local title = session.coreConfig.language(handle, "titles.starting_game.title") or ""
     local subtitle = session.coreConfig.language(handle, "titles.starting_game.subtitle") or ""
-    title = title:gsub("{time}", tostring(secondsLeft))
-    subtitle = subtitle:gsub("{time}", tostring(secondsLeft))
+    title = title:gsub("{game_display_name}", "Guess The Build"):gsub("{time}", tostring(secondsLeft))
+    subtitle = subtitle:gsub("{game_display_name}", "Guess The Build"):gsub("{time}", tostring(secondsLeft))
     session.titles.sendRaw(handle, title, subtitle, 0, 20, 5)
   end
 end
 
 function M.handleCountdownFinish(session)
   for _, handle in ipairs(session.players()) do
-    session.sounds.play(handle, "sounds.starting_game.start")
+    session.sounds.play(handle, session.coreConfig.getSound("sounds.starting_game.start"))
   end
 end
 

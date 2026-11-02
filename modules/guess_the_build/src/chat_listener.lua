@@ -18,6 +18,9 @@ function M.register()
     if not session.isPlaying(e.player) then
       return
     end
+    if session.phase() ~= "PLAYING" then
+      return
+    end
     if session.state.phase ~= "BUILDING" then
       return
     end

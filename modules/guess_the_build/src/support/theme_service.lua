@@ -16,14 +16,20 @@ local DIFFICULTIES = { "EASY", "MEDIUM", "HARD" }
 -- playerHandle -> { easy=, medium=, hard=, onSelect= }
 local pendingSelections = {}
 
-local function trim(s)
-  return s:match("^%s*(.-)%s*$")
-end
-
 local function splitSynonyms(entry)
   local names = {}
-  for name in entry:gmatch("[^,]+") do
-    names[#names + 1] = trim(name)
+  local pos = 1
+  while true do
+    local first, last = entry:find("%s*,%s*", pos)
+    if not first then
+      names[#names + 1] = entry:sub(pos)
+      break
+    end
+    names[#names + 1] = entry:sub(pos, first - 1)
+    pos = last + 1
+  end
+  while #names > 1 and names[#names] == "" do
+    names[#names] = nil
   end
   return names
 end

@@ -41,7 +41,7 @@ function M.loadPlot(session)
   end
 
   local floorName = session.dataAccess.getGameDataString("game.plot.floor")
-  local floorMaterial = floorName or "GRASS_BLOCK"
+  local floorMaterial = floorName and string.upper(floorName) or "GRASS_BLOCK"
 
   local spawn = session.dataAccess.getGameLocation("game.plot.spawn")
   if not spawn then
@@ -67,9 +67,9 @@ function M.regeneratePlotFloor(session, plot)
   if not plot then
     return
   end
-  local minX, maxX = math.min(plot.min.x, plot.max.x), math.max(plot.min.x, plot.max.x)
-  local minY = math.min(plot.min.y, plot.max.y)
-  local minZ, maxZ = math.min(plot.min.z, plot.max.z), math.max(plot.min.z, plot.max.z)
+  local minX, maxX = math.floor(math.min(plot.min.x, plot.max.x)), math.floor(math.max(plot.min.x, plot.max.x))
+  local minY = math.floor(math.min(plot.min.y, plot.max.y))
+  local minZ, maxZ = math.floor(math.min(plot.min.z, plot.max.z)), math.floor(math.max(plot.min.z, plot.max.z))
   for x = minX, maxX do
     for z = minZ, maxZ do
       session.world.setBlockType(x, minY, z, plot.floorMaterial)
@@ -82,9 +82,9 @@ function M.clearPlot(session)
   if not plot then
     return
   end
-  local minX, maxX = math.min(plot.min.x, plot.max.x), math.max(plot.min.x, plot.max.x)
-  local minY, maxY = math.min(plot.min.y, plot.max.y), math.max(plot.min.y, plot.max.y)
-  local minZ, maxZ = math.min(plot.min.z, plot.max.z), math.max(plot.min.z, plot.max.z)
+  local minX, maxX = math.floor(math.min(plot.min.x, plot.max.x)), math.floor(math.max(plot.min.x, plot.max.x))
+  local minY, maxY = math.floor(math.min(plot.min.y, plot.max.y)), math.floor(math.max(plot.min.y, plot.max.y))
+  local minZ, maxZ = math.floor(math.min(plot.min.z, plot.max.z)), math.floor(math.max(plot.min.z, plot.max.z))
   for x = minX, maxX do
     for y = minY, maxY do
       for z = minZ, maxZ do
@@ -95,6 +95,9 @@ function M.clearPlot(session)
 end
 
 function M.teleportToPlot(session, handle)
+  if not session.player.isOnline(handle) then
+    return
+  end
   local spawn = session.state.playerPlotSpawn[handle]
   if not spawn then
     return

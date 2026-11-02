@@ -51,6 +51,10 @@ local function detectFloorMaterial(ctx, minX, minY, minZ)
 end
 
 local function handlePlotSet(ctx)
+  if not ctx.isPlayer then
+    return
+  end
+
   if not ctx.selection.hasCompleteSelection() then
     ctx.reply(setupMessage("plot.set.must_use_stick", "<red>Select two corners with the setup tool first.</red>"))
     return
@@ -59,9 +63,9 @@ local function handlePlotSet(ctx)
   local pos1 = ctx.selection.getPosition1()
   local pos2 = ctx.selection.getPosition2()
 
-  local minX, maxX = math.min(pos1.x, pos2.x), math.max(pos1.x, pos2.x)
-  local minY, maxY = math.min(pos1.y, pos2.y), math.max(pos1.y, pos2.y)
-  local minZ, maxZ = math.min(pos1.z, pos2.z), math.max(pos1.z, pos2.z)
+  local minX, maxX = math.floor(math.min(pos1.x, pos2.x)), math.floor(math.max(pos1.x, pos2.x))
+  local minY, maxY = math.floor(math.min(pos1.y, pos2.y)), math.floor(math.max(pos1.y, pos2.y))
+  local minZ, maxZ = math.floor(math.min(pos1.z, pos2.z)), math.floor(math.max(pos1.z, pos2.z))
   local height = maxY - minY + 1
 
   if height < 3 then
@@ -86,9 +90,9 @@ local function handlePlotSet(ctx)
   ctx.data.setLocation("game.plot.spawn", ctx.playerLocation)
   ctx.data.save()
 
-  local x = math.abs(pos2.x - pos1.x) + 1
+  local x = math.floor(math.abs(pos2.x - pos1.x)) + 1
   local y = height
-  local z = math.abs(pos2.z - pos1.z) + 1
+  local z = math.floor(math.abs(pos2.z - pos1.z)) + 1
   local blocks = x * y * z
 
   local msg = setupMessage("plot.set.success",
@@ -103,6 +107,10 @@ local function handlePlotSet(ctx)
 end
 
 local function handlePlotSpawnSet(ctx)
+  if not ctx.isPlayer then
+    return
+  end
+
   ctx.data.setLocation("game.plot.spawn", ctx.playerLocation)
   ctx.data.save()
 
