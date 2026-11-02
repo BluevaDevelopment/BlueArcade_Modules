@@ -8,6 +8,11 @@
 
 local M = {}
 
+local function truncate(value)
+  if value >= 0 then return math.floor(value) end
+  return math.ceil(value)
+end
+
 local function getRandomSheepSpawn(session)
   local min = session.arena.boundsMin()
   local max = session.arena.boundsMax()
@@ -18,7 +23,7 @@ local function getRandomSheepSpawn(session)
 
   local x = minX + (maxX - minX) * math.random()
   local z = minZ + (maxZ - minZ) * math.random()
-  local highestY = session.world.getHighestBlockY(math.floor(x), math.floor(z))
+  local highestY = session.world.getHighestBlockY(truncate(x), truncate(z))
   local topY = math.max(min.y, max.y)
   local bottomY = math.min(min.y, max.y)
   local spawnY = highestY + session.config.getDouble("sheep.spawning.height_offset", 1.0)
@@ -138,7 +143,7 @@ local function breakBlocksAround(session, center, radius)
           if dx * dx + dy * dy + dz * dz <= radius * radius then
             local blockType = session.world.blockTypeAt(x, y, z)
             if blockType ~= "AIR" and blockType ~= "BARRIER" and blockType ~= "BEDROCK" then
-              session.world.setBlockType(x, y, z, "AIR")
+              session.world.setBlockType(x, y, z, "AIR", false)
             end
           end
         end
@@ -149,18 +154,19 @@ end
 
 local function knockNearbyPlayers(session, center, radius, damage, knockback)
   for _, handle in ipairs(session.alivePlayers()) do
-    local location = session.player.location(handle)
-    local dx, dy, dz = location.x - center.x, location.y - center.y, location.z - center.z
-    local distance = math.sqrt(dx * dx + dy * dy + dz * dz)
-    if distance <= radius then
-      local length = math.sqrt(dx * dx + dy * dy + dz * dz)
-      local pushX, pushY, pushZ = 0, 0, 0
-      if length > 0 then
-        pushX, pushY, pushZ = (dx / length) * knockback, (dy / length) * knockback, (dz / length) * knockback
-      end
+    if session.player.isOnline(handle) then
+      local location = session.player.location(handle)
+      local dx, dy, dz = location.x - center.x, location.y - center.y, location.z - center.z
+      local distance = math.sqrt(dx * dx + dy * dy + dz * dz)
+      if distance <= radius then
+        local pushX, pushY, pushZ = 0, 0, 0
+        if distance > 0 then
+          pushX, pushY, pushZ = (dx / distance) * knockback, (dy / distance) * knockback, (dz / distance) * knockback
+        end
 
-      session.player.damage(handle, damage)
-      session.player.addVelocity(handle, pushX, pushY, pushZ)
+        session.player.damage(handle, damage)
+        session.player.addVelocity(handle, pushX, pushY, pushZ)
+      end
     end
   end
 end
@@ -178,7 +184,7 @@ local function explodeSheep(session, handle, location)
   session.world.playSoundAt(location, explosionSound, 1.0, 1.0)
 
   if smoke then
-    session.world.spawnParticleAt(location, "EXPLOSION", 1, 0.2, 0.2, 0.2)
+    session.world.spawnParticleAt(location, "EXPLOSION", 1, 0.2, 0.2, 0.2, 1.0)
     session.world.spawnParticleAt(location, "CLOUD", 10, radius / 2, 0.4, radius / 2, 0.05)
   end
 

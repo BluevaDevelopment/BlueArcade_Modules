@@ -32,21 +32,25 @@ end
 
 function M.handleCountdownTick(session, secondsLeft)
   for _, handle in ipairs(session.players()) do
-    session.sounds.play(handle, session.coreConfig.getSound("sounds.starting_game.countdown"))
-    local title = string.gsub(session.coreConfig.language(handle, "titles.starting_game.title"), "{game_display_name}", "Exploding Sheep")
-    title = string.gsub(title, "{time}", tostring(secondsLeft))
-    local subtitle = string.gsub(session.coreConfig.language(handle, "titles.starting_game.subtitle"), "{game_display_name}", "Exploding Sheep")
-    subtitle = string.gsub(subtitle, "{time}", tostring(secondsLeft))
-    session.titles.sendRaw(handle, title, subtitle, 0, 20, 5)
+    if session.player.isOnline(handle) then
+      session.sounds.play(handle, session.coreConfig.getSound("sounds.starting_game.countdown"))
+      local title = string.gsub(session.coreConfig.language(handle, "titles.starting_game.title"), "{game_display_name}", "Exploding Sheep")
+      title = string.gsub(title, "{time}", tostring(secondsLeft))
+      local subtitle = string.gsub(session.coreConfig.language(handle, "titles.starting_game.subtitle"), "{game_display_name}", "Exploding Sheep")
+      subtitle = string.gsub(subtitle, "{time}", tostring(secondsLeft))
+      session.titles.sendRaw(handle, title, subtitle, 0, 20, 5)
+    end
   end
 end
 
 function M.handleCountdownFinish(session)
   for _, handle in ipairs(session.players()) do
-    local title = string.gsub(session.coreConfig.language(handle, "titles.game_started.title"), "{game_display_name}", "Exploding Sheep")
-    local subtitle = string.gsub(session.coreConfig.language(handle, "titles.game_started.subtitle"), "{game_display_name}", "Exploding Sheep")
-    session.titles.sendRaw(handle, title, subtitle, 0, 20, 20)
-    session.sounds.play(handle, session.coreConfig.getSound("sounds.starting_game.start"))
+    if session.player.isOnline(handle) then
+      local title = string.gsub(session.coreConfig.language(handle, "titles.game_started.title"), "{game_display_name}", "Exploding Sheep")
+      local subtitle = string.gsub(session.coreConfig.language(handle, "titles.game_started.subtitle"), "{game_display_name}", "Exploding Sheep")
+      session.titles.sendRaw(handle, title, subtitle, 0, 20, 20)
+      session.sounds.play(handle, session.coreConfig.getSound("sounds.starting_game.start"))
+    end
   end
 end
 
@@ -89,7 +93,8 @@ end
 local function startGameTimer(session)
   local gameTime = session.dataAccess.getGameDataNumber("basic.time")
   if gameTime == nil or gameTime == 0 then gameTime = DEFAULT_GAME_TIME end
-  session.state.timeLeft = math.floor(gameTime)
+  local timeLeft = math.floor(gameTime)
+  session.state.timeLeft = timeLeft
 
   local taskId = "arena_" .. session.arenaId .. "_exploding_sheep_timer"
   session.scheduler.runTimer(taskId, function()
@@ -98,24 +103,27 @@ local function startGameTimer(session)
       return
     end
 
-    session.state.timeLeft = session.state.timeLeft - 1
+    timeLeft = timeLeft - 1
 
     local alivePlayers = session.alivePlayers()
-    if #alivePlayers <= 1 or session.state.timeLeft <= 0 then
+    if #alivePlayers <= 1 or timeLeft <= 0 then
       endGameOnce(session)
       return
     end
 
+    session.state.timeLeft = timeLeft
     for _, handle in ipairs(session.players()) do
-      local template = session.coreConfig.language(handle, "action_bar.in_game.global")
-      if template ~= nil then
-        local message = string.gsub(template, "{time}", formatCountdownTime(session.state.timeLeft))
-        message = string.gsub(message, "{round}", tostring(session.currentRound))
-        message = string.gsub(message, "{round_max}", tostring(session.maxRounds))
-        session.messages.sendActionBar(handle, message)
-      end
+      if session.player.isOnline(handle) then
+        local template = session.coreConfig.language(handle, "action_bar.in_game.global")
+        if template ~= nil then
+          local message = string.gsub(template, "{time}", formatCountdownTime(timeLeft))
+          message = string.gsub(message, "{round}", tostring(session.currentRound))
+          message = string.gsub(message, "{round_max}", tostring(session.maxRounds))
+          session.messages.sendActionBar(handle, message)
+        end
 
-      session.scoreboard.updateModule(handle, scoreboardService.getScoreboardPlaceholders(session, handle))
+        session.scoreboard.updateModule(handle, scoreboardService.getScoreboardPlaceholders(session, handle))
+      end
     end
   end, 0, 20)
 end
@@ -178,10 +186,12 @@ function M.handleSheepShear(session, playerHandle, sheepHandle)
   session.stats.add(playerHandle, "sheep_sheared", 1)
 
   local shearSound = session.config.getString("sounds.shear") or "ENTITY_SHEEP_SHEAR"
-  session.sounds.play(playerHandle, shearSound)
+  session.sounds.playDirect(playerHandle, shearSound, 1.0, 1.0)
 
   for _, handle in ipairs(session.players()) do
-    session.scoreboard.updateModule(handle, scoreboardService.getScoreboardPlaceholders(session, handle))
+    if session.player.isOnline(handle) then
+      session.scoreboard.updateModule(handle, scoreboardService.getScoreboardPlaceholders(session, handle))
+    end
   end
 end
 
