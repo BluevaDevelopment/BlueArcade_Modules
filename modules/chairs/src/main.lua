@@ -52,6 +52,10 @@ function M.onEnd(session, result)
   game.onEnd(session)
 end
 
+function M.getCustomPlaceholders(session, handle)
+  return game.getCustomPlaceholders(session, handle)
+end
+
 -- Defensive plugin-shutdown cleanup only - no winner, no stats, mirrors legacy onDisable().
 function M.onDisable()
   for _, session in ipairs(ba.session.all()) do

@@ -71,21 +71,25 @@ end
 
 function M.onCountdownTick(session, secondsLeft)
   for _, handle in ipairs(session.players()) do
-    session.sounds.play(handle, session.coreConfig.getSound("sounds.starting_game.countdown"))
-    local title = string.gsub(session.coreConfig.language(handle, "titles.starting_game.title"), "{game_display_name}", "Chairs")
-    title = string.gsub(title, "{time}", tostring(secondsLeft))
-    local subtitle = string.gsub(session.coreConfig.language(handle, "titles.starting_game.subtitle"), "{game_display_name}", "Chairs")
-    subtitle = string.gsub(subtitle, "{time}", tostring(secondsLeft))
-    session.titles.sendRaw(handle, title, subtitle, 0, 20, 5)
+    if session.player.isOnline(handle) then
+      session.sounds.play(handle, session.coreConfig.getSound("sounds.starting_game.countdown"))
+      local title = string.gsub(session.coreConfig.language(handle, "titles.starting_game.title"), "{game_display_name}", "Chairs")
+      title = string.gsub(title, "{time}", tostring(secondsLeft))
+      local subtitle = string.gsub(session.coreConfig.language(handle, "titles.starting_game.subtitle"), "{game_display_name}", "Chairs")
+      subtitle = string.gsub(subtitle, "{time}", tostring(secondsLeft))
+      session.titles.sendRaw(handle, title, subtitle, 0, 20, 5)
+    end
   end
 end
 
 function M.onCountdownFinish(session)
   for _, handle in ipairs(session.players()) do
-    local title = string.gsub(session.coreConfig.language(handle, "titles.game_started.title"), "{game_display_name}", "Chairs")
-    local subtitle = string.gsub(session.coreConfig.language(handle, "titles.game_started.subtitle"), "{game_display_name}", "Chairs")
-    session.titles.sendRaw(handle, title, subtitle, 0, 20, 20)
-    session.sounds.play(handle, session.coreConfig.getSound("sounds.starting_game.start"))
+    if session.player.isOnline(handle) then
+      local title = string.gsub(session.coreConfig.language(handle, "titles.game_started.title"), "{game_display_name}", "Chairs")
+      local subtitle = string.gsub(session.coreConfig.language(handle, "titles.game_started.subtitle"), "{game_display_name}", "Chairs")
+      session.titles.sendRaw(handle, title, subtitle, 0, 20, 20)
+      session.sounds.play(handle, session.coreConfig.getSound("sounds.starting_game.start"))
+    end
   end
 end
 
@@ -105,6 +109,9 @@ local function stopMusic(session)
 end
 
 local function customPlaceholders(session)
+  if session.state == nil then
+    return { chairs_round = "-", chairs_time = "-", alive = "0", spectators = "0" }
+  end
   return {
     chairs_round = tostring(session.state.round),
     chairs_time = formatSeconds(session.state.phaseTime),
@@ -248,6 +255,10 @@ local function runRound(session, first)
   end, musicTicks)
 
   startDisplayLoop(session)
+end
+
+function M.getCustomPlaceholders(session, handle)
+  return customPlaceholders(session)
 end
 
 function M.onGameStart(session)

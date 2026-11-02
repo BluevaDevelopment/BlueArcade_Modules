@@ -20,6 +20,10 @@ function M.register()
   ba.events.on("player_damage_by_entity", function(session, e)
     if e.damager ~= nil and session.isPlaying(e.damager) then e:cancel() end
   end)
+
+  ba.events.on("player_attack_entity", function(session, e)
+    if session.isPlaying(e.attacker) then e:cancel() end
+  end)
 end
 
 return M
