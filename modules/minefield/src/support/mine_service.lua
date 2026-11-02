@@ -139,7 +139,7 @@ local function hasMineImmunity(session, handle)
 end
 
 local function grantMineImmunity(session, handle)
-  local durationSeconds = session.config.getInt("mines.immunity_millis", 1200) / 1000
+  local durationSeconds = session.config.getInt("mines.immunity_millis", 0) / 1000
   session.state.mineImmunity[handle] = os.clock() + durationSeconds
 end
 

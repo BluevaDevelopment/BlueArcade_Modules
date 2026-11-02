@@ -6,7 +6,7 @@ type = "MICROGAME"
 api = "^1.0"
 entry = "src/main.lua"
 authors = ["Blueva", "Whiron"]
-description = "Dash to the safe zone without letting the mines toss you away."
+description = "Cross the minefield without getting blown up."
 
 [replaces]
 legacyId = "minefield"

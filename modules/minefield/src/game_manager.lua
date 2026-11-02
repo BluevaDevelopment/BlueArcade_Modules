@@ -194,6 +194,9 @@ function M.handleFinishLineCross(session, handle)
 
   session.finishPlayer(handle)
 
+  for _, finisher in ipairs(session.state.finishedPlayers) do
+    if finisher == handle then return end
+  end
   session.state.finishedPlayers[#session.state.finishedPlayers + 1] = handle
   local position = #session.state.finishedPlayers
 

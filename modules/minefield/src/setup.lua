@@ -9,13 +9,13 @@
 local M = {}
 
 local function handleRegionSet(ctx, dataPath, usageKey, successKey)
-  if not ctx.isPlayer then
-    ctx.reply(ctx.coreConfig.language("admin_commands.errors.must_be_player"))
+  if ctx.argCount < 1 then
+    ctx.reply(ba.config.translation(ctx.player, "setup_messages.usage"))
     return
   end
 
-  if ctx.argCount < 1 then
-    ctx.reply(ba.config.translation(ctx.player, usageKey))
+  if not ctx.isPlayer then
+    ctx.reply(ctx.coreConfig.language("admin_commands.errors.must_be_player"))
     return
   end
 
