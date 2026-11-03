@@ -10,11 +10,19 @@ local gameManager = require("game_manager")
 
 local M = {}
 
+local function isSpectator(session, handle)
+  for _, spectator in ipairs(session.spectators()) do
+    if spectator == handle then return true end
+  end
+  return false
+end
+
 function M.register()
   -- No COUNTDOWN teleport-back branch here - legacy's freezePlayersOnCountdown() hardcodes false,
   -- so that guard was dead code, not ported.
   ba.events.on("player_move", function(session, e)
     if not session.isPlaying(e.player) then return end
+    if isSpectator(session, e.player) then return end
 
     if session.phase() ~= "PLAYING" then
       if not session.isInsideBounds(e.to) then

@@ -34,7 +34,7 @@ end
 function M.cacheSettings(session)
   local stageMaterials = {}
   for i, path in ipairs(STAGE_PATHS) do
-    stageMaterials[i] = session.config.getString(path) or STAGE_DEFAULTS[i]
+    stageMaterials[i] = string.upper(session.config.getString(path) or STAGE_DEFAULTS[i])
   end
 
   local trailHoldInterval = math.max(1, session.config.getInt("trail_mode.hold_interval_ticks", 12))
@@ -192,8 +192,11 @@ local function progressBlock(session, x, y, z, key, currentTick, targetStage, tr
     end
     if settings.particlesEnabled then
       local particleLocation = { x = x + 0.5, y = y + 0.5, z = z + 0.5, yaw = 0, pitch = 0 }
-      session.world.spawnParticleAt(particleLocation, settings.decayParticle, settings.particleCount,
-        settings.particleSpread, settings.particleSpread * 0.6, settings.particleSpread, settings.particleSpeed)
+      if not session.world.spawnParticleAt(particleLocation, settings.decayParticle, settings.particleCount,
+          settings.particleSpread, settings.particleSpread * 0.6, settings.particleSpread, settings.particleSpeed) then
+        session.world.spawnParticleAt(particleLocation, "FLAME", settings.particleCount,
+          settings.particleSpread, settings.particleSpread * 0.6, settings.particleSpread, settings.particleSpeed)
+      end
     end
     if triggerHandle ~= nil then
       statsService.recordTileMelt(session, triggerHandle)
