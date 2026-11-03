@@ -31,14 +31,20 @@ function M.register()
     if session.isPlaying(e.player) then e:cancel() end
   end)
 
+  ba.events.on("player_damage", function(session, e)
+    if e.cause ~= "FALL" then return end
+    if session.isPlaying(e.player) then e:cancel() end
+  end)
+
   ba.events.on("projectile_launch", function(session, e)
     if e.projectileType ~= "SNOWBALL" then return end
-    if not session.isPlaying(e.shooter) then return end
+    if session.phase() ~= "PLAYING" or not session.isPlaying(e.shooter) then return end
     gameManager.handleSnowballThrown(session, e.shooter)
   end)
 
   ba.events.on("projectile_hit", function(session, e)
     if e.projectileType ~= "SNOWBALL" then return end
+    if session.phase() ~= "PLAYING" or not session.isPlaying(e.shooter) then return end
     if e.hitPlayer == nil then return end
     if not session.isPlaying(e.hitPlayer) or e.hitPlayer == e.shooter then return end
     gameManager.handleSnowballHit(session, e.shooter)
@@ -47,11 +53,13 @@ function M.register()
   ba.events.on("player_damage_by_entity", function(session, e)
     if e.target == nil then return end
 
-    if e.projectileType ~= "SNOWBALL" then
-      if session.isPlaying(e.target) and session.isPlaying(e.damager) then e:cancel() end
+    if e.projectileType == nil then
+      if e.damager ~= nil and session.isPlaying(e.target) then e:cancel() end
       return
     end
+    if e.projectileType ~= "SNOWBALL" then return end
 
+    if session.phase() ~= "PLAYING" then return end
     e:cancel()
     if not session.isPlaying(e.target) or not session.isPlaying(e.damager) or e.damager == e.target then return end
 

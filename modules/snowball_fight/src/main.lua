@@ -59,4 +59,8 @@ function M.onDisable()
   end
 end
 
+function M.getCustomPlaceholders(session, handle)
+  return gameManager.getCustomPlaceholders(session, handle)
+end
+
 return M

@@ -89,6 +89,10 @@ local function customPlaceholders(session, handle)
   return placeholders
 end
 
+function M.getCustomPlaceholders(session, handle)
+  return customPlaceholders(session, handle)
+end
+
 local function handleWin(session, handle)
   if session.state.winnerCredited then return end
   session.state.winnerCredited = true
@@ -96,7 +100,9 @@ local function handleWin(session, handle)
 end
 
 function M.handlePlayerElimination(session, target, killer)
-  if session.state.spectatorHandles[target] then return end
+  for _, spectator in ipairs(session.spectators()) do
+    if spectator == target then return end
+  end
 
   session.visualEffects.playDeathEffect(target)
   if killer ~= nil then session.visualEffects.playKillEffect(killer) end
@@ -126,7 +132,6 @@ function M.handlePlayerElimination(session, target, killer)
   session.eliminate(target, session.config.translation(target, "messages.eliminated"))
   session.player.clearInventory(target)
   session.setSpectating(target, true)
-  session.state.spectatorHandles[target] = true
   messagingService.playDeathSound(session, target)
   messagingService.sendDeathTitle(session, target)
 end
@@ -221,7 +226,11 @@ local function startGameTimer(session)
         message = string.gsub(message, "{round_max}", tostring(session.maxRounds))
         session.messages.sendActionBar(handle, message)
       end
-      session.scoreboard.update(handle, scoreboardPath(session), customPlaceholders(session, handle))
+      local entries = customPlaceholders(session, handle)
+      entries.time = formatTime(session.state.timeLeft)
+      entries.alive = tostring(#alive)
+      entries.spectators = tostring(#session.spectators())
+      session.scoreboard.update(handle, scoreboardPath(session), entries)
     end
   end, 0, 20)
 end
@@ -235,7 +244,6 @@ function M.handleStart(session)
     winnerCredited = false,
     snowballTicks = 0,
     timeLeft = 0,
-    spectatorHandles = {},
   }
   for _, handle in ipairs(session.players()) do
     session.state.kills[handle] = 0
@@ -277,6 +285,9 @@ function M.handleDisable(session)
 end
 
 function M.respawnOutOfBounds(session, handle)
+  if session.phase() == "PLAYING" then
+    session.visualEffects.playDeathEffect(handle)
+  end
   session.respawnPlayer(handle)
   loadoutService.applyRespawnEffects(session, handle)
   messagingService.playRespawnSound(session, handle)
