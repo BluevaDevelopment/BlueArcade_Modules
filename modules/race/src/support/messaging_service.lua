@@ -19,21 +19,25 @@ end
 
 function M.sendCountdownTick(session, secondsLeft)
   for _, handle in ipairs(session.players()) do
-    session.sounds.play(handle, session.coreConfig.getSound("sounds.starting_game.countdown"))
-    local title = string.gsub(session.coreConfig.language(handle, "titles.starting_game.title"), "{game_display_name}", "Race")
-    title = string.gsub(title, "{time}", tostring(secondsLeft))
-    local subtitle = string.gsub(session.coreConfig.language(handle, "titles.starting_game.subtitle"), "{game_display_name}", "Race")
-    subtitle = string.gsub(subtitle, "{time}", tostring(secondsLeft))
-    session.titles.sendRaw(handle, title, subtitle, 0, 20, 5)
+    if session.player.isOnline(handle) then
+      session.sounds.play(handle, session.coreConfig.getSound("sounds.starting_game.countdown"))
+      local title = string.gsub(session.coreConfig.language(handle, "titles.starting_game.title"), "{game_display_name}", "Race")
+      title = string.gsub(title, "{time}", tostring(secondsLeft))
+      local subtitle = string.gsub(session.coreConfig.language(handle, "titles.starting_game.subtitle"), "{game_display_name}", "Race")
+      subtitle = string.gsub(subtitle, "{time}", tostring(secondsLeft))
+      session.titles.sendRaw(handle, title, subtitle, 0, 20, 5)
+    end
   end
 end
 
 function M.sendCountdownFinish(session)
   for _, handle in ipairs(session.players()) do
-    local title = string.gsub(session.coreConfig.language(handle, "titles.game_started.title"), "{game_display_name}", "Race")
-    local subtitle = string.gsub(session.coreConfig.language(handle, "titles.game_started.subtitle"), "{game_display_name}", "Race")
-    session.titles.sendRaw(handle, title, subtitle, 0, 20, 20)
-    session.sounds.play(handle, session.coreConfig.getSound("sounds.starting_game.start"))
+    if session.player.isOnline(handle) then
+      local title = string.gsub(session.coreConfig.language(handle, "titles.game_started.title"), "{game_display_name}", "Race")
+      local subtitle = string.gsub(session.coreConfig.language(handle, "titles.game_started.subtitle"), "{game_display_name}", "Race")
+      session.titles.sendRaw(handle, title, subtitle, 0, 20, 20)
+      session.sounds.play(handle, session.coreConfig.getSound("sounds.starting_game.start"))
+    end
   end
 end
 
@@ -41,7 +45,8 @@ function M.sendActionBar(session, handle, timeLeft)
   local template = session.coreConfig.language(handle, "action_bar.in_game.global")
   if template == nil then return end
 
-  local message = string.gsub(template, "{time}", string.format("%02d:%02d", math.floor(timeLeft / 60), timeLeft % 60))
+  local safeSeconds = math.max(0, timeLeft)
+  local message = string.gsub(template, "{time}", string.format("%02d:%02d", math.floor(safeSeconds / 60), safeSeconds % 60))
   message = string.gsub(message, "{round}", tostring(session.currentRound))
   message = string.gsub(message, "{round_max}", tostring(session.maxRounds))
   session.messages.sendActionBar(handle, message)
