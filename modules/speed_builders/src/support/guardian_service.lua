@@ -18,7 +18,7 @@ local function homeLocation(session, state)
     return nil
   end
   local center = plotService.regionCenter(showcase.min, showcase.max, 0.0)
-  local maxY = math.max(showcase.min.y, showcase.max.y)
+  local maxY = math.max(math.floor(showcase.min.y), math.floor(showcase.max.y))
   local height = math.max(1, session.config.getInt("guardian.height_above_showcase", 5))
   center.y = math.min(session.world.maxHeight() - 2.0, maxY + height)
   return center
@@ -102,13 +102,14 @@ local function startBeamParticles(session, state, target)
   local duration = math.max(10, session.config.getInt("guardian.beam_ticks", 50))
   local ticks = 0
   session.scheduler.runTimer(taskId, function()
-    ticks = ticks + 1
-    if not session.guardian.isValid() or ticks >= duration then
+    local elapsed = ticks
+    if not session.guardian.isValid() or elapsed >= duration then
       session.scheduler.cancelTask(taskId)
       state.guardianBeamTarget = nil
       session.guardian.clearBeamTarget()
       return
     end
+    ticks = ticks + 1
     session.guardian.drawBeamTick(target)
   end, 1, 1)
 end
@@ -133,6 +134,9 @@ function M.explodePlayerPlot(session, state, handle)
   local horizontalPower = math.max(0, session.config.getInt("guardian.explosion_horizontal_power", 8)) / 10.0
   local upwardPower = math.max(0, session.config.getInt("guardian.explosion_upward_power", 7)) / 10.0
   session.guardian.explodePlot(plot.min, plot.max, maxShards, horizontalPower, upwardPower)
+  for _, viewer in ipairs(session.players()) do
+    session.sounds.playDirect(viewer, "ENTITY_GENERIC_EXPLODE", 1.0, 0.85)
+  end
 
   local lifetime = math.max(10, session.config.getInt("guardian.explosion_shard_lifetime_ticks", 50))
   session.scheduler.runLater("arena_" .. session.arenaId .. "_speed_builders_plot_explosion_" .. handle, function()

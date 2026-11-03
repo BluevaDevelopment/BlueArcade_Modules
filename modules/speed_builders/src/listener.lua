@@ -49,7 +49,7 @@ end
 
 function M.register()
   ba.events.on("player_move", function(session, e)
-    if not session.isPlaying(e.player) then
+    if not session.isPlaying(e.player) or session.phase() ~= "PLAYING" then
       return
     end
     local state = session.state

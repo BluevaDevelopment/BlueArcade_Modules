@@ -61,17 +61,18 @@ function M.evaluateBuild(session, state, handle, startNextRound)
   end
   session.sounds.playDirect(handle, "ENTITY_PLAYER_LEVELUP", 1.0, 1.5)
 
-  local broadcast = session.config.translation(handle, "messages.perfect_build.broadcast")
-  if broadcast then
-    for _, viewer in ipairs(session.players()) do
-      session.messages.sendRaw(viewer, broadcast:gsub("{player}", session.player.name(handle)))
+  local playerName = session.player.name(handle)
+  for _, viewer in ipairs(session.players()) do
+    local broadcast = session.config.translation(viewer, "messages.perfect_build.broadcast")
+    if broadcast then
+      session.messages.sendRaw(viewer, (broadcast:gsub("{player}", playerName)))
     end
   end
 
   if allAlivePlayersPerfect(session, state) then
-    local allPerfect = session.config.translation(handle, "messages.all_perfect.broadcast")
-    if allPerfect then
-      for _, viewer in ipairs(session.players()) do
+    for _, viewer in ipairs(session.players()) do
+      local allPerfect = session.config.translation(viewer, "messages.all_perfect.broadcast")
+      if allPerfect then
         session.messages.sendRaw(viewer, allPerfect)
       end
     end
@@ -94,12 +95,12 @@ local function eliminatePlayer(session, state, handle, score)
   local title = session.config.translation(handle, "titles.elimination.title")
   local subtitle = session.config.translation(handle, "titles.elimination.subtitle")
   if title and subtitle then
-    session.titles.sendRaw(handle, title, subtitle:gsub("{score}", formatScore(score)), 0, 30, 10)
+    session.titles.sendRaw(handle, title, (subtitle:gsub("{score}", formatScore(score))), 0, 30, 10)
   end
 
   local broadcast = session.config.translation(handle, "messages.elimination.broadcast")
   if broadcast then
-    local text = broadcast:gsub("{player}", session.player.name(handle)):gsub("{score}", formatScore(score))
+    local text = (broadcast:gsub("{player}", session.player.name(handle)):gsub("{score}", formatScore(score)))
     for _, viewer in ipairs(session.players()) do
       session.messages.sendRaw(viewer, text)
     end
@@ -115,14 +116,13 @@ function M.endGameWithWinner(session)
       local title = session.config.translation(viewer, "titles.winner.title")
       local subtitle = session.config.translation(viewer, "titles.winner.subtitle")
       if title and subtitle then
-        session.titles.sendRaw(viewer, title, subtitle:gsub("{player}", session.player.name(winner)), 0, 60, 20)
+        session.titles.sendRaw(viewer, title, (subtitle:gsub("{player}", session.player.name(winner))), 0, 60, 20)
       end
     end
-    local broadcast = session.config.translation(winner, "messages.game_winner.broadcast")
-    if broadcast then
-      local text = broadcast:gsub("{player}", session.player.name(winner))
-      for _, viewer in ipairs(session.players()) do
-        session.messages.sendRaw(viewer, text)
+    for _, viewer in ipairs(session.players()) do
+      local broadcast = session.config.translation(viewer, "messages.game_winner.broadcast")
+      if broadcast then
+        session.messages.sendRaw(viewer, (broadcast:gsub("{player}", session.player.name(winner))))
       end
     end
   end

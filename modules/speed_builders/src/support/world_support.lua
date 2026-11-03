@@ -15,7 +15,8 @@ local function isAir(name)
 end
 
 local function isSafeForPlayer(session, x, y, z)
-  return isAir(session.world.blockTypeAt(x, y, z)) and isAir(session.world.blockTypeAt(x, y + 1, z))
+  local bx, by, bz = math.floor(x), math.floor(y), math.floor(z)
+  return isAir(session.world.blockTypeAt(bx, by, bz)) and isAir(session.world.blockTypeAt(bx, by + 1, bz))
 end
 
 local function faceLocation(location, target)
@@ -41,12 +42,12 @@ end
 -- findSafeViewLocation - unbounded search: straight up from the region top, then four side
 -- candidates. Used whenever gameplay.strict_plot_region is false (the default).
 function M.findSafeViewLocation(session, min, max)
-  local minX = math.min(min.x, max.x)
-  local maxX = math.max(min.x, max.x)
-  local minY = math.min(min.y, max.y)
-  local maxY = math.max(min.y, max.y)
-  local minZ = math.min(min.z, max.z)
-  local maxZ = math.max(min.z, max.z)
+  local minX = math.min(math.floor(min.x), math.floor(max.x))
+  local maxX = math.max(math.floor(min.x), math.floor(max.x))
+  local minY = math.min(math.floor(min.y), math.floor(max.y))
+  local maxY = math.max(math.floor(min.y), math.floor(max.y))
+  local minZ = math.min(math.floor(min.z), math.floor(max.z))
+  local maxZ = math.max(math.floor(min.z), math.floor(max.z))
 
   local centerX = minX + (maxX - minX + 1) / 2.0
   local centerZ = minZ + (maxZ - minZ + 1) / 2.0
@@ -79,22 +80,22 @@ end
 -- findSafeViewLocationWithinBounds - exhaustive search inside [boundsMin, boundsMax] for the
 -- closest safe spot to a preferred height, used only when gameplay.strict_plot_region is true.
 function M.findSafeViewLocationWithinBounds(session, min, max, boundsMin, boundsMax)
-  local minX = math.min(boundsMin.x, boundsMax.x)
-  local maxX = math.max(boundsMin.x, boundsMax.x)
-  local minY = math.max(session.world.minHeight(), math.min(boundsMin.y, boundsMax.y))
-  local maxFeetY = math.min(session.world.maxHeight() - 2, math.max(boundsMin.y, boundsMax.y) - 1)
-  local minZ = math.min(boundsMin.z, boundsMax.z)
-  local maxZ = math.max(boundsMin.z, boundsMax.z)
+  local minX = math.min(math.floor(boundsMin.x), math.floor(boundsMax.x))
+  local maxX = math.max(math.floor(boundsMin.x), math.floor(boundsMax.x))
+  local minY = math.max(session.world.minHeight(), math.min(math.floor(boundsMin.y), math.floor(boundsMax.y)))
+  local maxFeetY = math.min(session.world.maxHeight() - 2, math.max(math.floor(boundsMin.y), math.floor(boundsMax.y)) - 1)
+  local minZ = math.min(math.floor(boundsMin.z), math.floor(boundsMax.z))
+  local maxZ = math.max(math.floor(boundsMin.z), math.floor(boundsMax.z))
   if minY > maxFeetY then
     return nil
   end
 
-  local regionMinX = math.min(min.x, max.x)
-  local regionMaxX = math.max(min.x, max.x)
-  local regionMinY = math.min(min.y, max.y)
-  local regionMaxY = math.max(min.y, max.y)
-  local regionMinZ = math.min(min.z, max.z)
-  local regionMaxZ = math.max(min.z, max.z)
+  local regionMinX = math.min(math.floor(min.x), math.floor(max.x))
+  local regionMaxX = math.max(math.floor(min.x), math.floor(max.x))
+  local regionMinY = math.min(math.floor(min.y), math.floor(max.y))
+  local regionMaxY = math.max(math.floor(min.y), math.floor(max.y))
+  local regionMinZ = math.min(math.floor(min.z), math.floor(max.z))
+  local regionMaxZ = math.max(math.floor(min.z), math.floor(max.z))
 
   local centerX = regionMinX + (regionMaxX - regionMinX + 1) / 2.0
   local centerZ = regionMinZ + (regionMaxZ - regionMinZ + 1) / 2.0
@@ -131,9 +132,9 @@ local function isInsideRegion(location, min, max)
     return false
   end
   local x, y, z = math.floor(location.x), math.floor(location.y), math.floor(location.z)
-  return x >= math.min(min.x, max.x) and x <= math.max(min.x, max.x)
-    and y >= math.min(min.y, max.y) and y <= math.max(min.y, max.y)
-    and z >= math.min(min.z, max.z) and z <= math.max(min.z, max.z)
+  return x >= math.min(math.floor(min.x), math.floor(max.x)) and x <= math.max(math.floor(min.x), math.floor(max.x))
+    and y >= math.min(math.floor(min.y), math.floor(max.y)) and y <= math.max(math.floor(min.y), math.floor(max.y))
+    and z >= math.min(math.floor(min.z), math.floor(max.z)) and z <= math.max(math.floor(min.z), math.floor(max.z))
 end
 M.isInsideRegion = isInsideRegion
 
@@ -149,6 +150,7 @@ local function teleportToSafeView(session, handle, area, plot, strictRegion)
   end
   session.player.setAllowFlight(handle, true)
   session.player.setFlying(handle, true)
+  session.player.setFallDistance(handle, 0.0)
   session.player.teleport(handle, safe)
 end
 
@@ -175,15 +177,16 @@ function M.moveOutOfRegionIfInside(session, handle, min, max)
   end
   session.player.setAllowFlight(handle, true)
   session.player.setFlying(handle, true)
+  session.player.setFallDistance(handle, 0.0)
   session.player.teleport(handle, target)
 end
 
 function M.getBuildOrigin(state, handle)
   local area = state.playerBuildArea[handle]
   if area then
-    local minX, maxX = math.min(area.min.x, area.max.x), math.max(area.min.x, area.max.x)
-    local minY = math.min(area.min.y, area.max.y)
-    local minZ, maxZ = math.min(area.min.z, area.max.z), math.max(area.min.z, area.max.z)
+    local minX, maxX = math.min(math.floor(area.min.x), math.floor(area.max.x)), math.max(math.floor(area.min.x), math.floor(area.max.x))
+    local minY = math.min(math.floor(area.min.y), math.floor(area.max.y))
+    local minZ, maxZ = math.min(math.floor(area.min.z), math.floor(area.max.z)), math.max(math.floor(area.min.z), math.floor(area.max.z))
     local originX = minX + math.floor((maxX - minX + 1) / 2)
     local originZ = minZ + math.floor((maxZ - minZ + 1) / 2)
     return { x = originX, y = minY, z = originZ }

@@ -13,32 +13,46 @@ local RECOMMENDED_LENGTH = 7
 
 local M = {}
 
-local function msg(key)
-  return ba.config.translation(nil, "setup_messages." .. key) or ""
+local function msg(ctx, key)
+  return ba.config.translation(ctx.player, "setup_messages." .. key) or ""
 end
 
 local function regionSize(pos1, pos2)
-  local x = math.abs(pos2.x - pos1.x) + 1
-  local y = math.abs(pos2.y - pos1.y) + 1
-  local z = math.abs(pos2.z - pos1.z) + 1
+  local x = math.abs(math.floor(math.max(pos1.x, pos2.x)) - math.floor(math.min(pos1.x, pos2.x))) + 1
+  local y = math.abs(math.floor(math.max(pos1.y, pos2.y)) - math.floor(math.min(pos1.y, pos2.y))) + 1
+  local z = math.abs(math.floor(math.max(pos1.z, pos2.z)) - math.floor(math.min(pos1.z, pos2.z))) + 1
   return x, y, z
+end
+
+local function lowerArg(value)
+  if value == nil then return nil end
+  return string.lower(value)
+end
+
+local function parseInteger(text)
+  if text == nil or not tostring(text):match("^[+-]?%d+$") then return nil end
+  return tonumber(text)
 end
 
 -- ---- plot ----
 
 local function parsePlotId(ctx, idArg)
-  local plotId = tonumber(idArg)
-  local totalPlots = ctx.data.getInt("game.plots.total", 0)
-  if not plotId or plotId < 1 or plotId > totalPlots then
-    ctx.reply(msg("plot.not_found"))
+  local plotId = parseInteger(idArg)
+  if not plotId then
+    ctx.reply(msg(ctx, "plot.invalid_id"))
     return nil
   end
-  return math.floor(plotId)
+  local totalPlots = ctx.data.getInt("game.plots.total", 0)
+  if plotId < 1 or plotId > totalPlots then
+    ctx.reply(msg(ctx, "plot.not_found"))
+    return nil
+  end
+  return plotId
 end
 
 local function handlePlotAdd(ctx)
   if not ctx.selection.hasCompleteSelection() then
-    ctx.reply(msg("plot.add.must_use_stick"))
+    ctx.reply(msg(ctx, "plot.add.must_use_stick"))
     return true
   end
   local pos1 = ctx.selection.getPosition1()
@@ -55,12 +69,12 @@ local function handlePlotAdd(ctx)
 
   local x, y, z = regionSize(pos1, pos2)
   local blocks = x * y * z
-  ctx.reply(msg("plot.add.set")
+  ctx.reply(msg(ctx, "plot.add.set")
     :gsub("{index}", tostring(newPlotNumber))
     :gsub("{blocks}", tostring(blocks))
     :gsub("{x}", tostring(x)):gsub("{y}", tostring(y)):gsub("{z}", tostring(z)))
 
-  local spawnMsg = msg("plot.add.spawn_set")
+  local spawnMsg = msg(ctx, "plot.add.spawn_set")
   if spawnMsg ~= "" then
     ctx.reply(spawnMsg:gsub("{index}", tostring(newPlotNumber)))
   end
@@ -70,7 +84,7 @@ end
 local function handlePlotSet(ctx)
   local idArg = ctx.args[2]
   if not idArg then
-    ctx.reply(msg("plot.set.usage"))
+    ctx.reply(msg(ctx, "plot.set.usage"))
     return true
   end
   local plotId = parsePlotId(ctx, idArg)
@@ -78,7 +92,7 @@ local function handlePlotSet(ctx)
     return true
   end
   if not ctx.selection.hasCompleteSelection() then
-    ctx.reply(msg("plot.add.must_use_stick"))
+    ctx.reply(msg(ctx, "plot.add.must_use_stick"))
     return true
   end
   local pos1 = ctx.selection.getPosition1()
@@ -91,7 +105,7 @@ local function handlePlotSet(ctx)
 
   local x, y, z = regionSize(pos1, pos2)
   local blocks = x * y * z
-  ctx.reply(msg("plot.set.success")
+  ctx.reply(msg(ctx, "plot.set.success")
     :gsub("{index}", tostring(plotId))
     :gsub("{blocks}", tostring(blocks))
     :gsub("{x}", tostring(x)):gsub("{y}", tostring(y)):gsub("{z}", tostring(z)))
@@ -101,7 +115,7 @@ end
 local function handlePlotRemove(ctx)
   local idArg = ctx.args[2]
   if not idArg then
-    ctx.reply(msg("plot.remove.usage"))
+    ctx.reply(msg(ctx, "plot.remove.usage"))
     return true
   end
   local plotId = parsePlotId(ctx, idArg)
@@ -128,18 +142,18 @@ local function handlePlotRemove(ctx)
   ctx.data.setInt("game.plots.total", totalPlots - 1)
   ctx.data.save()
 
-  ctx.reply(msg("plot.remove.success"):gsub("{index}", tostring(plotId)))
+  ctx.reply(msg(ctx, "plot.remove.success"):gsub("{index}", tostring(plotId)))
   return true
 end
 
 local function handlePlotSpawn(ctx)
   if not ctx.args[2] or ctx.args[2]:lower() ~= "set" then
-    ctx.reply(msg("plot.spawn.usage"))
+    ctx.reply(msg(ctx, "plot.spawn.usage"))
     return true
   end
   local idArg = ctx.args[3]
   if not idArg then
-    ctx.reply(msg("plot.spawn.usage"))
+    ctx.reply(msg(ctx, "plot.spawn.usage"))
     return true
   end
   local plotId = parsePlotId(ctx, idArg)
@@ -149,7 +163,7 @@ local function handlePlotSpawn(ctx)
 
   ctx.data.setLocation("game.plots.list.p" .. plotId .. ".spawn", ctx.playerLocation)
   ctx.data.save()
-  ctx.reply(msg("plot.spawn.set"):gsub("{index}", tostring(plotId)))
+  ctx.reply(msg(ctx, "plot.spawn.set"):gsub("{index}", tostring(plotId)))
   return true
 end
 
@@ -202,9 +216,9 @@ local function isBuildAreaInsidePlot(ctx, plotId, minX, maxX, minY, maxY, minZ, 
   if not plotMin or not plotMax then
     return true
   end
-  local pMinX, pMaxX = math.min(plotMin.x, plotMax.x), math.max(plotMin.x, plotMax.x)
-  local pMinY, pMaxY = math.min(plotMin.y, plotMax.y), math.max(plotMin.y, plotMax.y)
-  local pMinZ, pMaxZ = math.min(plotMin.z, plotMax.z), math.max(plotMin.z, plotMax.z)
+  local pMinX, pMaxX = math.min(math.floor(plotMin.x), math.floor(plotMax.x)), math.max(math.floor(plotMin.x), math.floor(plotMax.x))
+  local pMinY, pMaxY = math.min(math.floor(plotMin.y), math.floor(plotMax.y)), math.max(math.floor(plotMin.y), math.floor(plotMax.y))
+  local pMinZ, pMaxZ = math.min(math.floor(plotMin.z), math.floor(plotMax.z)), math.max(math.floor(plotMin.z), math.floor(plotMax.z))
   return minX >= pMinX and maxX <= pMaxX and minY >= pMinY and maxY <= pMaxY and minZ >= pMinZ and maxZ <= pMaxZ
 end
 
@@ -212,7 +226,7 @@ local function sendSizeWarning(ctx, width, height, length)
   if width >= RECOMMENDED_WIDTH and height >= RECOMMENDED_HEIGHT and length >= RECOMMENDED_LENGTH then
     return
   end
-  local warning = msg("build_area.add.below_recommended_size")
+  local warning = msg(ctx, "build_area.add.below_recommended_size")
     :gsub("{x}", tostring(width)):gsub("{y}", tostring(height)):gsub("{z}", tostring(length))
     :gsub("{recommended_x}", tostring(RECOMMENDED_WIDTH))
     :gsub("{recommended_y}", tostring(RECOMMENDED_HEIGHT))
@@ -224,35 +238,35 @@ end
 
 local function saveSelectedBuildArea(ctx, areaId, plotId, updateTotal, successMessageKey)
   if not ctx.selection.hasCompleteSelection() then
-    ctx.reply(msg("build_area.add.must_use_stick"))
+    ctx.reply(msg(ctx, "build_area.add.must_use_stick"))
     return true
   end
   local pos1 = ctx.selection.getPosition1()
   local pos2 = ctx.selection.getPosition2()
 
-  local minX, maxX = math.min(pos1.x, pos2.x), math.max(pos1.x, pos2.x)
-  local minY, maxY = math.min(pos1.y, pos2.y), math.max(pos1.y, pos2.y)
-  local minZ, maxZ = math.min(pos1.z, pos2.z), math.max(pos1.z, pos2.z)
+  local minX, maxX = math.min(math.floor(pos1.x), math.floor(pos2.x)), math.max(math.floor(pos1.x), math.floor(pos2.x))
+  local minY, maxY = math.min(math.floor(pos1.y), math.floor(pos2.y)), math.max(math.floor(pos1.y), math.floor(pos2.y))
+  local minZ, maxZ = math.min(math.floor(pos1.z), math.floor(pos2.z)), math.max(math.floor(pos1.z), math.floor(pos2.z))
   local height = maxY - minY + 1
   if height < 2 then
-    ctx.reply(msg("build_area.add.too_shallow"))
+    ctx.reply(msg(ctx, "build_area.add.too_shallow"))
     return true
   end
 
   local floorLayers = countFloorLayers(ctx, minX, maxX, minY, maxY, minZ, maxZ)
   if floorLayers == 0 then
-    ctx.reply(msg("build_area.add.no_floor"))
+    ctx.reply(msg(ctx, "build_area.add.no_floor"))
     return true
   end
   if floorLayers > 2 then
-    ctx.reply(msg("build_area.add.too_many_floor_layers"))
+    ctx.reply(msg(ctx, "build_area.add.too_many_floor_layers"))
     return true
   end
 
   local floorMaterial = detectFloorMaterial(ctx, minX, maxX, minY, minZ, maxZ)
 
   if not isBuildAreaInsidePlot(ctx, plotId, minX, maxX, minY, maxY, minZ, maxZ) then
-    ctx.reply(msg("build_area.add.outside_plot"))
+    ctx.reply(msg(ctx, "build_area.add.outside_plot"))
     return true
   end
 
@@ -269,7 +283,7 @@ local function saveSelectedBuildArea(ctx, areaId, plotId, updateTotal, successMe
 
   local x, y, z = regionSize(pos1, pos2)
   local blocks = x * y * z
-  ctx.reply(msg(successMessageKey)
+  ctx.reply(msg(ctx, successMessageKey)
     :gsub("{index}", tostring(areaId))
     :gsub("{blocks}", tostring(blocks))
     :gsub("{x}", tostring(x)):gsub("{y}", tostring(y)):gsub("{z}", tostring(z))
@@ -279,13 +293,17 @@ local function saveSelectedBuildArea(ctx, areaId, plotId, updateTotal, successMe
 end
 
 local function parseAreaId(ctx, idArg)
-  local areaId = tonumber(idArg)
-  local totalAreas = ctx.data.getInt("game.build_areas.total", 0)
-  if not areaId or areaId < 1 or areaId > totalAreas then
-    ctx.reply(msg("build_area.not_found"))
+  local areaId = parseInteger(idArg)
+  if not areaId then
+    ctx.reply(msg(ctx, "build_area.invalid_id"))
     return nil
   end
-  return math.floor(areaId)
+  local totalAreas = ctx.data.getInt("game.build_areas.total", 0)
+  if areaId < 1 or areaId > totalAreas then
+    ctx.reply(msg(ctx, "build_area.not_found"))
+    return nil
+  end
+  return areaId
 end
 
 local function trimBuildAreaTotal(ctx)
@@ -304,7 +322,7 @@ end
 local function handleBuildAreaAdd(ctx)
   local totalPlots = ctx.data.getInt("game.plots.total", 0)
   if totalPlots == 0 then
-    ctx.reply(msg("build_area.add.requires_plot_first"))
+    ctx.reply(msg(ctx, "build_area.add.requires_plot_first"))
     return true
   end
   local totalAreas = ctx.data.getInt("game.build_areas.total", 0)
@@ -315,7 +333,7 @@ end
 local function handleBuildAreaSet(ctx)
   local idArg = ctx.args[2]
   if not idArg then
-    ctx.reply(msg("build_area.set.usage"))
+    ctx.reply(msg(ctx, "build_area.set.usage"))
     return true
   end
   local areaId = parseAreaId(ctx, idArg)
@@ -328,7 +346,7 @@ end
 local function handleBuildAreaRemove(ctx)
   local idArg = ctx.args[2]
   if not idArg then
-    ctx.reply(msg("build_area.remove.usage"))
+    ctx.reply(msg(ctx, "build_area.remove.usage"))
     return true
   end
   local areaId = parseAreaId(ctx, idArg)
@@ -355,20 +373,20 @@ local function handleBuildAreaRemove(ctx)
   ctx.data.setInt("game.build_areas.total", totalAreas - 1)
   ctx.data.save()
 
-  ctx.reply(msg("build_area.remove.success"):gsub("{index}", tostring(areaId)))
+  ctx.reply(msg(ctx, "build_area.remove.success"):gsub("{index}", tostring(areaId)))
   return true
 end
 
 local function handlePlotBuildArea(ctx)
   local action = ctx.args[2]
   if not action then
-    ctx.reply(msg("plot.build_area.usage"))
+    ctx.reply(msg(ctx, "plot.build_area.usage"))
     return true
   end
   if action:lower() == "set" or action:lower() == "add" then
     local idArg = ctx.args[3]
     if not idArg then
-      ctx.reply(msg("plot.build_area.usage"))
+      ctx.reply(msg(ctx, "plot.build_area.usage"))
       return true
     end
     local plotId = parsePlotId(ctx, idArg)
@@ -380,7 +398,7 @@ local function handlePlotBuildArea(ctx)
   if action:lower() == "remove" then
     local idArg = ctx.args[3]
     if not idArg then
-      ctx.reply(msg("plot.build_area.usage"))
+      ctx.reply(msg(ctx, "plot.build_area.usage"))
       return true
     end
     local plotId = parsePlotId(ctx, idArg)
@@ -390,30 +408,30 @@ local function handlePlotBuildArea(ctx)
     ctx.data.remove("game.build_areas.list.a" .. plotId)
     trimBuildAreaTotal(ctx)
     ctx.data.save()
-    ctx.reply(msg("plot.build_area.remove"):gsub("{index}", tostring(plotId)))
+    ctx.reply(msg(ctx, "plot.build_area.remove"):gsub("{index}", tostring(plotId)))
     return true
   end
-  ctx.reply(msg("plot.build_area.usage"))
+  ctx.reply(msg(ctx, "plot.build_area.usage"))
   return true
 end
 
 local function handlePlot(ctx)
-  local action = ctx.args[1]
+  local action = lowerArg(ctx.args[1])
   if action == "add" then return handlePlotAdd(ctx) end
   if action == "set" then return handlePlotSet(ctx) end
   if action == "remove" then return handlePlotRemove(ctx) end
   if action == "spawn" then return handlePlotSpawn(ctx) end
   if action == "build_area" then return handlePlotBuildArea(ctx) end
-  ctx.reply(msg("plot.usage"))
+  ctx.reply(msg(ctx, "plot.usage"))
   return true
 end
 
 local function handleBuildArea(ctx)
-  local action = ctx.args[1]
+  local action = lowerArg(ctx.args[1])
   if action == "add" then return handleBuildAreaAdd(ctx) end
   if action == "set" then return handleBuildAreaSet(ctx) end
   if action == "remove" then return handleBuildAreaRemove(ctx) end
-  ctx.reply(msg("build_area.usage"))
+  ctx.reply(msg(ctx, "build_area.usage"))
   return true
 end
 
@@ -421,14 +439,14 @@ end
 
 local function handleShowcaseSet(ctx)
   if not ctx.selection.hasCompleteSelection() then
-    ctx.reply(msg("showcase.set.must_use_stick"))
+    ctx.reply(msg(ctx, "showcase.set.must_use_stick"))
     return true
   end
   local pos1 = ctx.selection.getPosition1()
   local pos2 = ctx.selection.getPosition2()
-  local height = math.abs(pos2.y - pos1.y) + 1
+  local height = math.abs(math.floor(pos2.y) - math.floor(pos1.y)) + 1
   if height < 10 then
-    ctx.reply(msg("showcase.set.too_shallow"))
+    ctx.reply(msg(ctx, "showcase.set.too_shallow"))
     return true
   end
 
@@ -438,7 +456,7 @@ local function handleShowcaseSet(ctx)
 
   local x, y, z = regionSize(pos1, pos2)
   local blocks = x * y * z
-  ctx.reply(msg("showcase.set.success")
+  ctx.reply(msg(ctx, "showcase.set.success")
     :gsub("{blocks}", tostring(blocks))
     :gsub("{x}", tostring(x)):gsub("{y}", tostring(y)):gsub("{z}", tostring(z)))
   return true
@@ -447,15 +465,15 @@ end
 local function handleShowcaseRemove(ctx)
   ctx.data.remove("game.showcase_plot")
   ctx.data.save()
-  ctx.reply(msg("showcase.remove.success"))
+  ctx.reply(msg(ctx, "showcase.remove.success"))
   return true
 end
 
 local function handleShowcase(ctx)
-  local action = ctx.args[1]
+  local action = lowerArg(ctx.args[1])
   if action == "set" then return handleShowcaseSet(ctx) end
   if action == "remove" then return handleShowcaseRemove(ctx) end
-  ctx.reply(msg("showcase.usage"))
+  ctx.reply(msg(ctx, "showcase.usage"))
   return true
 end
 
@@ -464,11 +482,11 @@ end
 local function handleStructureCreate(ctx)
   local id = ctx.args[2]
   if not id or id == "" then
-    ctx.reply(msg("structure.create.usage"))
+    ctx.reply(msg(ctx, "structure.create.usage"))
     return true
   end
   if not ctx.selection.hasCompleteSelection() then
-    ctx.reply(msg("structure.create.must_use_stick"))
+    ctx.reply(msg(ctx, "structure.create.must_use_stick"))
     return true
   end
   local pos1 = ctx.selection.getPosition1()
@@ -479,31 +497,31 @@ local function handleStructureCreate(ctx)
     ctx.reply("<red>Failed to save structure.</red>")
     return true
   end
-  ctx.reply(msg("structure.create.saved"):gsub("{id}", id:lower():gsub(" ", "_")):gsub("{voxels}", tostring(voxelCount)))
+  ctx.reply(msg(ctx, "structure.create.saved"):gsub("{id}", (id:lower():gsub(" ", "_"))):gsub("{voxels}", tostring(voxelCount)))
   return true
 end
 
 local function handleStructureRemove(ctx)
   local id = ctx.args[2]
   if not id or id == "" then
-    ctx.reply(msg("structure.remove.usage"))
+    ctx.reply(msg(ctx, "structure.remove.usage"))
     return true
   end
   if not ctx.data.removeStructureTemplate(id) then
-    ctx.reply(msg("structure.remove.not_found"))
+    ctx.reply(msg(ctx, "structure.remove.not_found"))
     return true
   end
-  ctx.reply(msg("structure.remove.success"):gsub("{id}", id))
+  ctx.reply(msg(ctx, "structure.remove.success"):gsub("{id}", id))
   return true
 end
 
 local function handleStructureList(ctx)
   local ids = ctx.data.listStructureTemplateIds()
   if #ids == 0 then
-    ctx.reply(msg("structure.list.empty"))
+    ctx.reply(msg(ctx, "structure.list.empty"))
     return true
   end
-  local lines = { msg("structure.list.header") }
+  local lines = { msg(ctx, "structure.list.header") }
   for _, id in ipairs(ids) do
     lines[#lines + 1] = "<gray>- </gray><yellow>" .. id .. "</yellow>"
   end
@@ -512,11 +530,11 @@ local function handleStructureList(ctx)
 end
 
 local function handleStructure(ctx)
-  local action = ctx.args[1]
+  local action = lowerArg(ctx.args[1])
   if action == "create" then return handleStructureCreate(ctx) end
   if action == "remove" then return handleStructureRemove(ctx) end
   if action == "list" then return handleStructureList(ctx) end
-  ctx.reply(msg("structure.usage"))
+  ctx.reply(msg(ctx, "structure.usage"))
   return true
 end
 

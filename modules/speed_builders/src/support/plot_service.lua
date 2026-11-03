@@ -10,11 +10,27 @@
 local M = {}
 
 local function regionCenter(min, max, yOffset)
-  local centerX = math.min(min.x, max.x) + (math.abs(max.x - min.x) + 1) / 2.0
-  local centerZ = math.min(min.z, max.z) + (math.abs(max.z - min.z) + 1) / 2.0
-  return { x = centerX, y = math.min(min.y, max.y) + yOffset, z = centerZ }
+  local minX, maxX = math.min(math.floor(min.x), math.floor(max.x)), math.max(math.floor(min.x), math.floor(max.x))
+  local minZ, maxZ = math.min(math.floor(min.z), math.floor(max.z)), math.max(math.floor(min.z), math.floor(max.z))
+  local centerX = minX + (maxX - minX + 1) / 2.0
+  local centerZ = minZ + (maxZ - minZ + 1) / 2.0
+  return { x = centerX, y = math.min(math.floor(min.y), math.floor(max.y)) + yOffset, z = centerZ }
 end
 M.regionCenter = regionCenter
+
+local function plotCenter(min, max)
+  return { x = (min.x + max.x) / 2.0, y = math.min(min.y, max.y) + 1.0, z = (min.z + max.z) / 2.0 }
+end
+
+local function buildOrigin(min, max)
+  local minX, maxX = math.min(math.floor(min.x), math.floor(max.x)), math.max(math.floor(min.x), math.floor(max.x))
+  local minZ, maxZ = math.min(math.floor(min.z), math.floor(max.z)), math.max(math.floor(min.z), math.floor(max.z))
+  return {
+    x = minX + math.floor((maxX - minX + 1) / 2),
+    y = math.min(math.floor(min.y), math.floor(max.y)),
+    z = minZ + math.floor((maxZ - minZ + 1) / 2),
+  }
+end
 
 function M.loadPlots(session, state)
   local totalPlots = math.floor(session.dataAccess.getGameDataNumber("game.plots.total") or 0)
@@ -26,7 +42,7 @@ function M.loadPlots(session, state)
     local min = session.dataAccess.getGameLocation(base .. ".bounds.min")
     local max = session.dataAccess.getGameLocation(base .. ".bounds.max")
     if min and max then
-      local spawn = session.dataAccess.getGameLocation(base .. ".spawn") or regionCenter(min, max, 1.0)
+      local spawn = session.dataAccess.getGameLocation(base .. ".spawn") or plotCenter(min, max)
       state.plots[#state.plots + 1] = { min = min, max = max, spawn = spawn }
     end
   end
@@ -38,7 +54,7 @@ function M.loadPlots(session, state)
     local max = session.dataAccess.getGameLocation(base .. ".max")
     local floor = session.dataAccess.getGameDataString(base .. ".floor")
     if min and max then
-      state.buildAreas[#state.buildAreas + 1] = { min = min, max = max, floorMaterial = floor or "GRASS_BLOCK" }
+      state.buildAreas[#state.buildAreas + 1] = { min = min, max = max, floorMaterial = floor and floor:upper() or "GRASS_BLOCK" }
     else
       state.buildAreas[#state.buildAreas + 1] = false
     end
@@ -47,7 +63,7 @@ function M.loadPlots(session, state)
   local scMin = session.dataAccess.getGameLocation("game.showcase_plot.bounds.min")
   local scMax = session.dataAccess.getGameLocation("game.showcase_plot.bounds.max")
   if scMin and scMax then
-    state.showcasePlot = { min = scMin, max = scMax, spawn = regionCenter(scMin, scMax, 0.0) }
+    state.showcasePlot = { min = scMin, max = scMax, spawn = buildOrigin(scMin, scMax) }
   else
     state.showcasePlot = nil
   end
@@ -159,14 +175,7 @@ end
 function M.getMaxBuildDimensions(state)
   local maxW, maxH, maxL = 0, 0, 0
   local regions = state.buildAreas
-  local hasAreas = false
-  for _, area in ipairs(regions) do
-    if area then
-      hasAreas = true
-      break
-    end
-  end
-  if not hasAreas then
+  if #regions == 0 then
     regions = state.plots
   end
   for _, region in ipairs(regions) do

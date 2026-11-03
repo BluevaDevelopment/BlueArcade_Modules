@@ -99,16 +99,16 @@ end
 
 function M.handleCountdownTick(session, secondsLeft)
   for _, handle in ipairs(session.players()) do
-    session.sounds.play(handle, "sounds.starting_game.countdown")
-    local title = (session.coreConfig.language(handle, "titles.starting_game.title") or ""):gsub("{time}", tostring(secondsLeft))
-    local subtitle = (session.coreConfig.language(handle, "titles.starting_game.subtitle") or ""):gsub("{time}", tostring(secondsLeft))
+    session.sounds.play(handle, session.coreConfig.getSound("sounds.starting_game.countdown"))
+    local title = (session.coreConfig.language(handle, "titles.starting_game.title") or ""):gsub("{game_display_name}", "Speed Builders"):gsub("{time}", tostring(secondsLeft))
+    local subtitle = (session.coreConfig.language(handle, "titles.starting_game.subtitle") or ""):gsub("{game_display_name}", "Speed Builders"):gsub("{time}", tostring(secondsLeft))
     session.titles.sendRaw(handle, title, subtitle, 0, 20, 5)
   end
 end
 
 function M.handleCountdownFinish(session)
   for _, handle in ipairs(session.players()) do
-    session.sounds.play(handle, "sounds.starting_game.start")
+    session.sounds.play(handle, session.coreConfig.getSound("sounds.starting_game.start"))
   end
 end
 
@@ -155,11 +155,11 @@ local function startNextRound(session, state)
     local title = session.config.translation(handle, "titles.showcase.title")
     local subtitle = session.config.translation(handle, "titles.showcase.subtitle")
     if title and subtitle then
-      session.titles.sendRaw(handle, title, subtitle:gsub("{structure}", structureName), 0, 40, 20)
+      session.titles.sendRaw(handle, (title:gsub("{structure}", structureName)), (subtitle:gsub("{structure}", structureName)), 0, 40, 20)
     end
     local broadcast = session.config.translation(handle, "messages.showcase_started.broadcast")
     if broadcast then
-      session.messages.sendRaw(handle, broadcast:gsub("{structure}", structureName))
+      session.messages.sendRaw(handle, (broadcast:gsub("{structure}", structureName)))
     end
   end
 
@@ -189,7 +189,7 @@ local function startNextRound(session, state)
     end
     if notifications[state.timeLeft] then
       for _, handle in ipairs(session.players()) do
-        session.sounds.play(handle, "sounds.in_game.countdown")
+        session.sounds.play(handle, session.coreConfig.getSound("sounds.in_game.countdown"))
       end
     end
   end, 20, 20)
@@ -297,7 +297,7 @@ function M.startBuildPhase(session, state)
     end
     if notifications[state.timeLeft] then
       for _, handle in ipairs(session.players()) do
-        session.sounds.play(handle, "sounds.in_game.countdown")
+        session.sounds.play(handle, session.coreConfig.getSound("sounds.in_game.countdown"))
       end
     end
   end, 20, 20)
