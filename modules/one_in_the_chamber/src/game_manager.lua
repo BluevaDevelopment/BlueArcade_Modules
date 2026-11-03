@@ -138,20 +138,22 @@ local function startGameTimer(session)
     supplyService.tickSupplies(session)
 
     for _, handle in ipairs(session.players()) do
-      local template = session.coreConfig.language(handle, "action_bar.in_game.global")
-      local placeholders = M.getCustomPlaceholders(session, handle)
-      placeholders.time = formatCountdownTime(timeLeft)
-      placeholders.alive = tostring(#alivePlayers)
-      placeholders.spectators = tostring(#session.spectators())
+      if session.player.isOnline(handle) then
+        local template = session.coreConfig.language(handle, "action_bar.in_game.global")
+        local placeholders = M.getCustomPlaceholders(session, handle)
+        placeholders.time = formatCountdownTime(timeLeft)
+        placeholders.alive = tostring(#alivePlayers)
+        placeholders.spectators = tostring(#session.spectators())
 
-      if template ~= nil then
-        local message = string.gsub(template, "{time}", formatCountdownTime(timeLeft))
-        message = string.gsub(message, "{round}", tostring(session.currentRound))
-        message = string.gsub(message, "{round_max}", tostring(session.maxRounds))
-        session.messages.sendActionBar(handle, message)
+        if template ~= nil then
+          local message = string.gsub(template, "{time}", formatCountdownTime(timeLeft))
+          message = string.gsub(message, "{round}", tostring(session.currentRound))
+          message = string.gsub(message, "{round_max}", tostring(session.maxRounds))
+          session.messages.sendActionBar(handle, message)
+        end
+
+        session.scoreboard.update(handle, outcomeService.getScoreboardPath(session), placeholders)
       end
-
-      session.scoreboard.update(handle, outcomeService.getScoreboardPath(session), placeholders)
     end
   end, 0, 20)
 end

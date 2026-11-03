@@ -38,7 +38,9 @@ end
 function M.getTopPlayersByKills(session, handles, limit)
   local sorted = {}
   for _, handle in ipairs(handles) do
-    sorted[#sorted + 1] = handle
+    if handle ~= nil and session.player.isOnline(handle) then
+      sorted[#sorted + 1] = handle
+    end
   end
 
   table.sort(sorted, function(a, b)

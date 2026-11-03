@@ -44,6 +44,10 @@ function M.freezePlayersOnCountdown()
   return false
 end
 
+function M.requiresSpawnCapacityValidation()
+  return false
+end
+
 function M.onGameStart(session)
   gameManager.handleGameStart(session)
 end
