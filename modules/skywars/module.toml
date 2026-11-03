@@ -6,7 +6,7 @@ type = "MINIGAME"
 api = "^1.0"
 entry = "src/main.lua"
 authors = ["Blueva", "Whiron"]
-description = "Spawn on floating islands, loot chests, and outlast rivals in the shrinking final storm."
+description = "Loot, fight, and be the last team standing."
 disabledRequirements = ["SPAWNS"]
 
 [replaces]

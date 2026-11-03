@@ -90,6 +90,23 @@ votes:
       title: "<yellow>Votar hora</yellow>"
     weather:
       title: "<blue>Votar clima</blue>"
+    options:
+      chests:
+        basic: "<white>Cofres básicos</white>"
+        normal: "<yellow>Cofres normales</yellow>"
+        overpowered: "<red>Cofres sobrecargados</red>"
+      hearts:
+        "10": "<white>10 corazones</white>"
+        "20": "<yellow>20 corazones</yellow>"
+        "30": "<light_purple>30 corazones</light_purple>"
+      time:
+        day: "<yellow>Día</yellow>"
+        sunset: "<gold>Atardecer</gold>"
+        night: "<blue>Noche</blue>"
+        sunrise: "<yellow>Amanecer</yellow>"
+      weather:
+        sunny: "<yellow>Soleado</yellow>"
+        rainy: "<blue>Lluvioso</blue>"
     back_name: "<gray>Atrás</gray>"
     back_lore: "<gray>Volver a los ajustes.</gray>"
   messages:
@@ -130,6 +147,9 @@ messages:
   events:
     chest_refill: "<aqua>Los cofres se han rellenado.</aqua>"
     storm_started: "<red>La tormenta final ha comenzado.</red>"
+  storm:
+    incoming: "<aqua>La tormenta empezará a moverse en <white>{seconds}</white> segundos.</aqua>"
+    moving: "<red>¡La tormenta se está cerrando!</red>"
   deaths:
     killed_by_player:
       - "<dark_red>✘</dark_red> <red>{victim}</red> <gray>fue eliminado por</gray> <yellow>{killer}</yellow><gray>.</gray>"

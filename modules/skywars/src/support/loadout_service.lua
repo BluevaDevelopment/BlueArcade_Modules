@@ -26,7 +26,7 @@ local POTION_MATERIALS = { POTION = true, SPLASH_POTION = true, LINGERING_POTION
 
 -- Lua truthiness means the string "false" is truthy - parse to a real boolean before crossing into Kotlin.
 local function toBool(str)
-  return str == "true"
+  return str:lower() == "true"
 end
 
 local function giveItems(session, handle, items)
@@ -77,7 +77,7 @@ function M.applyStartingEffects(session, handle)
 end
 
 local function resolveSelectedKitId(session, handle)
-  local defaultKit = session.config.getStringFrom("kits.yml", "default_kit", "none")
+  local defaultKit = session.config.getStringFrom("kits.yml", "default_kit", "noob")
   local categoryId = session.config.getStringFrom("store.yml", "category_settings.kits.id", "skywars_kits")
   local selected = session.store.resolveSelected(handle, categoryId)
   if selected and session.config.containsFrom("kits.yml", "kits." .. selected) then

@@ -51,6 +51,7 @@ local function initializeWorldBorder(session)
     return
   end
   local border = session.world.border
+  session.state.stormBorderActive = true
   border.setCenter(session.state.stormCenter)
   border.setSize(math.max(1.0, session.state.stormRadius * 2.0))
   border.setWarningDistance(0)
@@ -60,6 +61,9 @@ local function initializeWorldBorder(session)
 end
 
 local function startStormShrink(session)
+  if not session.state.stormBorderActive then
+    return
+  end
   local finalRadius = math.max(1.0, session.state.stormFinalRadius)
   local durationSeconds = math.max(0, session.state.stormShrinkDurationSeconds)
   session.world.border.setSize(finalRadius * 2.0, durationSeconds)
@@ -80,7 +84,10 @@ function M.initializeStorm(session)
 end
 
 local function resolveCurrentRadius(session)
-  return math.max(0.0, session.world.border.getSize() / 2.0)
+  if session.state.stormBorderActive then
+    return math.max(0.0, session.world.border.getSize() / 2.0)
+  end
+  return math.max(0.0, session.state.stormRadius)
 end
 
 local function randomStormLocation(center, maxRadius, safeRadius)
@@ -127,11 +134,17 @@ function M.tickStorm(session)
   if not session.state.stormCenter then
     M.initializeStorm(session)
   end
-  session.state.stormRadius = math.max(0.0, session.world.border.getSize() / 2.0)
+  if session.state.stormBorderActive then
+    session.state.stormRadius = math.max(0.0, session.world.border.getSize() / 2.0)
+  end
   spawnStormLightning(session)
 end
 
 function M.clearWorldBorder(session)
+  if not session.state.stormBorderActive then
+    return
+  end
+  session.state.stormBorderActive = false
   local border = session.world.border
   border.setSize(WORLD_BORDER_DEFAULT_SIZE)
   border.setDamageBuffer(WORLD_BORDER_DEFAULT_DAMAGE_BUFFER)

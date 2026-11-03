@@ -88,6 +88,23 @@ votes:
       title: "<yellow>Vote time</yellow>"
     weather:
       title: "<blue>Vote weather</blue>"
+    options:
+      chests:
+        basic: "<white>Basic chests</white>"
+        normal: "<yellow>Normal chests</yellow>"
+        overpowered: "<red>Overpowered chests</red>"
+      hearts:
+        "10": "<white>10 hearts</white>"
+        "20": "<yellow>20 hearts</yellow>"
+        "30": "<light_purple>30 hearts</light_purple>"
+      time:
+        day: "<yellow>Day</yellow>"
+        sunset: "<gold>Sunset</gold>"
+        night: "<blue>Night</blue>"
+        sunrise: "<yellow>Sunrise</yellow>"
+      weather:
+        sunny: "<yellow>Sunny</yellow>"
+        rainy: "<blue>Rainy</blue>"
     back_name: "<gray>Back</gray>"
     back_lore: "<gray>Return to settings.</gray>"
   messages:
@@ -128,6 +145,9 @@ messages:
   events:
     chest_refill: "<aqua>Chests have been refilled.</aqua>"
     storm_started: "<red>The final storm has begun.</red>"
+  storm:
+    incoming: "<aqua>The storm will start moving in <white>{seconds}</white> seconds.</aqua>"
+    moving: "<red>The storm is closing in!</red>"
   deaths:
     killed_by_player:
       - "<dark_red>✘</dark_red> <red>{victim}</red> <gray>was eliminated by</gray> <yellow>{killer}</yellow><gray>.</gray>"

@@ -7,12 +7,16 @@
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
 -- Mirrors legacy SkyWarsListener.java. SkyWarsVoteListener.java IS ported below (player_command).
--- onEntityExplode/onBlockExplode aren't ported either - no entity_explode/block_explode event mapping exists yet (same gap as battle_royale).
 local lootService = require("support.loot_service")
 local gameManager = require("game_manager")
 local voteService = require("support.vote_service")
 
 local M = {}
+
+local ENTITY_DAMAGE_CAUSES = {
+  ENTITY_ATTACK = true, ENTITY_SWEEP_ATTACK = true, PROJECTILE = true, ENTITY_EXPLOSION = true,
+  THORNS = true, FALLING_BLOCK = true, LIGHTNING = true, DRAGON_BREATH = true, SONIC_BOOM = true,
+}
 
 function M.register()
   -- Mirrors legacy SkyWarsVoteListener: /skywarsvote is a second entry point into the same vote system as the waiting item.
@@ -59,7 +63,6 @@ function M.register()
       return
     end
 
-    e:cancel()
     local loc = e.clickedBlockLocation
     lootService.handleChestLoot(session, e.player, math.floor(loc.x), math.floor(loc.y), math.floor(loc.z), e.clickedBlockType)
   end)
@@ -144,6 +147,9 @@ function M.register()
   end)
 
   ba.events.on("player_damage", function(session, e)
+    if ENTITY_DAMAGE_CAUSES[e.cause] then
+      return
+    end
     if not session.isPlaying(e.player) then
       return
     end
@@ -164,6 +170,36 @@ function M.register()
 
     e:cancel()
     gameManager.handleNonCombatDeath(session, e.player)
+  end)
+
+  ba.events.on("entity_explode", function(session, e)
+    if session.phase() ~= "PLAYING" then
+      return
+    end
+
+    local breakOnlyPlaced = session.config.getBoolean("block_rules.break_only_player_placed", false)
+    for i = e.blockCount, 1, -1 do
+      local blockLoc = e.blockLocationAt(i)
+      if blockLoc and session.isInsideBounds(blockLoc) then
+        local x, y, z = math.floor(blockLoc.x), math.floor(blockLoc.y), math.floor(blockLoc.z)
+        local survives = true
+        if breakOnlyPlaced then
+          if gameManager.isPlayerPlacedBlock(session, x, y, z) then
+            gameManager.untrackPlacedBlock(session, x, y, z)
+          else
+            e.removeBlock(blockLoc)
+            survives = false
+          end
+        end
+
+        if survives then
+          local blockType = session.world.blockTypeAt(x, y, z)
+          if lootService.isChestMaterial(blockType) and lootService.handleChestBreak(session, nil, x, y, z, blockType) then
+            e.removeBlock(blockLoc)
+          end
+        end
+      end
+    end
   end)
 
   ba.events.on("player_quit", function(session, e)

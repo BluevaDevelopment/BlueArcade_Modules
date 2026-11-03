@@ -36,7 +36,7 @@ end
 
 local function sendDeathTitle(session, targetHandle, killed)
   if killed then
-    session.sounds.play(targetHandle, "sounds.in_game.dead")
+    session.sounds.play(targetHandle, session.coreConfig.getSound("sounds.in_game.dead"))
     session.titles.sendRaw(targetHandle,
       session.config.translation(targetHandle, "titles.you_died.title"),
       session.config.translation(targetHandle, "titles.you_died.subtitle"),
@@ -44,7 +44,7 @@ local function sendDeathTitle(session, targetHandle, killed)
     return
   end
 
-  session.sounds.play(targetHandle, "sounds.in_game.classified")
+  session.sounds.play(targetHandle, session.coreConfig.getSound("sounds.in_game.classified"))
   session.titles.sendRaw(targetHandle,
     session.config.translation(targetHandle, "titles.classified.title"),
     session.config.translation(targetHandle, "titles.classified.subtitle"),
@@ -53,7 +53,7 @@ end
 
 function M.healKiller(session, killerHandle)
   loadoutService.handleKillRegeneration(session, killerHandle)
-  session.sounds.play(killerHandle, "sounds.in_game.respawn")
+  session.sounds.play(killerHandle, session.coreConfig.getSound("sounds.in_game.respawn"))
 end
 
 function M.handleKillCredit(session, gameManager, killerHandle)

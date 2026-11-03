@@ -53,6 +53,7 @@ local function newState()
     nextEvent = nil,
 
     stormActive = false,
+    stormBorderActive = false,
     stormCenter = nil,
     stormRadius = 0,
     stormMaxRadius = 0,
@@ -168,18 +169,36 @@ local function scheduleCageGuard(session)
   end, 10, 10)
 end
 
+local function trim(text)
+  return (text:gsub("^%s+", ""):gsub("%s+$", ""))
+end
+
 local function parseScheduledEvent(session, raw)
-  local secondsStr, eventType, label = raw:match("^(%d+):([%u_]+):(.*)$")
-  if not secondsStr or not eventType then
+  if raw == nil or trim(raw) == "" then
     return nil
   end
-  if eventType == "STORM" and not session.config.getBoolean("storm.enabled", true) then
+  local first, second, rest = raw:match("^([^:]*):([^:]*):?(.*)$")
+  if not first then
     return nil
   end
-  if eventType == "CHEST_REFILL" and not session.config.getBoolean("loot.refill.enabled", true) then
+  local secondsStr = trim(first)
+  if not secondsStr:match("^[+-]?%d+$") then
     return nil
   end
-  return { triggerSeconds = tonumber(secondsStr), type = eventType, label = label }
+  local seconds = tonumber(secondsStr)
+  local eventType = trim(second)
+  local label = trim(rest)
+  if seconds < 0 or eventType == "" then
+    return nil
+  end
+  local upperType = eventType:upper()
+  if upperType == "STORM" and not session.config.getBoolean("storm.enabled", true) then
+    return nil
+  end
+  if upperType == "CHEST_REFILL" and not session.config.getBoolean("loot.refill.enabled", true) then
+    return nil
+  end
+  return { triggerSeconds = seconds, type = eventType, label = label ~= "" and label or eventType }
 end
 
 local function loadScheduledEvents(session)
@@ -190,7 +209,11 @@ local function loadScheduledEvents(session)
       events[#events + 1] = event
     end
   end
-  table.sort(events, function(a, b) return a.triggerSeconds < b.triggerSeconds end)
+  for index, event in ipairs(events) do event.order = index end
+  table.sort(events, function(a, b)
+    if a.triggerSeconds ~= b.triggerSeconds then return a.triggerSeconds < b.triggerSeconds end
+    return a.order < b.order
+  end)
   session.state.scheduledEvents = events
   session.state.nextEventIndex = 1
   session.state.nextEvent = events[1]
@@ -207,12 +230,15 @@ local function broadcastEventMessage(session, path)
 end
 
 local function triggerEvent(session, event)
-  if event.type == "CHEST_REFILL" then
+  local eventType = event.type:upper()
+  if eventType == "CHEST_REFILL" then
     lootService.forceRefillChests(session)
     broadcastEventMessage(session, "messages.events.chest_refill")
-  elseif event.type == "STORM" then
-    session.state.stormActive = true
-    stormService.initializeStorm(session)
+  elseif eventType == "STORM" then
+    if not session.state.stormActive then
+      session.state.stormActive = true
+      stormService.initializeStorm(session)
+    end
     broadcastEventMessage(session, "messages.events.storm_started")
   end
 end
@@ -256,7 +282,7 @@ end
 
 function M.handleCountdownTick(session, secondsLeft)
   for _, handle in ipairs(session.players()) do
-    session.sounds.play(handle, "sounds.starting_game.countdown")
+    session.sounds.play(handle, session.coreConfig.getSound("sounds.starting_game.countdown"))
     local title = (session.coreConfig.language(handle, "titles.starting_game.title") or "")
       :gsub("{game_display_name}", "SkyWars"):gsub("{time}", tostring(secondsLeft))
     local subtitle = (session.coreConfig.language(handle, "titles.starting_game.subtitle") or "")
@@ -270,7 +296,7 @@ function M.handleCountdownFinish(session)
     local title = (session.coreConfig.language(handle, "titles.game_started.title") or ""):gsub("{game_display_name}", "SkyWars")
     local subtitle = (session.coreConfig.language(handle, "titles.game_started.subtitle") or ""):gsub("{game_display_name}", "SkyWars")
     session.titles.sendRaw(handle, title, subtitle, 0, 20, 20)
-    session.sounds.play(handle, "sounds.starting_game.start")
+    session.sounds.play(handle, session.coreConfig.getSound("sounds.starting_game.start"))
   end
 end
 
@@ -334,7 +360,7 @@ end
 
 function M.getTeamPlayers(session, teamId)
   local players = {}
-  for _, handle in ipairs(session.alivePlayers()) do
+  for _, handle in ipairs(session.players()) do
     if not session.teams.isEnabled() then
       players[#players + 1] = handle
     else
@@ -450,7 +476,9 @@ local function refreshFallProtection(session, protectionSeconds)
     return
   end
   for _, handle in ipairs(session.players()) do
-    if not session.state.fallProtectionUntil[handle] and session.state.matchSeconds == 1 then
+    local until_ = session.state.fallProtectionUntil[handle]
+    local active = until_ ~= nil and os.clock() <= until_
+    if not active and session.state.matchSeconds == 1 then
       session.state.fallProtectionUntil[handle] = os.clock() + protectionSeconds
     end
   end
@@ -470,8 +498,8 @@ local function startGameTimer(session)
     end
 
     session.state.matchSeconds = session.state.matchSeconds + 1
-    refreshFallProtection(session, fallProtectionSeconds)
     handleScheduledEvents(session)
+    refreshFallProtection(session, fallProtectionSeconds)
 
     if session.state.stormActive then
       stormService.tickStorm(session)
@@ -516,23 +544,22 @@ end
 function M.beginPlaying(session)
   voteService.applyVotes(session)
 
+  startGameTimer(session)
+  lootService.startChestRefills(session)
+  session.scheduler.cancelTask("arena_" .. session.arenaId .. "_skywars_cage_guard")
+  spawnCageService.removeCages(session)
+  voteService.broadcastVoteResults(session)
+
   local fallProtectionSeconds = math.max(0, session.config.getInt("spawn_protection.fall_damage_seconds", 5))
   for _, handle in ipairs(session.players()) do
     session.player.setGameMode(handle, "SURVIVAL")
     loadoutService.restoreVitals(session, handle)
     loadoutService.giveStartingItems(session, handle)
-    loadoutService.applySelectedKit(session, handle)
     loadoutService.applyStartingEffects(session, handle)
+    loadoutService.applySelectedKit(session, handle)
     registerFallProtection(session, handle, fallProtectionSeconds)
     session.scoreboard.show(handle, getScoreboardPath(session))
   end
-
-  session.scheduler.cancelTask("arena_" .. session.arenaId .. "_skywars_cage_guard")
-  spawnCageService.removeCages(session)
-  voteService.broadcastVoteResults(session)
-
-  lootService.startChestRefills(session)
-  startGameTimer(session)
 end
 
 function M.finishGame(session)
