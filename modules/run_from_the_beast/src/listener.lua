@@ -6,8 +6,6 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- Reset-wand/shredder-plate branches aren't ported - StoreAPI-gated, see game_manager.lua.
--- block_place isn't registered - legacy's onBlockPlace only ever handled shredder placement.
 local gameManager = require("game_manager")
 local checkpointService = require("support.checkpoint_service")
 local armoryService = require("support.armory_service")
@@ -34,6 +32,10 @@ function M.register()
     if session.phase() == "COUNTDOWN" then
       e.setTo(e.from)
       return
+    end
+
+    if session.phase() == "PLAYING" then
+      gameManager.handleShredderTrigger(session, e.player, e.to)
     end
 
     if not session.isInsideBounds(e.to) then
@@ -64,6 +66,13 @@ function M.register()
       return
     end
 
+    if (e.action == "RIGHT_CLICK_AIR" or e.action == "RIGHT_CLICK_BLOCK")
+        and session.player.mainHandItemTag(e.player, "rftb_reset_wand") then
+      e:cancel()
+      gameManager.handleResetWand(session, e.player)
+      return
+    end
+
     local itemType = session.player.itemInMainHandType(e.player)
     if itemType then
       if itemType == checkpointService.getCheckpointSetMaterial(session) then
@@ -85,6 +94,15 @@ function M.register()
         e:cancel()
         armoryService.openArmory(session, e.player, x, y, z)
       end
+    end
+  end)
+
+  ba.events.on("block_place", function(session, e)
+    if not session.isPlaying(e.player) or session.phase() ~= "PLAYING" then
+      return
+    end
+    if session.player.mainHandItemTag(e.player, "rftb_shredder") then
+      gameManager.handleShredderPlaced(session, e)
     end
   end)
 

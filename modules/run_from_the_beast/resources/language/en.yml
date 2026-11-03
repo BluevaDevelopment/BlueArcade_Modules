@@ -6,6 +6,8 @@
 #
 # [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
+# Run From The Beast - English (UK)
+# Only Run From The Beast-specific content
 display_name: "Run From The Beast"
 
 description:
@@ -18,6 +20,7 @@ description:
   - " "
   - "<dark_gray><strikethrough>----------------------------------------------</strikethrough></dark_gray>"
 
+# Vote menu
 vote_menu:
   name: "<green>Run From The Beast</green>"
   lore:
@@ -59,6 +62,8 @@ messages:
     - " "
     - "<dark_gray><strikethrough>----------------------------------------------</strikethrough></dark_gray>"
   armory_beast_blocked: "<red>The armory is only for runners.</red>"
+  store:
+    reset_wand: "<green>Re-armed {count} nearby shredder traps.</green>"
   checkpoint:
     set: "<green>Checkpoint saved. Remaining uses: {uses}</green>"
     no_uses: "<red>You have no checkpoint uses left.</red>"

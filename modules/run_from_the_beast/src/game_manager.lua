@@ -6,7 +6,6 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- RewardService and the shredder/reset-wand kit subsystem aren't ported.
 local beastService = require("support.beast_service")
 local disguiseService = require("support.disguise_service")
 local cageService = require("support.cage_service")
@@ -17,6 +16,7 @@ local distanceService = require("support.distance_service")
 local storeService = require("support.store_service")
 
 local zapperService = require("support.zapper_service")
+local rewardService = require("support.reward_service")
 
 local M = {}
 
@@ -33,6 +33,7 @@ local function newState()
     zapperShots = 0,
     zapperProjectiles = {},
     beastDisguiseHandle = nil,
+    shredderTraps = {},
   }
 end
 
@@ -63,7 +64,7 @@ end
 
 function M.handleCountdownTick(session, secondsLeft)
   for _, handle in ipairs(session.players()) do
-    session.sounds.play(handle, "sounds.starting_game.countdown")
+    session.sounds.play(handle, session.coreConfig.getSound("sounds.starting_game.countdown"))
     local title = (session.coreConfig.language(handle, "titles.starting_game.title") or "")
       :gsub("{game_display_name}", "Run From The Beast"):gsub("{time}", tostring(secondsLeft))
     local subtitle = (session.coreConfig.language(handle, "titles.starting_game.subtitle") or "")
@@ -77,7 +78,7 @@ function M.handleCountdownFinish(session)
     local title = (session.coreConfig.language(handle, "titles.game_started.title") or ""):gsub("{game_display_name}", "Run From The Beast")
     local subtitle = (session.coreConfig.language(handle, "titles.game_started.subtitle") or ""):gsub("{game_display_name}", "Run From The Beast")
     session.titles.sendRaw(handle, title, subtitle, 0, 20, 20)
-    session.sounds.play(handle, "sounds.starting_game.start")
+    session.sounds.play(handle, session.coreConfig.getSound("sounds.starting_game.start"))
   end
 end
 
@@ -123,6 +124,7 @@ local function preparePlayers(session)
     beastService.applyBeastGlow(session, beast)
     loadoutService.applyBeastEquipment(session, beast)
     zapperService.give(session, beast)
+    storeService.giveSelectedKit(session, beast)
     disguiseService.apply(session, beast, storeService.resolveBeastSkin(session, beast))
     messagingService.sendBeastTitle(session, beast)
     session.messages.sendRaw(beast, session.config.translation(beast, "messages.roles.beast"))
@@ -179,7 +181,7 @@ local function startReleaseCountdown(session)
       for _, handle in ipairs(session.players()) do
         local message = session.config.translation(handle, "messages.beast_release_countdown")
         if message then
-          session.messages.sendRaw(handle, message:gsub("{time}", tostring(session.state.releaseTimeSeconds)))
+          session.messages.sendRaw(handle, (message:gsub("{time}", tostring(session.state.releaseTimeSeconds))))
         end
       end
     end
@@ -202,6 +204,7 @@ local function handleRunnerVictory(session, runners)
   messagingService.sendOutcomeMessage(session, "messages.runners_win_lines", "messages.runners_win", placeholders)
   messagingService.sendVictoryTitles(session, "titles.victory.runners_won", placeholders)
   messagingService.showFinalScoreboard(session, "scoreboard.final.runners_won", placeholders)
+  rewardService.distributeTeamRewards(session, false, beast, runners)
 
   session.markSharedFirstPlace(runners)
   session.endGame()
@@ -222,6 +225,7 @@ local function handleBeastVictory(session, beast)
   messagingService.sendOutcomeMessage(session, "messages.beast_win_lines", "messages.beast_wins", placeholders)
   messagingService.sendVictoryTitles(session, "titles.victory.beast_won", placeholders)
   messagingService.showFinalScoreboard(session, "scoreboard.final.beast_won", placeholders)
+  rewardService.distributeTeamRewards(session, true, beast, runners)
 
   if beast then
     session.setWinner(beast)
@@ -418,6 +422,7 @@ function M.onEnd(session)
   zapperService.cleanup(session)
   beastService.removeBeastGlow(session)
   disguiseService.remove(session, M.getBeast(session))
+  storeService.restoreShredderTraps(session)
   distanceService.resetDistanceBars(session)
 
   for _, handle in ipairs(session.players()) do
@@ -432,7 +437,28 @@ function M.handleDisableCleanup(session)
   zapperService.cleanup(session)
   beastService.removeBeastGlow(session)
   disguiseService.remove(session, M.getBeast(session))
+  storeService.restoreShredderTraps(session)
   distanceService.resetDistanceBars(session)
+end
+
+function M.handleShredderPlaced(session, e)
+  if isBeast(session, e.player) then
+    storeService.registerShredderTrap(session, e.location)
+  end
+end
+
+function M.handleShredderTrigger(session, handle, location)
+  if not isBeast(session, handle) then
+    storeService.triggerShredderTrap(session, handle, location)
+  end
+end
+
+function M.handleResetWand(session, handle)
+  if isBeast(session, handle) then
+    local reset = storeService.resetNearbyTraps(session, session.player.location(handle))
+    local message = session.config.translation(handle, "messages.store.reset_wand")
+    session.messages.sendRaw(handle, (message:gsub("{count}", tostring(reset))))
+  end
 end
 
 function M.formatPlayerList(session, players)

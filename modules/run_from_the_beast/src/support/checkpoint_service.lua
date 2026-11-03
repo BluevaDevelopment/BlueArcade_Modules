@@ -39,7 +39,7 @@ function M.handleCheckpointSet(session, handle)
   session.state.checkpointUses[handle] = uses - 1
   local message = session.config.translation(handle, "messages.checkpoint.set")
   if message then
-    session.messages.sendRaw(handle, message:gsub("{uses}", tostring(uses - 1)))
+    session.messages.sendRaw(handle, (message:gsub("{uses}", tostring(uses - 1))))
   end
 end
 
@@ -50,7 +50,9 @@ function M.handleCheckpointReturn(session, handle)
     return
   end
 
-  session.player.teleport(handle, checkpoint)
+  session.scheduler.runLater("checkpoint_return_" .. handle, function()
+    session.player.teleport(handle, checkpoint)
+  end, 0)
   session.messages.sendRaw(handle, session.config.translation(handle, "messages.checkpoint.teleported"))
 end
 

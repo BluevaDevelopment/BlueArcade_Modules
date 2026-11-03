@@ -74,6 +74,89 @@ function M.resolveBeastSkin(session, beastHandle)
   return M.resolveSelected(session, beastHandle, "beast_skins")
 end
 
+local function itemPath(categoryKey, itemId)
+  return "category_settings." .. categoryKey .. ".items." .. itemId
+end
+
+local function getItemDisplayName(session, categoryKey, itemId)
+  return session.config.getStringFrom("store.yml", itemPath(categoryKey, itemId) .. ".name", itemId)
+end
+
+local function getItemDescription(session, categoryKey, itemId)
+  return session.config.getStringListFrom("store.yml", itemPath(categoryKey, itemId) .. ".description")
+end
+
+local function giveMarkedItem(session, handle, material, amount, marker, displayName, lore)
+  session.player.giveEnchantedItem(handle, material, amount, -1, "UNBREAKING", 1, false, displayName, lore, { [marker] = "1" })
+end
+
+local function giveShredderPlates(session, handle)
+  giveMarkedItem(session, handle, "LIGHT_WEIGHTED_PRESSURE_PLATE",
+    math.max(1, session.config.getIntFrom("store.yml", "gameplay.shredder.amount", 4)),
+    "rftb_shredder", getItemDisplayName(session, "kits", "shredder"), getItemDescription(session, "kits", "shredder"))
+end
+
+function M.giveSelectedKit(session, handle)
+  if not session.config.getBooleanFrom("store.yml", "gameplay.enabled", true) then return end
+  local selected = M.resolveSelected(session, handle, "kits")
+  if not selected then return end
+
+  local kit = selected:lower()
+  if kit == "shredder" then
+    giveShredderPlates(session, handle)
+  elseif kit == "reset_wand" then
+    giveShredderPlates(session, handle)
+    giveMarkedItem(session, handle, "REDSTONE_TORCH", 1, "rftb_reset_wand",
+      getItemDisplayName(session, "kits", selected), getItemDescription(session, "kits", selected))
+  end
+end
+
+local function blockKey(x, y, z)
+  return x .. ":" .. y .. ":" .. z
+end
+
+function M.registerShredderTrap(session, location)
+  if not location then return end
+  local x, y, z = math.floor(location.x), math.floor(location.y), math.floor(location.z)
+  session.state.shredderTraps[blockKey(x, y, z)] = { x = x, y = y, z = z, replaced = "AIR", armed = true }
+end
+
+function M.triggerShredderTrap(session, handle, location)
+  if not location then return false end
+  local x, y, z = math.floor(location.x), math.floor(location.y), math.floor(location.z)
+  local traps = session.state.shredderTraps
+  local trap = traps[blockKey(x, y, z)] or traps[blockKey(x, y - 1, z)]
+  if not trap or not trap.armed then return false end
+
+  trap.armed = false
+  local duration = math.max(1, session.config.getIntFrom("store.yml", "gameplay.shredder.slow_duration_ticks", 80))
+  local amplifier = math.max(0, session.config.getIntFrom("store.yml", "gameplay.shredder.slow_amplifier", 1))
+  session.player.addPotionEffect(handle, "SLOW", duration, amplifier, false, true)
+  return true
+end
+
+function M.resetNearbyTraps(session, center)
+  if not center then return 0 end
+  local radius = math.max(1.0, session.config.getDoubleFrom("store.yml", "gameplay.reset_wand.radius", 12.0))
+  local radiusSquared = radius * radius
+  local reset = 0
+  for _, trap in pairs(session.state.shredderTraps) do
+    local dx, dy, dz = trap.x - center.x, trap.y - center.y, trap.z - center.z
+    if not trap.armed and dx * dx + dy * dy + dz * dz <= radiusSquared then
+      trap.armed = true
+      reset = reset + 1
+    end
+  end
+  return reset
+end
+
+function M.restoreShredderTraps(session)
+  for _, trap in pairs(session.state.shredderTraps) do
+    session.world.setBlockType(trap.x, trap.y, trap.z, trap.replaced)
+  end
+  session.state.shredderTraps = {}
+end
+
 -- Mirrors RunFromTheBeastBeastService.buildBeastWeights's beast_pass ownership check.
 function M.hasBeastPass(session, handle)
   local categoryId = session.config.getStringFrom("store.yml", "category_settings.beast_pass.id", "rftb_beast_pass")

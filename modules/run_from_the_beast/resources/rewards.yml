@@ -1,0 +1,26 @@
+#  ____  _               _                      _
+# | __ )| |_   _  ___   / \   _ __ ___ __ _  __| | ___
+# |  _ \| | | | |/ _ \ / _ \ | '__/ __/ _` |/ _` |/ _ \
+# | |_) | | |_| |  __// ___ \| | | (_| (_| | (_| |  __/
+# |____/|_|\__,_|\___/_/   \_|_|  \___\__,_|\__,_|\___|
+#
+# [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
+
+# Run From The Beast - Rewards
+rewards:
+  enabled: true
+
+  # Rewards for the Beast winning
+  beast_win:
+    - "baa credits give -s {player} 50"
+    - "baa xp give -s {player} 75"
+
+  # Rewards for the runners winning
+  runners_win:
+    - "baa credits give -s {player} 35"
+    - "baa xp give -s {player} 60"
+
+  # Rewards for participating
+  participation:
+    - "baa credits give -s {player} 10"
+    - "baa xp give -s {player} 20"

@@ -10,10 +10,10 @@
 local storeService = require("support.store_service")
 local M = {}
 local tiers = {
-  wood = { material = "WOODEN_HOE", shots = 1 },
-  stone = { material = "STONE_HOE", shots = 2 },
-  iron = { material = "IRON_HOE", shots = 3 },
-  diamond = { material = "DIAMOND_HOE", shots = 4 },
+  wood = { material = "WOODEN_HOE", shots = 1, sharpness = 0 },
+  stone = { material = "STONE_HOE", shots = 2, sharpness = 1 },
+  iron = { material = "IRON_HOE", shots = 3, sharpness = 2 },
+  diamond = { material = "DIAMOND_HOE", shots = 4, sharpness = 4 },
 }
 
 function M.give(session, beast)
@@ -22,9 +22,10 @@ function M.give(session, beast)
   if not selected then return end
   local tier = tiers[selected:lower()] or tiers.wood
   local base = "category_settings.zappers.items." .. selected
+  local sharpness = session.config.getIntFrom("store.yml", base .. ".gameplay.sharpness", tier.sharpness)
   session.player.giveEnchantedItem(beast,
     session.config.getStringFrom("store.yml", base .. ".gameplay.material", tier.material),
-    1, -1, nil, nil, true,
+    1, -1, sharpness > 0 and "SHARPNESS" or nil, sharpness, true,
     session.config.getStringFrom("store.yml", base .. ".name", selected),
     session.config.getStringListFrom("store.yml", base .. ".description"),
     { rftb_zapper = selected })

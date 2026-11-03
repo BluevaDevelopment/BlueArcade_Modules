@@ -6,6 +6,7 @@
 #
 # [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
+# List of category keys to register
 categories:
   - "root"
   - "beast_skins"

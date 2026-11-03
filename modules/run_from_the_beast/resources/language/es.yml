@@ -6,6 +6,9 @@
 #
 # [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
+# Huye de la bestia Module - Spanish (ES)
+# Module-specific Spanish translations
+
 display_name: "Huye de la bestia"
 
 description:
@@ -59,6 +62,8 @@ messages:
     - " "
     - "<dark_gray><strikethrough>----------------------------------------------</strikethrough></dark_gray>"
   armory_beast_blocked: "<red>La armería es solo para corredores.</red>"
+  store:
+    reset_wand: "<green>Has reactivado {count} trampas cercanas.</green>"
   checkpoint:
     set: "<green>Checkpoint guardado. Usos restantes: {uses}</green>"
     no_uses: "<red>No te quedan usos de punto de control.</red>"

@@ -9,11 +9,23 @@
 local M = {}
 
 local function msg(ctx, key)
-  local message = ba.config.translation(nil, "setup_messages." .. key)
+  local message = ba.config.translation(ctx.player, "setup_messages." .. key)
   return message or ""
 end
 
+local function requirePlayer(ctx)
+  if not ctx.isPlayer then
+    ctx.reply(ctx.coreConfig.language("admin_commands.errors.must_be_player"))
+    return false
+  end
+  return true
+end
+
 local function handleBeastSpawn(ctx)
+  if not requirePlayer(ctx) then
+    return true
+  end
+
   local action = ctx.args[1]
   if not action or action:lower() ~= "set" then
     ctx.reply(msg(ctx, "usage_beast_spawn"))
@@ -28,6 +40,10 @@ local function handleBeastSpawn(ctx)
 end
 
 local function handleBeastZone(ctx)
+  if not requirePlayer(ctx) then
+    return true
+  end
+
   local action = ctx.args[1]
   if not action or action:lower() ~= "set" then
     ctx.reply(msg(ctx, "usage_beast_zone"))
@@ -46,16 +62,17 @@ local function handleBeastZone(ctx)
   ctx.data.saveRegionBlocks("game.beast_cage.blocks", pos1, pos2)
   ctx.data.save()
 
-  local x = math.abs(pos2.x - pos1.x) + 1
-  local y = math.abs(pos2.y - pos1.y) + 1
-  local z = math.abs(pos2.z - pos1.z) + 1
+  local x = math.floor(math.abs(pos2.x - pos1.x)) + 1
+  local y = math.floor(math.abs(pos2.y - pos1.y)) + 1
+  local z = math.floor(math.abs(pos2.z - pos1.z)) + 1
   local blocks = x * y * z
 
-  ctx.reply(msg(ctx, "beast_zone_set")
+  local message = msg(ctx, "beast_zone_set")
     :gsub("{blocks}", tostring(blocks))
     :gsub("{x}", tostring(x))
     :gsub("{y}", tostring(y))
-    :gsub("{z}", tostring(z)))
+    :gsub("{z}", tostring(z))
+  ctx.reply(message)
   return true
 end
 

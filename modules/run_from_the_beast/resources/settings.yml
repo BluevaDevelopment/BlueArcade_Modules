@@ -7,16 +7,22 @@
 # [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
 # Run From The Beast - Settings
+# Visual representation in menus
 menus:
   vote:
     item: "DRAGON_HEAD"
 
 game:
+  # Seconds the beast stays locked before being released
   release_delay_seconds: 15
+  # Configure what happens when someone falls into the void/out-of-bounds.
+  # Available values: RESPAWN, ELIMINATE
   void_fall:
     runners_action: "RESPAWN"
     beast_action: "RESPAWN"
+  # Allow the beast to open the shared armory chest/menu
   allow_beast_loot: true
+  # Visual gear applied to the beast on start (set to AIR to skip a slot)
   beast_equipment:
     enabled: true
     helmet: "DRAGON_HEAD"
@@ -32,14 +38,19 @@ distance_bar:
   update_interval_ticks: 10
 
 items:
+  # Items to give runners on game start (MATERIAL:AMOUNT:SLOT)
   starting_items: []
+  # Items to give the beast on start
   beast_items: []
 
 effects:
+  # Effects applied to all players on start
   starting_effects:
     - "SPEED:600:1"
+  # Effects applied to the beast on start
   beast_effects:
     - "DAMAGE_RESISTANCE:400:1"
+  # Effects when respawning after falling/void/death-blocks
   respawn_effects:
     - "DAMAGE_RESISTANCE:60:2"
 
@@ -50,6 +61,7 @@ checkpoints:
     return: "ENDER_EYE"
 
 armory:
+  # Items used when no chest is configured or chest is empty
   fallback_items:
     - "IRON_SWORD:1"
     - "SHIELD:1"

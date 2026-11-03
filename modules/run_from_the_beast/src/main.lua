@@ -18,13 +18,12 @@ listener.register()
 setup.register()
 
 function M.onLoad()
-  -- Descriptions are hardcoded English, matching legacy's own literal, never-localized text.
-  ba.stats.define("games_played", ba.config.translation(nil, "stats.labels.games_played"), "Run From The Beast games played")
-  ba.stats.define("runner_wins", ba.config.translation(nil, "stats.labels.runner_wins"), "Wins achieved as a runner")
-  ba.stats.define("beast_wins", ba.config.translation(nil, "stats.labels.beast_wins"), "Wins achieved as the beast")
-  ba.stats.define("beast_roles", ba.config.translation(nil, "stats.labels.beast_roles"), "Times selected as the beast")
-  ba.stats.define("beast_kills", ba.config.translation(nil, "stats.labels.beast_kills"), "Runners killed while playing as the beast")
-  ba.stats.define("runner_kills", ba.config.translation(nil, "stats.labels.runner_kills"), "Beasts slain while playing as a runner")
+  ba.stats.define("games_played", "Games Played", "Run From The Beast games played")
+  ba.stats.define("runner_wins", "Runner wins", "Wins achieved as a runner")
+  ba.stats.define("beast_wins", "Beast wins", "Wins achieved as the beast")
+  ba.stats.define("beast_roles", "Beast selections", "Times selected as the beast")
+  ba.stats.define("beast_kills", "Beast kills", "Runners killed while playing as the beast")
+  ba.stats.define("runner_kills", "Runner kills", "Beasts slain while playing as a runner")
 
   ba.achievements.register("achievements.yml")
 

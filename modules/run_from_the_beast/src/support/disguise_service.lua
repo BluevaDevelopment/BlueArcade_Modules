@@ -6,7 +6,6 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- skinId now comes from store_service.resolveBeastSkin (real StoreAPI selection); falls back to "creeper" when unconfigured/unselected, since legacy itself has no non-store default.
 local M = {}
 
 local ENTITY_TYPE_BY_SKIN = { creeper = "CREEPER", villager = "VILLAGER", jeb = "SHEEP" }
@@ -24,7 +23,7 @@ end
 
 function M.apply(session, beast, skinId)
   M.remove(session, beast)
-  local entityType = ENTITY_TYPE_BY_SKIN[(skinId or "creeper"):lower()]
+  local entityType = skinId and ENTITY_TYPE_BY_SKIN[skinId:lower()]
   if not entityType or not beast then
     return
   end
@@ -40,7 +39,7 @@ function M.apply(session, beast, skinId)
 
   local taskId = "arena_" .. session.arenaId .. "_rftb_disguise"
   session.scheduler.runTimer(taskId, function()
-    if session.state.ended or not session.state.beastDisguiseHandle then
+    if session.state.ended or not session.state.beastDisguiseHandle or not session.player.isOnline(beast) then
       M.remove(session, beast)
       session.scheduler.cancelTask(taskId)
       return
