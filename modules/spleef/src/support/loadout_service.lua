@@ -21,9 +21,13 @@ function M.giveStartingItems(session, handle)
   for _, itemString in ipairs(items) do
     local parts = splitColon(itemString)
     if #parts >= 2 then
+      local amount = tonumber(parts[2])
       local slotNumber = -1
       if #parts >= 3 then slotNumber = tonumber(parts[3]) end
-      session.player.giveItem(handle, parts[1], tonumber(parts[2]), slotNumber)
+      if amount ~= nil and slotNumber ~= nil then
+        if slotNumber < 0 or slotNumber >= 36 then slotNumber = -1 end
+        session.player.giveItem(handle, parts[1], amount, slotNumber)
+      end
     end
   end
 end
@@ -32,8 +36,10 @@ local function applyEffects(session, handle, path)
   local effects = session.config.getStringList(path)
   for _, effectString in ipairs(effects) do
     local parts = splitColon(effectString)
-    if #parts >= 3 then
-      session.player.addPotionEffect(handle, parts[1], tonumber(parts[2]), tonumber(parts[3]))
+    local duration = tonumber(parts[2])
+    local amplifier = tonumber(parts[3])
+    if #parts >= 3 and duration ~= nil and amplifier ~= nil then
+      session.player.addPotionEffect(handle, parts[1], duration, amplifier)
     end
   end
 end

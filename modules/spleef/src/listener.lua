@@ -10,6 +10,14 @@ local gameManager = require("game_manager")
 
 local M = {}
 
+local function playBreakEffect(session, block, blockType)
+  local center = { x = block.x + 0.5, y = block.y + 0.5, z = block.z + 0.5 }
+  if not session.world.spawnParticleAt(center, "BLOCK", 64, 0.25, 0.25, 0.25, 0.05, blockType) then
+    session.world.spawnParticleAt(center, "BLOCK_CRACK", 64, 0.25, 0.25, 0.25, 0.05, blockType)
+  end
+  session.world.playSoundAt(center, "BLOCK_SNOW_BREAK", 1.0, 0.8)
+end
+
 function M.register()
   ba.events.on("player_move", function(session, e)
     if not session.isPlaying(e.player) then return end
@@ -57,7 +65,8 @@ function M.register()
     if not session.isPlaying(e.player) then return end
 
     if e.blockType == "SNOW_BLOCK" or e.blockType == "SNOW" then
-      e:cancel()
+      e:allow()
+      e.setDropItems(false)
       session.world.setBlockType(math.floor(e.location.x), math.floor(e.location.y), math.floor(e.location.z), "AIR")
       session.player.giveItem(e.player, "SNOWBALL", 1, -1)
       gameManager.handleSnowBreak(session, e.player)
@@ -74,6 +83,7 @@ function M.register()
 
     if e.hitBlock ~= nil then
       if e.hitBlockType == "SNOW_BLOCK" or e.hitBlockType == "SNOW" then
+        playBreakEffect(session, e.hitBlock, e.hitBlockType)
         session.world.setBlockType(math.floor(e.hitBlock.x), math.floor(e.hitBlock.y), math.floor(e.hitBlock.z), "AIR")
         gameManager.handleSnowBreak(session, e.shooter)
       end
