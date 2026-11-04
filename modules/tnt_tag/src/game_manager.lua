@@ -13,6 +13,8 @@ local statsService = require("support.stats_service")
 
 local M = {}
 
+local resolveRoundDuration
+
 local function formatCountdownTime(seconds)
   local safe = math.max(0, seconds)
   return string.format("%02d:%02d", math.floor(safe / 60), safe % 60)
@@ -25,7 +27,7 @@ function M.handleStart(session)
     ended = false,
     winnerId = nil,
     roundNumber = 0,
-    roundTimeLeft = 0,
+    roundTimeLeft = resolveRoundDuration(session),
     blinkTicks = 0,
     blinkState = false,
     taggedPlayers = {},
@@ -56,7 +58,7 @@ function M.playerCanTag(session, handle)
   return isTagged(session, handle)
 end
 
-local function resolveRoundDuration(session)
+function resolveRoundDuration(session)
   local configured = session.dataAccess.getGameDataNumber("basic.time")
   if configured == nil or configured <= 0 then
     configured = session.config.getInt("round.default_seconds", 15)
@@ -148,6 +150,7 @@ end
 
 function M.getCustomPlaceholders(session, handle)
   local state = session.state
+  if state == nil then return {} end
   local placeholders = {
     alive = tostring(#session.alivePlayers()),
     spectators = tostring(#session.spectators()),
@@ -189,19 +192,21 @@ local function sendHudUpdates(session, timeLeft)
   local aliveCount = #session.alivePlayers()
   local spectatorsCount = #session.spectators()
 
-  for _, handle in ipairs(session.players()) do
+  for _, handle in ipairs(session.alivePlayers()) do
     local actionBarTemplate = session.coreConfig.language(handle, "action_bar.in_game.global")
-    local placeholders = M.getCustomPlaceholders(session, handle)
-    placeholders.time = formatCountdownTime(timeLeft)
-    placeholders.alive = tostring(aliveCount)
-    placeholders.spectators = tostring(spectatorsCount)
-
     if actionBarTemplate ~= nil then
       local message = string.gsub(actionBarTemplate, "{time}", formatCountdownTime(timeLeft))
       message = string.gsub(message, "{round}", tostring(session.state.roundNumber))
       message = string.gsub(message, "{round_max}", tostring(session.maxRounds))
       session.messages.sendActionBar(handle, message)
     end
+  end
+
+  for _, handle in ipairs(session.players()) do
+    local placeholders = M.getCustomPlaceholders(session, handle)
+    placeholders.time = formatCountdownTime(timeLeft)
+    placeholders.alive = tostring(aliveCount)
+    placeholders.spectators = tostring(spectatorsCount)
 
     session.scoreboard.update(handle, "scoreboard.main", placeholders)
   end

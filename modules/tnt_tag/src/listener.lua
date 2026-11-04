@@ -51,7 +51,7 @@ function M.register()
   -- shared dispatch: EntityDamageByEntityEvent reuses EntityDamageEvent's handler list, so this also fires per hit; only cancel non-combat causes.
   ba.events.on("player_damage", function(session, e)
     if not session.isPlaying(e.player) then return end
-    if e.cause == "ENTITY_ATTACK" or e.cause == "ENTITY_SWEEP_ATTACK" then return end
+    if e.cause == "ENTITY_ATTACK" or e.cause == "ENTITY_SWEEP_ATTACK" or e.cause == "PROJECTILE" then return end
     e:cancel()
   end)
 end

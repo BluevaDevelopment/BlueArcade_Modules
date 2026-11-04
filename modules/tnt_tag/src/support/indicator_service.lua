@@ -40,12 +40,16 @@ function M.applyIndicator(session, handle, blinkState)
   local secondaryWool = session.config.getString("tagging.inventory_indicator.wool_secondary") or "WHITE_WOOL"
   local woolMaterial = blinkState and primaryWool or secondaryWool
 
-  storeSlot(session, handle, tntSlot)
-  session.player.giveItem(handle, "TNT", 1, tntSlot)
+  if tntSlot >= 0 and tntSlot < 41 then
+    storeSlot(session, handle, tntSlot)
+    session.player.giveItem(handle, "TNT", 1, tntSlot)
+  end
 
   for _, slot in ipairs(getWoolSlots(session)) do
-    storeSlot(session, handle, slot)
-    session.player.giveItem(handle, woolMaterial, 1, slot)
+    if slot >= 0 and slot < 41 then
+      storeSlot(session, handle, slot)
+      session.player.giveItem(handle, woolMaterial, 1, slot)
+    end
   end
 
   if session.config.getBoolean("tagging.inventory_indicator.apply_helmet", false) then
@@ -65,9 +69,7 @@ function M.clearIndicator(session, handle)
 end
 
 function M.clearAllIndicators(session)
-  for handle in pairs(session.state.indicatorStoredSlots) do
-    M.clearIndicator(session, handle)
-  end
+  session.state.indicatorStoredSlots = {}
 end
 
 return M

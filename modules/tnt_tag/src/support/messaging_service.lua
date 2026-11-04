@@ -38,7 +38,7 @@ function M.sendCountdownFinish(session)
 end
 
 function M.broadcastTaggedHolder(session, newHolder)
-  local broadcast = string.gsub(session.config.translation(newHolder, "messages.player_has_the_tnt"), "{player}", session.player.name(newHolder))
+  local broadcast = (string.gsub(session.config.translation(newHolder, "messages.player_has_the_tnt"), "{player}", session.player.name(newHolder)))
   for _, handle in ipairs(session.players()) do
     session.messages.sendRaw(handle, broadcast)
   end
@@ -46,7 +46,7 @@ end
 
 function M.announceNewRound(session, round)
   for _, handle in ipairs(session.players()) do
-    session.messages.sendRaw(handle, string.gsub(session.config.translation(handle, "messages.new_round"), "{round}", tostring(round)))
+    session.messages.sendRaw(handle, (string.gsub(session.config.translation(handle, "messages.new_round"), "{round}", tostring(round))))
   end
 end
 
