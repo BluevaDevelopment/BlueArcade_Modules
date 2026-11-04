@@ -37,7 +37,7 @@ end
 local function topPlayersByScore(session, limit)
   local entries = {}
   for handle, score in pairs(session.state.scores) do
-    entries[#entries + 1] = { handle = handle, score = score, name = session.player.name(handle) }
+    entries[#entries + 1] = { handle = handle, score = score, name = session.player.name(handle) or "???" }
   end
   table.sort(entries, function(a, b) return a.score > b.score end)
   if limit == nil then return entries end
@@ -117,6 +117,13 @@ local function restoreBlocks(session)
   session.state.changedBlocks = {}
 end
 
+local function isSpectator(session, handle)
+  for _, spectator in ipairs(session.spectators()) do
+    if spectator == handle then return true end
+  end
+  return false
+end
+
 local function endGameOnce(session)
   if session.state.ended then return end
   session.state.ended = true
@@ -124,11 +131,13 @@ local function endGameOnce(session)
 
   local top = topPlayersByScore(session, nil)
   if #top > 0 then
-    session.setWinner(top[1].handle)
-    handleWin(session, top[1].handle)
+    if session.player.isOnline(top[1].handle) then
+      session.setWinner(top[1].handle)
+      handleWin(session, top[1].handle)
+    end
 
     for i = 2, #top do
-      if session.isPlaying(top[i].handle) then
+      if session.player.isOnline(top[i].handle) and not isSpectator(session, top[i].handle) then
         session.finishPlayer(top[i].handle)
       end
     end
@@ -156,14 +165,16 @@ local function startGameTimer(session)
     end
 
     for _, handle in ipairs(session.players()) do
-      messagingService.sendActionBar(session, handle, session.state.timeLeft)
+      if session.player.isOnline(handle) then
+        messagingService.sendActionBar(session, handle, session.state.timeLeft)
 
-      local entries = placeholders(session, handle)
-      entries.time = formatTime(session.state.timeLeft)
-      entries.round = tostring(session.currentRound)
-      entries.round_max = tostring(session.maxRounds)
-      entries.spectators = tostring(#session.spectators())
-      session.scoreboard.updateModule(handle, entries)
+        local entries = placeholders(session, handle)
+        entries.time = formatTime(session.state.timeLeft)
+        entries.round = tostring(session.currentRound)
+        entries.round_max = tostring(session.maxRounds)
+        entries.spectators = tostring(#session.spectators())
+        session.scoreboard.updateModule(handle, entries)
+      end
     end
   end, 0, 20)
 end
