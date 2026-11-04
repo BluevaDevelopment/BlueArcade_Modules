@@ -37,6 +37,16 @@ local function resolveBlockCount(data, floorKey)
   return x * y * z
 end
 
+local function parseInt(text)
+  if text == nil or not string.match(text, "^[+-]?%d+$") then return nil end
+  return tonumber(text)
+end
+
+local function formatDouble(value)
+  if value == math.floor(value) then return string.format("%.1f", value) end
+  return tostring(value)
+end
+
 local function handleFloorAdd(ctx)
   if not ctx.isPlayer then
     ctx.reply(ctx.coreConfig.language("admin_commands.errors.must_be_player"))
@@ -56,7 +66,7 @@ local function handleFloorAdd(ctx)
   local floorKey = "f" .. nextFloor
 
   ctx.data.registerRegenerationRegion("game.floors." .. floorKey, pos1, pos2)
-  ctx.data.setInt("game.floors." .. floorKey .. ".auto_remove_time", ba.config.getInt("floors.default_auto_remove_seconds", 0))
+  ctx.data.setInt("game.floors." .. floorKey .. ".auto_remove_time", math.max(0, ba.config.getInt("floors.default_auto_remove_seconds", 0)))
   ctx.data.setInt("game.floors.total", nextFloor)
   ctx.data.save()
 
@@ -76,7 +86,7 @@ local function handleFloorRemove(ctx)
     return
   end
 
-  local floorNumber = tonumber(ctx.args[2])
+  local floorNumber = parseInt(ctx.args[2])
   if floorNumber == nil then
     ctx.reply(string.gsub(ctx.coreConfig.language("admin_commands.errors.invalid_number"), "{value}", ctx.args[2]))
     return
@@ -134,14 +144,14 @@ local function handleFloorDelay(ctx)
     return
   end
 
-  local ticks = tonumber(ctx.args[2])
+  local ticks = parseInt(ctx.args[2])
   if ticks == nil then
     ctx.reply(string.gsub(ctx.coreConfig.language("admin_commands.errors.invalid_number"), "{value}", ctx.args[2]))
     return
   end
 
-  local minTicks = ba.config.getInt("trail.floor_delay_limits.min", 1)
-  local maxTicks = ba.config.getInt("trail.floor_delay_limits.max", 100)
+  local minTicks = math.max(1, ba.config.getInt("trail.floor_delay_limits.min", 1))
+  local maxTicks = math.max(minTicks, ba.config.getInt("trail.floor_delay_limits.max", 100))
   if ticks < minTicks or ticks > maxTicks then
     ctx.reply(ba.config.translation(ctx.player, "setup_messages.floor_delay_invalid"))
     return
@@ -159,14 +169,14 @@ local function handleFloorRemoval(ctx)
     return
   end
 
-  local floorNum = tonumber(ctx.args[2])
-  local seconds = tonumber(ctx.args[3])
+  local floorNum = parseInt(ctx.args[2])
+  local seconds = parseInt(ctx.args[3])
   if floorNum == nil or seconds == nil then
     ctx.reply(ctx.coreConfig.language("admin_commands.errors.invalid_number"))
     return
   end
 
-  local maxSeconds = ba.config.getInt("floors.auto_remove_max_seconds", 600)
+  local maxSeconds = math.max(0, ba.config.getInt("floors.auto_remove_max_seconds", 600))
   if seconds < 0 or seconds > maxSeconds then
     ctx.reply(ba.config.translation(ctx.player, "setup_messages.floor_removal_invalid"))
     return
@@ -193,13 +203,13 @@ local function handleDoubleJumpSet(ctx)
     return
   end
 
-  local amount = tonumber(ctx.args[2])
+  local amount = parseInt(ctx.args[2])
   if amount == nil then
     ctx.reply(string.gsub(ctx.coreConfig.language("admin_commands.errors.invalid_number"), "{value}", ctx.args[2]))
     return
   end
 
-  local maxUses = ba.config.getInt("double_jump.max_uses", 10)
+  local maxUses = math.max(1, ba.config.getInt("double_jump.max_uses", 10))
   if amount < 0 or amount > maxUses then
     ctx.reply(ba.config.translation(ctx.player, "setup_messages.doublejump_invalid"))
     return
@@ -242,7 +252,7 @@ local function handleDoubleJumpBoost(ctx)
   ctx.data.save()
 
   local message = string.gsub(ba.config.translation(ctx.player, "setup_messages.doublejump_boost_success"), "{type}", jumpType)
-  message = string.gsub(message, "{value}", tostring(value))
+  message = string.gsub(message, "{value}", formatDouble(value))
   ctx.reply(message)
 end
 

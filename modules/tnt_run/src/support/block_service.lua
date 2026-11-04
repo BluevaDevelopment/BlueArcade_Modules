@@ -14,6 +14,10 @@ local M = {}
 
 local MAX_FLOOR_SCAN = 100
 
+local function scanDepth(session) return math.max(1, session.config.getInt("trail.detection.scan_depth", 3)) end
+local function additionalBelowBlocks(session) return math.max(0, session.config.getInt("trail.detection.additional_blocks_below", 1)) end
+local function edgeThresholdValue(session) return math.max(0.0, session.config.getDouble("trail.detection.edge_threshold", 0.25)) end
+
 local function loadFloor(session, basePath, floorKey, index)
   local min = session.dataAccess.getGameLocation(basePath .. ".bounds.min")
   local max = session.dataAccess.getGameLocation(basePath .. ".bounds.max")
@@ -102,9 +106,9 @@ end
 local function findBaseBlock(session, state, location)
   local playerX = math.floor(location.x)
   local playerZ = math.floor(location.z)
-  local scanDepth = session.config.getInt("trail.detection.scan_depth", 3)
+  local depthLimit = scanDepth(session)
 
-  for depth = 1, scanDepth do
+  for depth = 1, depthLimit do
     local y = math.floor(location.y) - depth
     if isFloorCandidate(session, state, playerX, y, playerZ) then
       return playerX, y, playerZ
@@ -124,8 +128,8 @@ local function detectTouchedBlocks(session, state, location)
   local baseX, baseY, baseZ = findBaseBlock(session, state, location)
   if baseX == nil then return blocks end
 
-  local additionalBelow = session.config.getInt("trail.detection.additional_blocks_below", 1)
-  local edgeThreshold = session.config.getDouble("trail.detection.edge_threshold", 0.25)
+  local additionalBelow = additionalBelowBlocks(session)
+  local edgeThreshold = edgeThresholdValue(session)
 
   addBlockIfValid(session, state, blocks, baseX, baseY, baseZ)
   for i = 1, additionalBelow do
@@ -167,7 +171,7 @@ end
 local function resolveFloorDelayTicks(session)
   local delay = session.dataAccess.getGameDataNumber("basic.floor_delay")
   if delay == nil or delay <= 0 then
-    return session.config.getInt("trail.floor_delay_ticks", 10)
+    return math.max(1, session.config.getInt("trail.floor_delay_ticks", 10))
   end
   return math.floor(delay)
 end
@@ -255,22 +259,26 @@ local function scheduleAggressiveBlockRemoval(session, state, x, y, z, trigger)
   end, 1)
 end
 
+local function isBreakable(material)
+  return material ~= "AIR" and material ~= "BARRIER" and material ~= "BEDROCK"
+end
+
 local function breakBlocksAroundPlayer(session, state, handle, location)
-  local radius = session.config.getInt("trail.detection.stationary_break_radius", 2)
-  local scanDepth = session.config.getInt("trail.detection.scan_depth", 3)
-  local additionalBelow = session.config.getInt("trail.detection.additional_blocks_below", 1)
+  local radius = math.max(1, session.config.getInt("trail.detection.stationary_break_radius", 2))
+  local depthLimit = scanDepth(session)
+  local additionalBelow = additionalBelowBlocks(session)
   local playerX = math.floor(location.x)
   local playerZ = math.floor(location.z)
 
-  for depth = 0, scanDepth do
+  for depth = 0, depthLimit do
     local baseY = math.floor(location.y) - depth
     for dx = -radius, radius do
       for dz = -radius, radius do
         local x, z = playerX + dx, playerZ + dz
-        if M.findFloorAt(state, x, baseY, z) ~= nil then
+        if isBreakable(session.world.blockTypeAt(x, baseY, z)) and M.findFloorAt(state, x, baseY, z) ~= nil then
           scheduleAggressiveBlockRemoval(session, state, x, baseY, z, handle)
           for i = 1, additionalBelow do
-            if M.findFloorAt(state, x, baseY - i, z) ~= nil then
+            if isBreakable(session.world.blockTypeAt(x, baseY - i, z)) and M.findFloorAt(state, x, baseY - i, z) ~= nil then
               scheduleAggressiveBlockRemoval(session, state, x, baseY - i, z, handle)
             end
           end
@@ -290,11 +298,11 @@ function M.updatePlayerPosition(session, state, handle, location)
     return
   end
 
-  local scanInterval = session.config.getInt("trail.detection.stationary_scan_ticks", 4)
+  local scanInterval = math.max(1, session.config.getInt("trail.detection.stationary_scan_ticks", 4))
   local stationaryTicks = (state.playerStationaryTicks[handle] or 0) + scanInterval
   state.playerStationaryTicks[handle] = stationaryTicks
 
-  local maxTicks = session.config.getInt("trail.detection.stationary_max_ticks", 8)
+  local maxTicks = math.max(1, session.config.getInt("trail.detection.stationary_max_ticks", 8))
   if stationaryTicks >= maxTicks then
     breakBlocksAroundPlayer(session, state, handle, location)
     state.playerStationaryTicks[handle] = 0

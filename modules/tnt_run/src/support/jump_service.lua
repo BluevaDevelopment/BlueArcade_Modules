@@ -9,8 +9,8 @@
 local M = {}
 
 function M.resolveMaxJumps(session)
-  local defaultUses = session.config.getInt("double_jump.default_uses", 0)
-  local maxUses = session.config.getInt("double_jump.max_uses", 10)
+  local defaultUses = math.max(0, session.config.getInt("double_jump.default_uses", 0))
+  local maxUses = math.max(1, session.config.getInt("double_jump.max_uses", 10))
   local value = session.dataAccess.getGameDataNumber("basic.double_jump_uses")
   local uses = value ~= nil and math.floor(value) or defaultUses
   return math.min(maxUses, math.max(0, uses))

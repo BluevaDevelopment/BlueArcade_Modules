@@ -14,6 +14,8 @@ function M.register()
   ba.events.on("player_move", function(session, e)
     if not session.isPlaying(e.player) then return end
 
+    if gameManager.isSpectator(session, e.player) then return end
+
     if session.phase() ~= "PLAYING" then
       if not session.isInsideBounds(e.to) then
         local spawn = session.arena.randomSpawn()

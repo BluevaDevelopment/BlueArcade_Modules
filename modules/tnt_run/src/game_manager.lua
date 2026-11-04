@@ -22,6 +22,10 @@ local function isSpectator(session, handle)
   return false
 end
 
+function M.isSpectator(session, handle)
+  return isSpectator(session, handle)
+end
+
 local function formatCountdownTime(seconds)
   local safe = math.max(0, seconds)
   return string.format("%02d:%02d", math.floor(safe / 60), safe % 60)
@@ -186,6 +190,7 @@ end
 
 function M.handleGameStart(session)
   local state = session.state
+  messagingService.sendStartTitle(session)
   startGameTimer(session)
   startTrailScanTimer(session)
   blockService.startFloorRemovalTimers(session, state)

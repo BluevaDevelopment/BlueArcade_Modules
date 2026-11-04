@@ -6,7 +6,7 @@ type = "MINIGAME"
 api = "^1.0"
 entry = "src/main.lua"
 authors = ["Blueva", "Whiron"]
-description = "Run across layered floors of sand and TNT before the ground collapses beneath you."
+description = "Outrun the collapsing floor to survive."
 
 [replaces]
 legacyId = "tnt_run"
