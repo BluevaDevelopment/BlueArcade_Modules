@@ -9,7 +9,6 @@
 local gameManager = require("game_manager")
 local listener = require("listener")
 local setup = require("setup")
-local armoryService = require("support.armory_service")
 local storeService = require("support.store_service")
 
 local M = {}
@@ -34,26 +33,6 @@ function M.onLoad()
     ba.config.translation(nil, "vote_menu.name"),
     ba.config.translationList(nil, "vote_menu.lore")
   )
-
-  -- Only the armory's "armory_take <material> <amount>" click action is real - see armory_service.lua.
-  ba.menu.onAction(function(playerHandle, payload)
-    if not payload or payload == "" then
-      return false
-    end
-    local args = {}
-    for word in payload:gmatch("%S+") do
-      args[#args + 1] = word
-    end
-
-    if args[1] == "armory_take" and args[2] and args[3] then
-      local session = ba.session.forPlayer(playerHandle)
-      if session then
-        armoryService.takeItem(session, playerHandle, args[2], tonumber(args[3]) or 1)
-        return true
-      end
-    end
-    return false
-  end)
 end
 
 function M.onStart(session)
@@ -80,7 +59,6 @@ function M.onEnd(session, result)
   gameManager.onEnd(session)
 end
 
--- Mirrors legacy RunFromTheBeastGameManager.onDisable(): defensive cleanup only, no winner/stats.
 function M.onDisable()
   for _, session in ipairs(ba.session.all()) do
     gameManager.handleDisableCleanup(session)

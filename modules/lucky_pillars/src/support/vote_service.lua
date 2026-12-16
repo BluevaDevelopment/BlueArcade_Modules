@@ -6,8 +6,7 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- The vote menu (slots/materials/actions, matching the legacy menu YAML exactly) is built directly in Lua from the modifier list rather than via LuckyPillarsVoteMenuRepository/LuckyPillarsMenuAPI, which aren't ported.
--- cleanStaleVotes() (the no-arg, all-arenas variant) is dead in legacy too - only cleanStaleVotesForArena is real. The waiting-room "broadcast to everyone else in the lobby" notification is a documented gap (see docs/BAMODULE_STATUS.md) - needs a "list all online players" binding nothing else has needed yet; voting/cooldown/menu still work.
+local CustomMenu = require("support.custom_menu")
 local VoteState = require("support.vote_state")
 
 local M = {}
@@ -33,7 +32,6 @@ for _, entry in ipairs(MODIFIERS) do
   MODIFIER_SET[entry.id] = true
 end
 
--- Module-level, shared across every arena this module runs - mirrors legacy's one-service-per-module instance fields.
 local waitingVoteStates = {}
 local voteCooldowns = {}
 
@@ -45,14 +43,14 @@ local function translate(session, handle, key)
   if session then
     return session.config.translation(handle, key)
   end
-  return ba.config.translation(nil, key)
+  return ba.config.translation(handle, key)
 end
 
 local function getModifierLabel(session, handle, modifier)
   if not modifier then
     return ""
   end
-  local label = translate(session, handle, "votes.labels.modifiers." .. modifier)
+  local label = translate(session, nil, "votes.labels.modifiers." .. modifier)
   return label or modifier
 end
 
@@ -104,7 +102,6 @@ local function cleanStaleVotesForArena(state, arenaId)
   end
 end
 
--- clearActiveVote - the in-session half of legacy's onPlayerQuit (the waiting-room half is M.clearWaitingVote below).
 function M.clearActiveVote(session, playerId)
   local voteState = session.state.voteState
   if voteState then
@@ -182,11 +179,25 @@ function M.broadcastVoteResults(session)
   end
 end
 
-local function buildMenuItems(voteState)
-  local items = {}
-  for _, entry in ipairs(MODIFIERS) do
-    local votes = voteState and VoteState.getVotes(voteState, entry.id) or 0
+local MENU_ID = "lucky_pillars_vote_modifiers"
+local MENU_TITLE = "<green>Lucky Pillars</green> <gray>-</gray> <yellow>Modifiers</yellow>"
 
+local MENU_KEYS = {}
+for _, entry in ipairs(MODIFIERS) do
+  MENU_KEYS[#MENU_KEYS + 1] = entry.id
+end
+MENU_KEYS[#MENU_KEYS + 1] = "close"
+
+local function image(material)
+  return "https://blueva.net/api/menu/items/1_21_10/minecraft_" .. material:lower() .. ".png"
+end
+
+local function buildMenu(voteState)
+  local items = {}
+  local buttons = {}
+  for _, entry in ipairs(MODIFIERS) do
+    local votes = tostring(voteState and VoteState.getVotes(voteState, entry.id) or 0)
+    local actions = { "MODULE;lucky_pillars;vote modifier " .. entry.id }
     items[#items + 1] = {
       slot = entry.slot,
       material = entry.material,
@@ -194,10 +205,15 @@ local function buildMenuItems(voteState)
       name = entry.name,
       lore = {
         entry.lore,
-        "<gray>Votes:</gray> <white>" .. tostring(votes) .. "</white>",
+        "<gray>Votes:</gray> <white>" .. votes .. "</white>",
         "<green>Click to vote</green>",
       },
-      actions = { "MODULE;lucky_pillars;vote modifier " .. entry.id },
+      actions = actions,
+    }
+    buttons[#buttons + 1] = {
+      text = entry.name .. " <dark_gray>(" .. votes .. ")</dark_gray>",
+      image = image(entry.material),
+      actions = actions,
     }
   end
 
@@ -209,17 +225,31 @@ local function buildMenuItems(voteState)
     lore = { "<gray>Close this menu.</gray>" },
     actions = { "CLOSE" },
   }
+  buttons[#buttons + 1] = { text = "<red>Close</red>", image = image("BARRIER"), actions = { "CLOSE" } }
 
-  return items
+  return items, {
+    title = MENU_TITLE,
+    content = { "<gray>Choose one modifier for this round.</gray>" },
+    buttons = buttons,
+  }
+end
+
+local function menuPlaceholders(session, handle, voteState)
+  local placeholders = {}
+  for _, entry in ipairs(MODIFIERS) do
+    placeholders["{votes_modifier_" .. entry.id .. "}"] = tostring(voteState and VoteState.getVotes(voteState, entry.id) or 0)
+  end
+  local winner = voteState and VoteState.resolveWinner(voteState) or "none"
+  placeholders["{selected_modifier}"] = getModifierLabel(session, nil, winner)
+  placeholders["{player_vote_modifier}"] = getModifierLabel(session, nil,
+    voteState and VoteState.getPlayerVote(voteState, handle) or winner)
+  return placeholders
 end
 
 local function openMenu(session, handle, voteState)
-  local title = "<green>Lucky Pillars</green> <gray>-</gray> <yellow>Modifiers</yellow>"
-  local items = buildMenuItems(voteState)
-  if session then
-    return session.menu.open(handle, title, 36, items, {})
-  end
-  return ba.menu.open(handle, title, 36, items, {})
+  local items, bedrock = buildMenu(voteState)
+  return CustomMenu.open(session, handle, MENU_ID, MENU_KEYS,
+    menuPlaceholders(session, handle, voteState), MENU_TITLE, 36, items, bedrock)
 end
 
 function M.handleVoteCommand(session, handle, args)
@@ -326,7 +356,7 @@ function M.handleVoteCommandWithoutContext(handle, args)
 
     local cooldownRemaining = getRemainingVoteCooldownSeconds(handle)
     if cooldownRemaining > 0 then
-      local message = ba.config.translation(nil, "votes.messages.cooldown")
+      local message = ba.config.translation(handle, "votes.messages.cooldown")
       if message and message ~= "" then
         ba.messages.sendRaw(handle, message:gsub("{time}", tostring(cooldownRemaining)))
       end
@@ -338,12 +368,14 @@ function M.handleVoteCommandWithoutContext(handle, args)
     VoteState.castVote(waiting, handle, modifier)
     voteCooldowns[handle] = os.clock()
     if previousVote ~= modifier then
-      local message = ba.config.translation(nil, "votes.messages.broadcast")
+      local message = ba.config.translation(handle, "votes.messages.broadcast")
       if message and message ~= "" then
         message = message:gsub("{player}", ba.playerUtil.offlineName(handle) or "")
           :gsub("{modifier}", getModifierLabel(nil, handle, modifier))
           :gsub("{votes}", tostring(VoteState.getVotes(waiting, modifier)))
-        ba.messages.sendRaw(handle, message)
+        for _, target in ipairs(ba.playerUtil.playersInArena(arenaId)) do
+          ba.messages.sendRaw(target, message)
+        end
       end
     end
     openMenu(nil, handle, waiting)
@@ -353,7 +385,6 @@ function M.handleVoteCommandWithoutContext(handle, args)
   return false
 end
 
--- The single entry point both the lobby waiting-item click and the menu-action handler dispatch through - mirrors legacy's context-or-not routing.
 function M.handleVoteAction(handle, args)
   local session = ba.session.forPlayer(handle)
   if not session then

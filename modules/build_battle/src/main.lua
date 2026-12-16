@@ -6,7 +6,6 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- Mirrors legacy BuildBattleModule.java; its store.yml has no categories and legacy never calls StoreAPI here, so there is nothing to register.
 local gameManager = require("game_manager")
 local listener = require("listener")
 local setup = require("setup")
@@ -31,8 +30,12 @@ function M.onLoad()
 
   ba.achievements.register("achievements.yml")
 
+  local voteItem = ba.config.getString("menus.vote.item")
+  if not voteItem or not ba.material.exists(voteItem) then
+    voteItem = "CRAFTING_TABLE"
+  end
   ba.vote.register(
-    ba.config.getString("menus.vote.item") or "CRAFTING_TABLE",
+    voteItem,
     ba.config.translation(nil, "vote_menu.name"),
     ba.config.translationList(nil, "vote_menu.lore")
   )
@@ -92,7 +95,6 @@ function M.onEnd(session, result)
   gameManager.finishGame(session)
 end
 
--- Mirrors legacy BuildBattleGame.shutdown(): per active arena, cancel tasks and reset world/player state; gameManager.finishGame already does exactly that (no stats/messages of its own), so it's reused directly.
 function M.onDisable()
   for _, session in ipairs(ba.session.all()) do
     gameManager.shutdown(session)

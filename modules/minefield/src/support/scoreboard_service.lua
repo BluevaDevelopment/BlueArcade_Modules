@@ -48,7 +48,9 @@ function M.getTopPlayersByDistance(session)
 
   local aliveWithDistance = {}
   for _, handle in ipairs(session.alivePlayers()) do
-    aliveWithDistance[#aliveWithDistance + 1] = { handle = handle, distance = getDistanceToFinish(session, handle) or math.huge }
+    if session.player.isOnline(handle) then
+      aliveWithDistance[#aliveWithDistance + 1] = { handle = handle, distance = getDistanceToFinish(session, handle) or math.huge }
+    end
   end
   table.sort(aliveWithDistance, function(a, b) return a.distance < b.distance end)
 
@@ -67,7 +69,9 @@ function M.calculateLivePosition(session, handle)
 
   local aliveWithDistance = {}
   for _, h in ipairs(session.alivePlayers()) do
-    aliveWithDistance[#aliveWithDistance + 1] = { handle = h, distance = getDistanceToFinish(session, h) or math.huge }
+    if session.player.isOnline(h) then
+      aliveWithDistance[#aliveWithDistance + 1] = { handle = h, distance = getDistanceToFinish(session, h) or math.huge }
+    end
   end
   table.sort(aliveWithDistance, function(a, b) return a.distance < b.distance end)
 

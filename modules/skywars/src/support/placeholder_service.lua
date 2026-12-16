@@ -5,8 +5,6 @@
 -- |____/|_|\__,_|\___/_/   \_|_|  \___\__,_|\__,_|\___|
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
-
--- Mirrors legacy PlaceholderService.java.
 local M = {}
 
 local function formatTime(seconds)
@@ -86,7 +84,9 @@ end
 function M.getPlayersSortedByKills(session, gameManager, candidates, limit)
   local entries = {}
   for _, handle in ipairs(candidates) do
-    entries[#entries + 1] = { handle = handle, kills = gameManager.getPlayerKills(session, handle) }
+    if session.player.name(handle) then
+      entries[#entries + 1] = { handle = handle, kills = gameManager.getPlayerKills(session, handle) }
+    end
   end
   table.sort(entries, function(a, b)
     if a.kills ~= b.kills then

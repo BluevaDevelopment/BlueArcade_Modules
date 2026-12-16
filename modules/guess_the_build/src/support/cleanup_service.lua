@@ -6,7 +6,6 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- Mirrors legacy GuessTheBuildCleanupService.java.
 local M = {}
 
 function M.resetWorldDefaults(session)

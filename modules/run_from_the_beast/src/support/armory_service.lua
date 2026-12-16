@@ -6,19 +6,22 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- Legacy opens a freely-lootable Inventory; session.menu.open only supports click-driven buttons,
--- so each armory item became click-to-take - the "take an item" outcome is preserved either way.
 local M = {}
 
-local function parseItemSpec(spec)
-  local parts = {}
-  for part in spec:gmatch("[^:]+") do
-    parts[#parts + 1] = part
+local function fallbackItems(session)
+  local items = {}
+  for _, spec in ipairs(session.config.getStringList("armory.fallback_items")) do
+    local parts = {}
+    for part in spec:gmatch("[^:]+") do
+      parts[#parts + 1] = part
+    end
+    local amount = 1
+    if parts[2] then amount = tonumber(parts[2]) end
+    if parts[1] and ba.material.exists(parts[1]) and amount and amount == math.floor(amount) then
+      items[#items + 1] = { slot = #items, material = parts[1]:upper(), amount = math.floor(amount) }
+    end
   end
-  if #parts < 1 then
-    return nil
-  end
-  return { material = parts[1]:upper(), amount = tonumber(parts[2]) or 1 }
+  return items
 end
 
 function M.openArmory(session, handle, x, y, z)
@@ -28,56 +31,27 @@ function M.openArmory(session, handle, x, y, z)
     return
   end
 
-  local items = {}
-  if x then
-    local contents = session.world.containerContentsAt(x, y, z)
-    if contents then
-      for _, entry in ipairs(contents) do
-        items[#items + 1] = entry
-      end
-    end
-  end
-
-  if #items == 0 then
-    for _, spec in ipairs(session.config.getStringList("armory.fallback_items")) do
-      local item = parseItemSpec(spec)
-      if item then
-        items[#items + 1] = item
-      end
-    end
+  local title = session.config.translation(handle, "menus.armory.title") or "Armory"
+  local contents = session.world.containerContentsAt(x, y, z)
+  if contents and #contents > 0 then
+    session.player.openContainerCopy(handle, x, y, z, title, true)
+    return
   end
 
   local menuSize = 54
-  if x then
-    local containerSize = session.world.containerSizeAt(x, y, z)
-    if containerSize then
-      if containerSize % 9 ~= 0 then
-        containerSize = (math.floor(containerSize / 9) + 1) * 9
-      end
-      menuSize = math.max(9, math.min(54, containerSize))
+  local containerSize = session.world.containerSizeAt(x, y, z)
+  if containerSize then
+    if containerSize % 9 ~= 0 then
+      containerSize = (math.floor(containerSize / 9) + 1) * 9
     end
+    menuSize = math.max(9, math.min(54, containerSize))
   end
 
-  local menuItems = {}
-  for i, item in ipairs(items) do
-    if i - 1 >= menuSize then
-      break
-    end
-    menuItems[#menuItems + 1] = {
-      slot = i - 1,
-      material = item.material,
-      amount = item.amount,
-      lore = { "<green>Click to take</green>" },
-      actions = { "MODULE;run_from_the_beast;armory_take " .. item.material .. " " .. item.amount },
-    }
+  local items = fallbackItems(session)
+  while #items > menuSize do
+    items[#items] = nil
   end
-
-  local title = session.config.translation(handle, "menus.armory.title") or "Armory"
-  session.menu.open(handle, title, menuSize, menuItems, {})
-end
-
-function M.takeItem(session, handle, material, amount)
-  session.player.giveItem(handle, material, amount, -1)
+  session.player.openClonedInventory(handle, title, menuSize, items)
 end
 
 return M

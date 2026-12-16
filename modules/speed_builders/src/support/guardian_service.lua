@@ -6,8 +6,6 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- Mirrors legacy GuardianService.java. Real entity/particle mechanics live in session.guardian
--- (GuardianBinding.kt) - this file owns orbit bookkeeping and the watch/beam scheduling loops.
 local plotService = require("support.plot_service")
 
 local M = {}
@@ -27,7 +25,7 @@ end
 local function findLookTarget(session, state)
   local alive = session.alivePlayers()
   if #alive > 0 then
-    local index = (math.floor(os.clock() * 1000 / 1500) % #alive) + 1
+    local index = (math.floor(os.time() * 1000 / 1500) % #alive) + 1
     local handle = alive[index]
     local area = state.playerBuildArea[handle]
     if area then
@@ -116,7 +114,7 @@ end
 
 function M.aimAtPlayerPlot(session, state, handle)
   local plot = state.playerPlot[handle]
-  if not plot then
+  if not plot or not session.guardian.isValid() then
     return
   end
   local target = plotService.regionCenter(plot.min, plot.max, 2.0)

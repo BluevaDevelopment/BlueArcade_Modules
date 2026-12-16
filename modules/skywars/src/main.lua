@@ -5,8 +5,6 @@
 -- |____/|_|\__,_|\___/_/   \_|_|  \___\__,_|\__,_|\___|
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
-
--- Mirrors legacy SkyWarsModule.java.
 local gameManager = require("game_manager")
 local listener = require("listener")
 local setup = require("setup")
@@ -23,7 +21,6 @@ function M.onLoad()
   ba.stats.define("games_played", ba.config.translation(nil, "stats.labels.games_played"), ba.config.translation(nil, "stats.descriptions.games_played"))
   ba.stats.define("kills", ba.config.translation(nil, "stats.labels.kills"), ba.config.translation(nil, "stats.descriptions.kills"))
   ba.stats.define("chests_looted", ba.config.translation(nil, "stats.labels.chests_looted"), ba.config.translation(nil, "stats.descriptions.chests_looted"))
-  -- storm_damage_taken is registered but never incremented anywhere, matching legacy (dead stat).
   ba.stats.define("storm_damage_taken", ba.config.translation(nil, "stats.labels.storm_damage_taken"), ba.config.translation(nil, "stats.descriptions.storm_damage_taken"))
 
   ba.achievements.register("achievements.yml")
@@ -39,7 +36,6 @@ function M.onLoad()
   voteService.registerWaitingItem()
   voteService.registerClickHandler()
 
-  -- Mirrors SkyWarsModule's voteActionHandler - splits the stripped "menu chests"/"vote chests overpowered" payload back into an args array.
   ba.menu.onAction(function(playerHandle, payload)
     if not payload or payload == "" then
       return false
@@ -76,7 +72,6 @@ function M.onEnd(session, result)
   gameManager.finishGame(session)
 end
 
--- Mirrors legacy SkyWarsGame.shutdown(): defensive cleanup only, no winner/stats.
 function M.onDisable()
   for _, session in ipairs(ba.session.all()) do
     gameManager.handleDisableCleanup(session)

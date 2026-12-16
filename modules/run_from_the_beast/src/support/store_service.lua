@@ -6,7 +6,6 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- Mirrors legacy RunFromTheBeastStoreService's registration + resolveSelected helpers.
 local M = {}
 
 local function readItems(base)
@@ -46,15 +45,12 @@ local function registerCategoryFromStore(key)
   ba.store.registerCategory(category, readItems(base))
 end
 
--- Registers every store.yml category (root, beast_skins, zappers, kits, beast_pass) unconditionally, same as legacy.
 function M.registerStoreItems()
   for _, key in ipairs(ba.config.getStringListFrom("store.yml", "categories")) do
     registerCategoryFromStore(key)
   end
 end
 
--- Resolve only enabled selections, including when an administrator disables a category
--- after players have already unlocked or selected items in it.
 function M.resolveSelected(session, handle, key)
   local base = "category_settings." .. key
   if not session.config.getBooleanFrom("store.yml", "category_settings.root.enabled", true)
@@ -69,7 +65,6 @@ function M.resolveSelected(session, handle, key)
   end
 end
 
--- Mirrors RunFromTheBeastStoreService.resolveSelected("beast_skins"); nil when unconfigured/unselected.
 function M.resolveBeastSkin(session, beastHandle)
   return M.resolveSelected(session, beastHandle, "beast_skins")
 end
@@ -104,6 +99,16 @@ function M.giveSelectedKit(session, handle)
   local kit = selected:lower()
   if kit == "shredder" then
     giveShredderPlates(session, handle)
+  elseif kit == "swiftness" then
+    session.player.giveEffectPotion(handle, -1, {
+      effect = "SPEED",
+      duration = math.max(1, session.config.getIntFrom("store.yml", "gameplay.swiftness.duration_ticks", 200)),
+      amplifier = math.max(0, session.config.getIntFrom("store.yml", "gameplay.swiftness.amplifier", 1)),
+      color = "#00FFFF",
+      name = getItemDisplayName(session, "kits", selected),
+      lore = getItemDescription(session, "kits", "swiftness"),
+      glint = true,
+    })
   elseif kit == "reset_wand" then
     giveShredderPlates(session, handle)
     giveMarkedItem(session, handle, "REDSTONE_TORCH", 1, "rftb_reset_wand",
@@ -115,10 +120,10 @@ local function blockKey(x, y, z)
   return x .. ":" .. y .. ":" .. z
 end
 
-function M.registerShredderTrap(session, location)
+function M.registerShredderTrap(session, location, replaced)
   if not location then return end
   local x, y, z = math.floor(location.x), math.floor(location.y), math.floor(location.z)
-  session.state.shredderTraps[blockKey(x, y, z)] = { x = x, y = y, z = z, replaced = "AIR", armed = true }
+  session.state.shredderTraps[blockKey(x, y, z)] = { x = x, y = y, z = z, replaced = replaced or "AIR", armed = true }
 end
 
 function M.triggerShredderTrap(session, handle, location)
@@ -152,12 +157,11 @@ end
 
 function M.restoreShredderTraps(session)
   for _, trap in pairs(session.state.shredderTraps) do
-    session.world.setBlockType(trap.x, trap.y, trap.z, trap.replaced)
+    session.world.setBlockType(trap.x, trap.y, trap.z, trap.replaced, false)
   end
   session.state.shredderTraps = {}
 end
 
--- Mirrors RunFromTheBeastBeastService.buildBeastWeights's beast_pass ownership check.
 function M.hasBeastPass(session, handle)
   local categoryId = session.config.getStringFrom("store.yml", "category_settings.beast_pass.id", "rftb_beast_pass")
   return session.store.isUnlocked(handle, categoryId, "pass")

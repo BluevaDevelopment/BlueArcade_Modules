@@ -6,8 +6,6 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- Mirrors legacy GuessTheBuildPlotService.java. Only ever one plot in practice (every legacy call
--- site indexed plots.get(0)), so session.state.plot is singular here, not an array.
 local M = {}
 
 local function centerLocation(loc)
@@ -32,9 +30,33 @@ local function calculatePlotCenter(min, max)
   }
 end
 
+local function readLocationFallback(session, path)
+  local data = session.dataAccess
+  local x, y, z = data.getGameDataNumber(path .. ".x"), data.getGameDataNumber(path .. ".y"), data.getGameDataNumber(path .. ".z")
+  if not (x and y and z) then
+    return nil
+  end
+  return {
+    x = x, y = y, z = z,
+    yaw = data.getGameDataNumber(path .. ".yaw") or 0,
+    pitch = data.getGameDataNumber(path .. ".pitch") or 0,
+  }
+end
+
+local function truncatedHalf(sum)
+  if sum < 0 then
+    return -((-sum) // 2)
+  end
+  return sum // 2
+end
+
 function M.loadPlot(session)
   local min = session.dataAccess.getGameLocation("game.plot.bounds.min")
   local max = session.dataAccess.getGameLocation("game.plot.bounds.max")
+  if not min or not max then
+    min = readLocationFallback(session, "game.plot.bounds.min")
+    max = readLocationFallback(session, "game.plot.bounds.max")
+  end
 
   if not min or not max then
     return
@@ -42,8 +64,12 @@ function M.loadPlot(session)
 
   local floorName = session.dataAccess.getGameDataString("game.plot.floor")
   local floorMaterial = floorName and string.upper(floorName) or "GRASS_BLOCK"
+  if not ba.material.exists(floorMaterial) then
+    floorMaterial = "GRASS_BLOCK"
+  end
 
   local spawn = session.dataAccess.getGameLocation("game.plot.spawn")
+    or readLocationFallback(session, "game.plot.spawn")
   if not spawn then
     spawn = calculatePlotCenter(min, max)
   end
@@ -105,16 +131,14 @@ function M.teleportToPlot(session, handle)
   session.player.teleport(handle, centerLocation(spawn))
 end
 
--- Scans the plot's vertical center column for the first two-block-tall air pocket, falling back
--- to just above the floor if nothing safe is found - matches legacy GuessTheBuildPlot#findSafeTeleport.
 function M.findSafeTeleport(session, plot)
   if not plot then
     return nil
   end
-  local centerX = math.floor((plot.min.x + plot.max.x) / 2)
-  local centerZ = math.floor((plot.min.z + plot.max.z) / 2)
-  local minY = math.min(plot.min.y, plot.max.y)
-  local maxY = math.max(plot.min.y, plot.max.y)
+  local centerX = truncatedHalf(math.floor(plot.min.x) + math.floor(plot.max.x))
+  local centerZ = truncatedHalf(math.floor(plot.min.z) + math.floor(plot.max.z))
+  local minY = math.floor(math.min(plot.min.y, plot.max.y))
+  local maxY = math.floor(math.max(plot.min.y, plot.max.y))
 
   for y = minY + 1, maxY - 1 do
     local current = session.world.blockTypeAt(centerX, y, centerZ)

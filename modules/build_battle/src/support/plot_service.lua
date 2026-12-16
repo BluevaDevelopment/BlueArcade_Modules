@@ -6,8 +6,6 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- Mirrors legacy BuildBattlePlotService.java. Plot bounds/floor/spawn come from
--- game.plots.list.p<N>.{bounds.min,bounds.max,floor,spawn}, written by setup.lua's "plot add/set" commands.
 local M = {}
 
 local function calculatePlotCenter(min, max)
@@ -56,7 +54,12 @@ function M.loadPlots(session)
     local min = session.dataAccess.getGameLocation(basePath .. ".bounds.min")
     local max = session.dataAccess.getGameLocation(basePath .. ".bounds.max")
     if min and max then
-      local floorName = session.dataAccess.getGameDataString(basePath .. ".floor") or "GRASS_BLOCK"
+      local floorName = session.dataAccess.getGameDataString(basePath .. ".floor")
+      if not floorName or not ba.material.exists(floorName) then
+        floorName = "GRASS_BLOCK"
+      else
+        floorName = floorName:upper()
+      end
       local spawn = session.dataAccess.getGameLocation(basePath .. ".spawn") or calculatePlotCenter(min, max)
       local plot = { min = min, max = max, floorMaterial = floorName, spawn = spawn }
       session.state.plots[#session.state.plots + 1] = plot

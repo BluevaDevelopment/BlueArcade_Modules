@@ -8,6 +8,11 @@
 
 local M = {}
 
+local function toInt(text)
+  if text == nil or not text:match("^[+-]?%d+$") then return nil end
+  return math.floor(tonumber(text))
+end
+
 function M.giveItems(session, handle, path)
   for _, itemStr in ipairs(session.config.getStringList(path)) do
     local parts = {}
@@ -15,9 +20,9 @@ function M.giveItems(session, handle, path)
       parts[#parts + 1] = part
     end
     if #parts >= 2 then
-      local amount = tonumber(parts[2])
+      local amount = toInt(parts[2])
       local slot = -1
-      if parts[3] then slot = tonumber(parts[3]) end
+      if parts[3] then slot = toInt(parts[3]) end
       if amount and slot then
         if slot < 0 or slot >= 36 then slot = -1 end
         session.player.giveItem(handle, parts[1], amount, slot)
@@ -33,8 +38,8 @@ function M.applyStartingEffects(session, handle, path)
       parts[#parts + 1] = part
     end
     if #parts >= 3 then
-      local duration = tonumber(parts[2])
-      local amplifier = tonumber(parts[3])
+      local duration = toInt(parts[2])
+      local amplifier = toInt(parts[3])
       if duration and amplifier then
         session.player.addPotionEffect(handle, parts[1], duration, amplifier)
       end
@@ -51,9 +56,7 @@ function M.applyBeastEquipment(session, beast)
     { path = "game.beast_equipment.chestplate", slot = 38 },
     { path = "game.beast_equipment.leggings", slot = 37 },
     { path = "game.beast_equipment.boots", slot = 36 },
-    -- main_hand goes to hotbar slot 0 (not legacy's setItemInMainHand) - always empty and
-    -- selected right after clearInventory, so the effective result is the same.
-    { path = "game.beast_equipment.main_hand", slot = 0 },
+    { path = "game.beast_equipment.main_hand", slot = session.player.heldSlot and session.player.heldSlot(beast) or 0 },
   }
   for _, piece in ipairs(pieces) do
     local material = session.config.getString(piece.path)

@@ -9,11 +9,15 @@
 local M = {}
 
 function M.getCheckpointSetMaterial(session)
-  return (session.config.getString("checkpoints.items.set") or "NETHER_STAR"):upper()
+  local name = session.config.getString("checkpoints.items.set")
+  if name == nil or not ba.material.exists(name) then return "NETHER_STAR" end
+  return name:upper()
 end
 
 function M.getCheckpointReturnMaterial(session)
-  return (session.config.getString("checkpoints.items.return") or "ENDER_EYE"):upper()
+  local name = session.config.getString("checkpoints.items.return")
+  if name == nil or not ba.material.exists(name) then return "ENDER_EYE" end
+  return name:upper()
 end
 
 function M.giveCheckpointItems(session, handle)

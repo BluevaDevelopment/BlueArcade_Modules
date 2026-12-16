@@ -56,7 +56,6 @@ function M.onEnd(session, result)
   gameManager.handleEnd(session)
 end
 
--- Mirrors legacy BlockPartyGame.onDisable(): defensive cleanup only, no winner/stats.
 function M.onDisable()
   for _, session in ipairs(ba.session.all()) do
     gameManager.handleDisableCleanup(session)

@@ -28,16 +28,21 @@ local function storeSlot(session, handle, slot)
     session.state.indicatorStoredSlots[handle] = stored
   end
   if stored[slot] ~= nil then return end
-  local item = session.player.getSlotItem(handle, slot)
-  stored[slot] = item or { material = "AIR", amount = 1 }
+  stored[slot] = { token = session.player.snapshotSlot(handle, slot) }
+end
+
+local function materialOr(session, path, default)
+  local name = session.config.getString(path)
+  if name == nil or name == "" or not ba.material.exists(name) then return default end
+  return name
 end
 
 function M.applyIndicator(session, handle, blinkState)
   if not session.config.getBoolean("tagging.inventory_indicator.enabled", true) then return end
 
   local tntSlot = session.config.getInt("tagging.inventory_indicator.tnt_slot", 4)
-  local primaryWool = session.config.getString("tagging.inventory_indicator.wool_primary") or "RED_WOOL"
-  local secondaryWool = session.config.getString("tagging.inventory_indicator.wool_secondary") or "WHITE_WOOL"
+  local primaryWool = materialOr(session, "tagging.inventory_indicator.wool_primary", "RED_WOOL")
+  local secondaryWool = materialOr(session, "tagging.inventory_indicator.wool_secondary", "WHITE_WOOL")
   local woolMaterial = blinkState and primaryWool or secondaryWool
 
   if tntSlot >= 0 and tntSlot < 41 then
@@ -63,7 +68,7 @@ function M.clearIndicator(session, handle)
   if stored == nil then return end
 
   for slot, item in pairs(stored) do
-    session.player.giveItem(handle, item.material, item.amount, slot)
+    session.player.restoreSlot(handle, slot, item.token)
   end
   session.state.indicatorStoredSlots[handle] = nil
 end

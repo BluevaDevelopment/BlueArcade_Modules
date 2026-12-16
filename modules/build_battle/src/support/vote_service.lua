@@ -84,7 +84,7 @@ local function getRemainingVoteCooldownSeconds(handle)
   if not lastVote then
     return 0
   end
-  local remaining = cooldownSeconds - (os.clock() - lastVote)
+  local remaining = cooldownSeconds - (os.time() - lastVote)
   if remaining <= 0 then
     return 0
   end
@@ -157,7 +157,6 @@ function M.applyPendingVotes(session)
   waitingVoteStates[session.arenaId] = nil
 end
 
--- "random" resolves to a random pick from `themes` at apply time, not at vote-cast time, matching legacy.
 function M.applyVotes(session)
   local voteState = session.state.voteState
   if not voteState then
@@ -274,13 +273,32 @@ local function buildMenuPlaceholders(handle, voteState)
   return placeholders
 end
 
+local function buildBedrockMenu()
+  local buttons = {}
+  for _, theme in ipairs(getThemes()) do
+    if theme:match("%S") then
+      local themeId = toThemeId(theme)
+      buttons[#buttons + 1] = {
+        text = "<aqua>" .. theme .. "</aqua> <dark_gray>({votes_theme_" .. themeId .. "})</dark_gray>",
+        actions = { "MODULE;build_battle;vote theme " .. themeId },
+      }
+    end
+  end
+  buttons[#buttons + 1] = {
+    text = "<light_purple>Random</light_purple> <dark_gray>({votes_theme_random})</dark_gray>",
+    actions = { "MODULE;build_battle;vote theme random" },
+  }
+  buttons[#buttons + 1] = { text = "<red>Close</red>", actions = { "CLOSE" } }
+  return { title = MENU_TITLE, content = { "<gray>Vote for the build theme.</gray>" }, buttons = buttons }
+end
+
 local function openMenu(session, handle, voteState)
   local items = buildMenuItems()
   local placeholders = buildMenuPlaceholders(handle, voteState)
   if session then
-    return session.menu.open(handle, MENU_TITLE, MENU_SIZE, items, placeholders)
+    return session.menu.open(handle, MENU_TITLE, MENU_SIZE, items, placeholders, buildBedrockMenu())
   end
-  return ba.menu.open(handle, MENU_TITLE, MENU_SIZE, items, placeholders)
+  return ba.menu.open(handle, MENU_TITLE, MENU_SIZE, items, placeholders, buildBedrockMenu())
 end
 
 function M.handleVoteCommand(session, handle, args)
@@ -337,7 +355,7 @@ function M.handleVoteCommand(session, handle, args)
 
     local previousVote = VoteState.getPlayerVote(voteState, handle)
     VoteState.castVote(voteState, handle, theme)
-    voteCooldowns[handle] = os.clock()
+    voteCooldowns[handle] = os.time()
 
     if previousVote ~= theme then
       local message = session.config.translation(handle, "votes.messages.broadcast")
@@ -397,7 +415,7 @@ function M.handleVoteCommandWithoutContext(handle, args)
 
     local cooldownRemaining = getRemainingVoteCooldownSeconds(handle)
     if cooldownRemaining > 0 then
-      local message = ba.config.translation(nil, "votes.messages.cooldown")
+      local message = ba.config.translation(handle, "votes.messages.cooldown")
       if message and message:match("%S") then
         ba.messages.sendRaw(handle, (message:gsub("{time}", tostring(cooldownRemaining))))
       end
@@ -407,16 +425,18 @@ function M.handleVoteCommandWithoutContext(handle, args)
 
     local previousVote = VoteState.getPlayerVote(waiting, handle)
     VoteState.castVote(waiting, handle, theme)
-    voteCooldowns[handle] = os.clock()
+    voteCooldowns[handle] = os.time()
 
     if previousVote ~= theme then
-      local message = ba.config.translation(nil, "votes.messages.broadcast")
+      local message = ba.config.translation(handle, "votes.messages.broadcast")
       if message and message:match("%S") then
         local themeLabel = getThemeLabel(theme)
         message = message:gsub("{player}", function() return ba.playerUtil.offlineName(handle) or "" end)
           :gsub("{theme}", function() return themeLabel end)
           :gsub("{votes}", tostring(VoteState.getVotes(waiting, theme)))
-        ba.messages.sendRaw(handle, message)
+        for _, p in ipairs(ba.playerUtil.playersInArena(arenaId)) do
+          ba.messages.sendRaw(p, message)
+        end
       end
     end
     openMenu(nil, handle, waiting)
@@ -444,7 +464,10 @@ function M.registerWaitingItem()
   if not ba.config.getBoolean("waiting_items.vote_theme.enabled", true) then
     return
   end
-  local material = ba.config.getString("waiting_items.vote_theme.material") or "PAPER"
+  local material = ba.config.getString("waiting_items.vote_theme.material")
+  if not material or not ba.material.exists(material) then
+    material = "PAPER"
+  end
   local slot = ba.config.getInt("waiting_items.vote_theme.slot", 1)
   local displayName = ba.config.getString("waiting_items.vote_theme.display_name") or ""
   local lore = ba.config.getStringList("waiting_items.vote_theme.lore")

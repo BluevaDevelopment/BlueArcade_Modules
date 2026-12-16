@@ -37,7 +37,6 @@ function M.register()
     end
   end)
 
-  -- Cancels unconditionally, no isPlaying guard on the victim - matches legacy onDamage.
   ba.events.on("player_damage_by_entity", function(session, e)
     if e.target == nil then return end
     if e.damager == nil then return end
@@ -47,6 +46,11 @@ function M.register()
   ba.events.on("player_damage", function(session, e)
     if e.cause ~= "FALL" then return end
     if session.isPlaying(e.player) then e:cancel() end
+  end)
+
+  ba.events.on("entity_damage", function(session, e)
+    if e.cause ~= "BLOCK_EXPLOSION" and e.cause ~= "ENTITY_EXPLOSION" then return end
+    if gameManager.isTrackedSheep(session, e.entity) then e.cancel() end
   end)
 
   ba.events.on("block_break", function(session, e)

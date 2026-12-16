@@ -5,9 +5,6 @@
 -- |____/|_|\__,_|\___/_/   \_|_|  \___\__,_|\__,_|\___|
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
-
--- Mirrors legacy SkyWarsVoteService.java + VoteState.java. All 5 menus are built directly in Lua using
--- "MODULE;skywars;..." actions, not the legacy YAML's "OPEN;<menuId>" (same decision as capture_the_wool).
 local VoteState = require("support.vote_state")
 
 local M = {}
@@ -22,7 +19,6 @@ local CATEGORY_OPTION_SET = {
   weather = { sunny = true, rainy = true },
 }
 
--- Slot/material layout matches the legacy menu YAMLs exactly.
 local MAIN_MENU_BUTTONS = {
   { category = "chests", slot = 10, material = "CHEST", nameKey = "votes.menu.main.chests_name" },
   { category = "hearts", slot = 12, material = "APPLE", nameKey = "votes.menu.main.hearts_name" },
@@ -53,7 +49,6 @@ local CATEGORY_MENU_ITEMS = {
   },
 }
 
--- Module-level, shared across every arena this module runs.
 local waitingVoteStates = {}
 local voteCooldowns = {}
 
@@ -61,7 +56,7 @@ local function translate(session, handle, key)
   if session then
     return session.config.translation(handle, key)
   end
-  return ba.config.translation(nil, key)
+  return ba.config.translation(handle, key)
 end
 
 local function isOptionValid(category, option)
@@ -93,7 +88,6 @@ local function getOptionLore(session, handle, category, option)
   return translate(session, handle, "votes.labels.option_lore." .. category .. "." .. option) or ""
 end
 
--- "overpowered" maps to the "op" permission node (bluearcade.skywars.votes.chests.op), matching legacy.
 local function mapPermissionOption(category, option)
   if category == "chests" and option == "overpowered" then
     return "op"
@@ -292,7 +286,7 @@ local function buildMainMenuItems(session, handle, voteState)
     material = "BOOK",
     amount = 1,
     name = translate(session, handle, "votes.menu.main.info_name") or "",
-    lore = session and session.config.translationList(handle, "votes.menu.main.info_lore") or ba.config.translationList(nil, "votes.menu.main.info_lore"),
+    lore = session and session.config.translationList(handle, "votes.menu.main.info_lore") or ba.config.translationList(handle, "votes.menu.main.info_lore"),
     actions = {},
   }
 
@@ -362,7 +356,91 @@ local function buildCategoryMenuItems(session, handle, voteState, category)
   return items
 end
 
+local function legacyActions(actions)
+  local mapped = {}
+  for i, action in ipairs(actions) do
+    local menuId = action:match("^OPEN;skywars_vote_(%a+)$") or action:match("^OPEN;vote_(%a+)$")
+    mapped[i] = menuId and ("MODULE;skywars;menu " .. menuId) or action
+  end
+  return mapped
+end
+
+local function legacyPlaceholders(handle, voteState)
+  local placeholders = {}
+  for category, options in pairs(CATEGORY_OPTION_SET) do
+    local winner = voteState and VoteState.resolveWinner(voteState, category)
+    if not winner or not options[winner] then
+      winner = M.defaultOption(category)
+    end
+    local vote = voteState and (VoteState.getPlayerVote(voteState, handle, category) or VoteState.resolveWinner(voteState, category))
+    local label = getOptionLabel(nil, nil, category, vote or M.defaultOption(category))
+    placeholders["{selected_" .. category .. "}"] = getOptionLabel(nil, nil, category, winner)
+    placeholders["{player_vote_" .. category .. "}"] = label ~= "" and label or "-"
+    for option in pairs(options) do
+      local count = voteState and VoteState.getVotes(voteState, category, option) or 0
+      placeholders["{votes_" .. category .. "_" .. option .. "}"] = tostring(count)
+    end
+  end
+  return placeholders
+end
+
+local function readLegacyItems(config, file)
+  if not config.containsFrom(file, "items") then
+    return nil
+  end
+  local items = {}
+  for _, key in ipairs(config.getKeysFrom(file, "items")) do
+    local base = "items." .. key
+    local material = config.getStringFrom(file, base .. ".itemStack.material", "")
+    if material ~= "" and ba.material.exists(material:upper()) then
+      items[#items + 1] = {
+        slot = config.getIntFrom(file, base .. ".slot", -1),
+        material = material:upper(),
+        amount = math.max(1, config.getIntFrom(file, base .. ".itemStack.amount", 1)),
+        name = config.getStringFrom(file, base .. ".name", ""),
+        lore = config.getStringListFrom(file, base .. ".lore"),
+        actions = legacyActions(config.getStringListFrom(file, base .. ".actions")),
+      }
+    end
+  end
+  return items
+end
+
+local function readLegacyBedrock(config, file)
+  if not config.containsFrom(file, "buttons") then
+    return nil
+  end
+  local buttons = {}
+  for _, key in ipairs(config.getKeysFrom(file, "buttons")) do
+    local base = "buttons." .. key
+    if config.containsFrom(file, base) then
+      local image = config.getStringFrom(file, base .. ".image", "")
+      buttons[#buttons + 1] = {
+        text = config.getStringFrom(file, base .. ".text", ""),
+        image = image ~= "" and image or nil,
+        actions = legacyActions(config.getStringListFrom(file, base .. ".actions")),
+      }
+    end
+  end
+  return {
+    title = config.getStringFrom(file, "menuName", ""),
+    content = config.getStringListFrom(file, "content"),
+    buttons = buttons,
+  }
+end
+
 local function openMenu(session, handle, voteState, menuId)
+  local config = session and session.config or ba.config
+  local fileName = "skywars_vote_" .. menuId .. ".yml"
+  local javaFile = "menus/java/" .. fileName
+  local bedrock = readLegacyBedrock(config, "menus/bedrock/" .. fileName)
+  local legacyItems = readLegacyItems(config, javaFile)
+  local size = 27
+  local placeholders = {}
+  if legacyItems or bedrock then
+    placeholders = legacyPlaceholders(handle, voteState)
+  end
+
   local title
   local items
   if menuId == "chests" or menuId == "hearts" or menuId == "time" or menuId == "weather" then
@@ -373,10 +451,16 @@ local function openMenu(session, handle, voteState, menuId)
     items = buildMainMenuItems(session, handle, voteState)
   end
 
-  if session then
-    return session.menu.open(handle, title, 27, items, {})
+  if legacyItems then
+    items = legacyItems
+    title = config.getStringFrom(javaFile, "menuName", "")
+    size = config.getIntFrom(javaFile, "menuSize", 9)
   end
-  return ba.menu.open(handle, title, 27, items, {})
+
+  if session then
+    return session.menu.open(handle, title, size, items, placeholders, bedrock)
+  end
+  return ba.menu.open(handle, title, size, items, placeholders, bedrock)
 end
 
 local function mapMenuId(id)
@@ -476,6 +560,23 @@ function M.handleVoteCommand(session, handle, args)
   return true
 end
 
+local function broadcastWaitingVote(handle, arenaId, category, option, state)
+  local message = ba.config.translation(handle, "votes.messages.broadcast")
+  if not message or message == "" then
+    return
+  end
+  local values = {
+    player = ba.playerUtil.offlineName(handle) or "",
+    category = getCategoryLabel(nil, nil, category),
+    option = getOptionLabel(nil, nil, category, option),
+    votes = tostring(VoteState.getVotes(state, category, option)),
+  }
+  message = message:gsub("{(%a+)}", values)
+  for _, other in ipairs(ba.playerUtil.playersInArena(arenaId)) do
+    ba.messages.sendRaw(other, message)
+  end
+end
+
 function M.handleVoteCommandWithoutContext(handle, args)
   local arenaId = ba.playerUtil.getArena(handle)
   if not arenaId then
@@ -516,7 +617,7 @@ function M.handleVoteCommandWithoutContext(handle, args)
 
     local cooldownRemaining = getRemainingVoteCooldownSeconds(handle)
     if cooldownRemaining > 0 then
-      local message = ba.config.translation(nil, "votes.messages.cooldown")
+      local message = ba.config.translation(handle, "votes.messages.cooldown")
       if message and message ~= "" then
         ba.messages.sendRaw(handle, message:gsub("{time}", tostring(cooldownRemaining)))
       end
@@ -524,10 +625,12 @@ function M.handleVoteCommandWithoutContext(handle, args)
       return true
     end
 
-    -- Unlike an in-session vote, a waiting-room vote doesn't broadcast to the rest of the lobby -
-    -- same documented, deliberate gap as lucky_pillars'/capture_the_wool's own vote_service.lua.
+    local previousVote = VoteState.getPlayerVote(waiting, handle, category)
     VoteState.castVote(waiting, handle, category, option)
     voteCooldowns[handle] = os.clock()
+    if previousVote ~= option then
+      broadcastWaitingVote(handle, arenaId, category, option, waiting)
+    end
     openMenu(nil, handle, waiting, "main")
     return true
   end

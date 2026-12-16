@@ -14,6 +14,12 @@ local zapperService = require("support.zapper_service")
 
 local M = {}
 
+local function deathBlockName(session)
+  local name = session.dataAccess.getGameDataString("basic.death_block")
+  if name == nil or not ba.material.exists(name) then return "BARRIER" end
+  return name:upper()
+end
+
 function M.register()
   ba.events.on("block_break", function(session, e)
     if session.isPlaying(e.player) then
@@ -43,9 +49,9 @@ function M.register()
       return
     end
 
-    local deathBlock = session.dataAccess.getGameDataString("basic.death_block") or "BARRIER"
+    local deathBlock = deathBlockName(session)
     local below = session.world.blockTypeAt(math.floor(e.to.x), math.floor(e.to.y) - 1, math.floor(e.to.z))
-    if below == deathBlock:upper() then
+    if below == deathBlock then
       gameManager.handleOutOfBounds(session, e.player, true)
     end
   end)
@@ -54,26 +60,22 @@ function M.register()
     if not session.isPlaying(e.player) then
       return
     end
-    -- Only the main hand - Bukkit fires a real PlayerInteractEvent once per hand for a single
-    -- right-click, otherwise checkpoint set/return would double-fire per click.
-    if e.hand ~= "HAND" then
-      return
-    end
+    local mainHand = e.hand == nil or e.hand == "HAND"
 
-    if (e.action == "RIGHT_CLICK_AIR" or e.action == "RIGHT_CLICK_BLOCK")
+    if mainHand and (e.action == "RIGHT_CLICK_AIR" or e.action == "RIGHT_CLICK_BLOCK")
         and zapperService.fire(session, e.player) then
       e:cancel()
       return
     end
 
     if (e.action == "RIGHT_CLICK_AIR" or e.action == "RIGHT_CLICK_BLOCK")
-        and session.player.mainHandItemTag(e.player, "rftb_reset_wand") then
+        and e.itemTag("rftb_reset_wand") then
       e:cancel()
       gameManager.handleResetWand(session, e.player)
       return
     end
 
-    local itemType = session.player.itemInMainHandType(e.player)
+    local itemType = e.itemType()
     if itemType then
       if itemType == checkpointService.getCheckpointSetMaterial(session) then
         e:cancel()
@@ -101,7 +103,7 @@ function M.register()
     if not session.isPlaying(e.player) or session.phase() ~= "PLAYING" then
       return
     end
-    if session.player.mainHandItemTag(e.player, "rftb_shredder") then
+    if e.itemTag("rftb_shredder") then
       gameManager.handleShredderPlaced(session, e)
     end
   end)
@@ -114,13 +116,8 @@ function M.register()
     if not session.isPlaying(e.target) then
       return
     end
-    if not e.damager or not session.isPlaying(e.damager) then
-      return
-    end
-
-    local victimIsBeast = gameManager.isBeast(session, e.target)
-    local damagerIsBeast = gameManager.isBeast(session, e.damager)
-    if not victimIsBeast and not damagerIsBeast then
+    if e.damager and session.isPlaying(e.damager)
+        and not gameManager.isBeast(session, e.target) and not gameManager.isBeast(session, e.damager) then
       e:cancel()
       return
     end
@@ -136,6 +133,10 @@ function M.register()
 
   ba.events.on("player_damage", function(session, e)
     if not session.isPlaying(e.player) then
+      return
+    end
+
+    if e.byEntity then
       return
     end
 
@@ -159,10 +160,12 @@ function M.register()
     gameManager.handleDamage(session, e.player, nil)
   end)
 
-  ba.events.on("player_attack_entity", function(session, e)
-    if session.state.beastDisguiseHandle and e.entity == session.state.beastDisguiseHandle then
-      e:cancel()
-      gameManager.handleDisguiseDamage(session, e.attacker, e.finalDamage)
+  ba.events.on("entity_damage", function(session, e)
+    if session.state and session.state.beastDisguiseHandle and e.entity == session.state.beastDisguiseHandle then
+      e.cancel()
+      if e.damager then
+        gameManager.handleDisguiseDamage(session, e.damager, e.finalDamage)
+      end
     end
   end)
 

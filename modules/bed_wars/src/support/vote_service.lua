@@ -6,12 +6,6 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- Mirrors legacy BedWarsVoteService/VoteState/BedWarsVoteMenuRepository. Menu item names/lore are
--- hardcoded literal MiniMessage strings, matching legacy - the vote menus never went through the
--- translation system. Internal menu buttons still use "MODULE;bed_wars;menu <id>" (a Lua-built
--- menu has no Core menu id to "OPEN;" from within itself), but M.handleMenuIdOpen now makes this
--- module's vote menus reachable via a real "OPEN;<menuId>" from anywhere else, matching legacy's
--- BedWarsMenuAPI registration.
 local VoteState = require("support.vote_state")
 
 local M = {}
@@ -26,28 +20,84 @@ local CATEGORY_OPTION_SET = {
 }
 local CATEGORIES = { "hearts", "time", "weather" }
 
--- Slot/material/text layout matches menus/java/bed_wars_vote_*.yml exactly.
-local MAIN_MENU_BUTTONS = {
-  { category = "hearts", slot = 11, material = "APPLE", name = "<red>Hearts</red>", placeholderLoreLine = "<gray>Your vote:</gray> <white>{value}</white>" },
-  { category = "time", slot = 13, material = "CLOCK", name = "<yellow>Time of day</yellow>", placeholderLoreLine = "<gray>Your vote:</gray> <white>{value}</white>" },
-  { category = "weather", slot = 15, material = "WATER_BUCKET", name = "<blue>Weather</blue>", placeholderLoreLine = "<gray>Your vote:</gray> <white>{value}</white>" },
+local CLICK = "<green>Click to vote</green>"
+
+local function optionItem(category, option, slot, material, name, flavor)
+  return {
+    slot = slot, material = material, name = name,
+    lore = { "<gray>Votes:</gray> <white>{votes_" .. category .. "_" .. option .. "}</white>", flavor, CLICK },
+    actions = { "MODULE;bed_wars;vote " .. category .. " " .. option },
+  }
+end
+
+local BACK_ITEM = {
+  slot = 22, material = "ARROW", name = "<gray>Back</gray>",
+  lore = { "<gray>Return to settings.</gray>" },
+  actions = { "MODULE;bed_wars;menu main" },
 }
 
-local CATEGORY_MENU_ITEMS = {
+local function categoryItem(category, slot, material, name)
+  return {
+    slot = slot, material = material, name = name,
+    lore = { "<gray>Your vote:</gray> <white>{player_vote_" .. category .. "}</white>", CLICK },
+    actions = { "MODULE;bed_wars;menu " .. category },
+  }
+end
+
+-- Defaults; menus/java/<file> and menus/bedrock/<file> in the data folder override them.
+local MENUS = {
+  main = {
+    file = "bed_wars_vote_main.yml",
+    title = "<aqua>Bed Wars vote settings</aqua>",
+    keys = { "info", "hearts", "time", "weather", "close" },
+    items = {
+      info = {
+        slot = 4, material = "BOOK", name = "<yellow>Match settings</yellow>",
+        lore = { "<gray>Vote for the match setup before it starts.</gray>", "<gray>Your votes are shared with everyone.</gray>" },
+        actions = {},
+      },
+      hearts = categoryItem("hearts", 11, "APPLE", "<red>Hearts</red>"),
+      time = categoryItem("time", 13, "CLOCK", "<yellow>Time of day</yellow>"),
+      weather = categoryItem("weather", 15, "WATER_BUCKET", "<blue>Weather</blue>"),
+      close = {
+        slot = 22, material = "BARRIER", name = "<red>Close</red>",
+        lore = { "<gray>Return to the lobby.</gray>" },
+        actions = { "CLOSE" },
+      },
+    },
+  },
   hearts = {
-    { option = "10", slot = 10, material = "REDSTONE", name = "<white>10 hearts</white>", flavor = "<gray>Classic Bed Wars health.</gray>" },
-    { option = "20", slot = 13, material = "GOLDEN_APPLE", name = "<yellow>20 hearts</yellow>", flavor = "<gray>Longer fights and more clutch plays.</gray>" },
-    { option = "30", slot = 16, material = "ENCHANTED_GOLDEN_APPLE", name = "<light_purple>30 hearts</light_purple>", flavor = "<gray>Extra tanky battles.</gray>" },
+    file = "bed_wars_vote_hearts.yml",
+    title = "<red>Vote hearts</red>",
+    keys = { "hearts_10", "hearts_20", "hearts_30", "back" },
+    items = {
+      hearts_10 = optionItem("hearts", "10", 10, "REDSTONE", "<white>10 hearts</white>", "<gray>Classic Bed Wars health.</gray>"),
+      hearts_20 = optionItem("hearts", "20", 13, "GOLDEN_APPLE", "<yellow>20 hearts</yellow>", "<gray>Longer fights and more clutch plays.</gray>"),
+      hearts_30 = optionItem("hearts", "30", 16, "ENCHANTED_GOLDEN_APPLE", "<light_purple>30 hearts</light_purple>", "<gray>Extra tanky battles.</gray>"),
+      back = BACK_ITEM,
+    },
   },
   time = {
-    { option = "day", slot = 10, material = "SUNFLOWER", name = "<yellow>Day</yellow>", flavor = "<gray>Clear daylight visibility.</gray>" },
-    { option = "sunset", slot = 12, material = "ORANGE_DYE", name = "<gold>Sunset</gold>", flavor = "<gray>Warm evening lighting.</gray>" },
-    { option = "night", slot = 14, material = "END_ROD", name = "<blue>Night</blue>", flavor = "<gray>Dark, tense battles.</gray>" },
-    { option = "sunrise", slot = 16, material = "YELLOW_DYE", name = "<yellow>Sunrise</yellow>", flavor = "<gray>Early morning glow.</gray>" },
+    file = "bed_wars_vote_time.yml",
+    title = "<yellow>Vote time</yellow>",
+    keys = { "day", "sunset", "night", "sunrise", "back" },
+    items = {
+      day = optionItem("time", "day", 10, "SUNFLOWER", "<yellow>Day</yellow>", "<gray>Clear daylight visibility.</gray>"),
+      sunset = optionItem("time", "sunset", 12, "ORANGE_DYE", "<gold>Sunset</gold>", "<gray>Warm evening lighting.</gray>"),
+      night = optionItem("time", "night", 14, "END_ROD", "<blue>Night</blue>", "<gray>Dark, tense battles.</gray>"),
+      sunrise = optionItem("time", "sunrise", 16, "YELLOW_DYE", "<yellow>Sunrise</yellow>", "<gray>Early morning glow.</gray>"),
+      back = BACK_ITEM,
+    },
   },
   weather = {
-    { option = "sunny", slot = 11, material = "SUNFLOWER", name = "<yellow>Sunny</yellow>", flavor = "<gray>Clear skies.</gray>" },
-    { option = "rainy", slot = 15, material = "WATER_BUCKET", name = "<blue>Rainy</blue>", flavor = "<gray>Stormy atmosphere.</gray>" },
+    file = "bed_wars_vote_weather.yml",
+    title = "<blue>Vote weather</blue>",
+    keys = { "sunny", "rainy", "back" },
+    items = {
+      sunny = optionItem("weather", "sunny", 11, "SUNFLOWER", "<yellow>Sunny</yellow>", "<gray>Clear skies.</gray>"),
+      rainy = optionItem("weather", "rainy", 15, "WATER_BUCKET", "<blue>Rainy</blue>", "<gray>Stormy atmosphere.</gray>"),
+      back = BACK_ITEM,
+    },
   },
 }
 
@@ -283,78 +333,110 @@ local function resolvePlayerVoteLabel(session, handle, voteState, category)
   return getOptionLabel(session, handle, category, vote)
 end
 
-local function buildMainMenuItems(session, handle, voteState)
-  local items = {}
-
-  items[#items + 1] = {
-    slot = 4, material = "BOOK", amount = 1,
-    name = "<yellow>Match settings</yellow>",
-    lore = { "<gray>Vote for the match setup before it starts.</gray>", "<gray>Your votes are shared with everyone.</gray>" },
-    actions = {},
-  }
-
-  for _, button in ipairs(MAIN_MENU_BUTTONS) do
-    local valueLine = button.placeholderLoreLine:gsub("{value}", resolvePlayerVoteLabel(session, handle, voteState, button.category))
-    items[#items + 1] = {
-      slot = button.slot, material = button.material, amount = 1,
-      name = button.name,
-      lore = { valueLine, "<green>Click to vote</green>" },
-      actions = { "MODULE;bed_wars;menu " .. button.category },
-    }
+local function buildPlaceholders(session, handle, voteState)
+  local placeholders = {}
+  for _, category in ipairs(CATEGORIES) do
+    local winner = voteState and VoteState.resolveWinner(voteState, category) or nil
+    if winner == nil or not isOptionValid(category, winner) then
+      winner = defaultOption(category)
+    end
+    placeholders["{selected_" .. category .. "}"] = getOptionLabel(session, nil, category, winner)
+    placeholders["{player_vote_" .. category .. "}"] = resolvePlayerVoteLabel(session, handle, voteState, category)
+    for option in pairs(CATEGORY_OPTION_SET[category]) do
+      local votes = voteState and VoteState.getVotes(voteState, category, option) or 0
+      placeholders["{votes_" .. category .. "_" .. option .. "}"] = tostring(votes)
+    end
   end
+  return placeholders
+end
 
-  items[#items + 1] = {
-    slot = 22, material = "BARRIER", amount = 1,
-    name = "<red>Close</red>",
-    lore = { "<gray>Return to the lobby.</gray>" },
-    actions = { "CLOSE" },
-  }
+local function fill(text, placeholders)
+  if not text then return text end
+  return (text:gsub("{[%w_]+}", placeholders))
+end
 
+local function readActions(file, path)
+  local actions = {}
+  for _, action in ipairs(ba.config.getStringListFrom(file, path) or {}) do
+    local target = action:match("^OPEN;bed_wars_vote_(%a+)$")
+    actions[#actions + 1] = target and ("MODULE;bed_wars;menu " .. target) or action
+  end
+  return actions
+end
+
+local function fillLines(lines, placeholders)
+  local out = {}
+  for i, line in ipairs(lines or {}) do
+    out[i] = fill(line, placeholders)
+  end
+  return out
+end
+
+local function javaItems(def, file, placeholders)
+  local custom = ba.config.containsFrom(file, "items")
+  local items = {}
+  local keys = custom and ba.config.getKeysFrom(file, "items") or def.keys
+  for _, key in ipairs(keys) do
+    local base = "items." .. key
+    local item
+    if not custom then
+      item = def.items[key]
+    elseif ba.config.containsFrom(file, base .. ".item_stack.material") then
+      item = {
+        slot = ba.config.getIntFrom(file, base .. ".slot", -1),
+        material = ba.config.getStringFrom(file, base .. ".item_stack.material", ""):upper(),
+        amount = math.max(1, ba.config.getIntFrom(file, base .. ".item_stack.amount", 1)),
+        name = ba.config.getStringFrom(file, base .. ".name", ""),
+        lore = ba.config.getStringListFrom(file, base .. ".lore"),
+        actions = readActions(file, base .. ".actions"),
+      }
+    end
+    if item then
+      items[#items + 1] = {
+        slot = item.slot, material = item.material, amount = item.amount or 1,
+        name = fill(item.name, placeholders),
+        lore = fillLines(item.lore, placeholders),
+        actions = item.actions,
+      }
+    end
+  end
   return items
 end
 
-local function buildCategoryMenuItems(session, handle, voteState, category)
-  local items = {}
-  for _, entry in ipairs(CATEGORY_MENU_ITEMS[category]) do
-    local votes = VoteState.getVotes(voteState, category, entry.option)
-    items[#items + 1] = {
-      slot = entry.slot, material = entry.material, amount = 1,
-      name = entry.name,
-      lore = { "<gray>Votes:</gray> <white>" .. tostring(votes) .. "</white>", entry.flavor, "<green>Click to vote</green>" },
-      actions = { "MODULE;bed_wars;vote " .. category .. " " .. entry.option },
-    }
+local function bedrockMenu(file, placeholders)
+  if not ba.config.containsFrom(file, "buttons") then
+    return nil
   end
-
-  items[#items + 1] = {
-    slot = 22, material = "ARROW", amount = 1,
-    name = "<gray>Back</gray>",
-    lore = { "<gray>Return to settings.</gray>" },
-    actions = { "MODULE;bed_wars;menu main" },
+  local buttons = {}
+  for _, key in ipairs(ba.config.getKeysFrom(file, "buttons")) do
+    local base = "buttons." .. key
+    if ba.config.containsFrom(file, base) then
+      buttons[#buttons + 1] = {
+        text = fill(ba.config.getStringFrom(file, base .. ".text", ""), placeholders),
+        image = ba.config.getStringFrom(file, base .. ".image", nil),
+        actions = readActions(file, base .. ".actions"),
+      }
+    end
+  end
+  return {
+    title = ba.config.getStringFrom(file, "menu_name", nil) or ba.config.getStringFrom(file, "menuName", nil),
+    content = fillLines(ba.config.getStringListFrom(file, "content"), placeholders),
+    buttons = buttons,
   }
-
-  return items
 end
 
 local function openMenu(session, handle, voteState, menuId)
-  local title, items
-  if menuId == "hearts" then
-    title = "<red>Vote hearts</red>"
-    items = buildCategoryMenuItems(session, handle, voteState, "hearts")
-  elseif menuId == "time" then
-    title = "<yellow>Vote time</yellow>"
-    items = buildCategoryMenuItems(session, handle, voteState, "time")
-  elseif menuId == "weather" then
-    title = "<blue>Vote weather</blue>"
-    items = buildCategoryMenuItems(session, handle, voteState, "weather")
-  else
-    title = "<aqua>Bed Wars vote settings</aqua>"
-    items = buildMainMenuItems(session, handle, voteState)
-  end
-
+  local def = MENUS[menuId] or MENUS.main
+  local javaFile = "menus/java/" .. def.file
+  local placeholders = buildPlaceholders(session, handle, voteState)
+  local items = javaItems(def, javaFile, placeholders)
+  local bedrock = bedrockMenu("menus/bedrock/" .. def.file, placeholders)
+  local title = ba.config.getStringFrom(javaFile, "menu_name", def.title)
+  local size = ba.config.getIntFrom(javaFile, "menu_size", 27)
   if session then
-    return session.menu.open(handle, title, 27, items, {})
+    return session.menu.open(handle, title, size, items, {}, bedrock)
   end
-  return ba.menu.open(handle, title, 27, items, {})
+  return ba.menu.open(handle, title, size, items, {}, bedrock)
 end
 
 local function mapMenuId(id)
@@ -437,6 +519,34 @@ local function openMenuWaiting(handle)
   return true
 end
 
+local function broadcastWaitingVote(handle, category, option, waiting)
+  local message = ba.config.translation(handle, "votes.messages.broadcast")
+  if not message or message:match("^%s*$") then
+    return
+  end
+  local replacements = {
+    ["{player}"] = ba.playerUtil.offlineName(handle) or "",
+    ["{category}"] = getCategoryLabel(nil, nil, category),
+    ["{option}"] = getOptionLabel(nil, nil, category, option),
+    ["{votes}"] = tostring(VoteState.getVotes(waiting, category, option)),
+  }
+  message = message:gsub("{%a+}", replacements)
+
+  local session = ba.session.forPlayer(handle)
+  if session then
+    for _, target in ipairs(session.players()) do
+      session.messages.sendRaw(target, message)
+    end
+    return
+  end
+  if not ba.playerUtil.isInWaitingArena(handle) then
+    return
+  end
+  for _, target in ipairs(ba.playerUtil.playersInArena(ba.playerUtil.getArena(handle))) do
+    ba.messages.sendRaw(target, message)
+  end
+end
+
 local function castWaitingVote(handle, args, waiting)
   local category = args[2] and args[2]:lower()
   local option = args[3] and args[3]:lower()
@@ -458,8 +568,12 @@ local function castWaitingVote(handle, args, waiting)
     return true
   end
 
+  local previousVote = VoteState.getPlayerVote(waiting, handle, category)
   VoteState.castVote(waiting, handle, category, option)
   voteCooldowns[handle] = os.clock()
+  if previousVote ~= option then
+    broadcastWaitingVote(handle, category, option, waiting)
+  end
   return true
 end
 
@@ -490,14 +604,11 @@ function M.handleVoteCommandWithoutContext(handle, args)
   return false
 end
 
--- Mirrors legacy BedWarsMenuAPI.openMenuById: an admin/Core "OPEN;<menuId>" action string
--- addressed to this module's vote menus, e.g. "bed_wars_vote_hearts" or "vote_hearts".
 function M.handleMenuIdOpen(handle, menuId)
   local simpleName = menuId:match("^bed_wars_vote_(.+)$") or menuId:match("^vote_(.+)$") or menuId
   return M.handleVoteAction(handle, "menu " .. simpleName)
 end
 
--- Single entry point for both the waiting-item click and the menu-action handler.
 function M.handleVoteAction(handle, payload)
   local args = {}
   for word in payload:gmatch("%S+") do
@@ -511,7 +622,8 @@ function M.handleVoteAction(handle, payload)
 
   local phase = session.phase()
   if phase == "PLAYING" or phase == "ENDING" or phase == "FINISHED" then
-    return false
+    sendVoteMessage(session, handle, "votes.messages.not_available")
+    return true
   end
 
   return M.handleVoteCommand(session, handle, args)

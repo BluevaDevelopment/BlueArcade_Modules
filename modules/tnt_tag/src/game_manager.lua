@@ -122,7 +122,6 @@ local function selectTaggedPlayers(session)
   end
   if #alivePlayers == 0 then return end
 
-  -- Fisher-Yates shuffle, matching Collections.shuffle's real "any permutation" intent.
   for i = #alivePlayers, 2, -1 do
     local j = math.random(i)
     alivePlayers[i], alivePlayers[j] = alivePlayers[j], alivePlayers[i]
@@ -401,7 +400,6 @@ function M.handleEnd(session)
   end
 end
 
--- Mirrors legacy TNTTagGameManager.onDisable(): cancel tasks and clear indicators, no stats/transition-effects reset.
 function M.handleDisableCleanup(session)
   session.scheduler.cancelArenaTasks()
   indicatorService.clearAllIndicators(session)

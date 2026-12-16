@@ -14,6 +14,11 @@ local M = {}
 
 listener.register()
 
+ba.setup.fallback(function(ctx)
+  if ctx.player == nil then return end
+  ctx.reply(ba.config.translation(ctx.player, "setup_messages.no_extra_steps"))
+end)
+
 function M.onLoad()
   statsService.registerStats()
 
@@ -54,7 +59,6 @@ function M.onEnd(session, result)
   gameManager.handleEnd(session)
 end
 
--- Mirrors legacy TNTTagGameManager.onDisable(): defensive cleanup only, no winner/stats.
 function M.onDisable()
   for _, session in ipairs(ba.session.all()) do
     gameManager.handleDisableCleanup(session)

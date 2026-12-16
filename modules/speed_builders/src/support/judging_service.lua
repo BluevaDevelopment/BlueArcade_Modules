@@ -6,8 +6,6 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- Mirrors legacy SpeedBuildersJudgingService.java. startNextRound is passed in by game_manager.lua
--- rather than required directly, to avoid a require() cycle.
 local worldSupport = require("support.world_support")
 local guardianService = require("support.guardian_service")
 local scoreboardService = require("support.scoreboard_service")

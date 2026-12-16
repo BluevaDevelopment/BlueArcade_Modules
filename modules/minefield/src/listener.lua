@@ -40,7 +40,8 @@ function M.register()
     end
 
     local deathBlockName = session.dataAccess.getGameDataString("basic.death_block")
-    local deathBlock = deathBlockName ~= nil and string.upper(deathBlockName) or "BARRIER"
+    local deathBlock = "BARRIER"
+    if deathBlockName ~= nil and ba.material.exists(deathBlockName) then deathBlock = string.upper(deathBlockName) end
     local blockBelowType = session.world.blockTypeAt(math.floor(e.to.x), math.floor(e.to.y - 1), math.floor(e.to.z))
     if blockBelowType == deathBlock then
       gameManager.handlePlayerOutOfBounds(session, e.player, true)
@@ -67,8 +68,6 @@ function M.register()
     gameManager.handleMineTrigger(session, e.player, loc)
   end)
 
-  -- All damage is cancelled unconditionally while playing - death only comes from falling out of
-  -- bounds/death block or a mine, matching legacy's no-cause-check cancel.
   ba.events.on("player_damage", function(session, e)
     if session.isPlaying(e.player) then e:cancel() end
   end)

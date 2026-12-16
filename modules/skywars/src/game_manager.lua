@@ -5,9 +5,6 @@
 -- |____/|_|\__,_|\___/_/   \_|_|  \___\__,_|\__,_|\___|
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
-
--- Mirrors legacy SkyWarsGame.java; ArenaState.java is just session.state here. Team spawn/cage
--- handling reuses lucky_pillars' pattern (disabledRequirements=["SPAWNS"] means an arena always has team spawns).
 local combatService = require("support.combat_service")
 local outcomeService = require("support.outcome_service")
 local loadoutService = require("support.loadout_service")
@@ -89,6 +86,7 @@ local function loadTeamSpawns(session)
 
   local spawnBase = resolveDataBasePath(session, "team_spawns")
   local teamIndex = 1
+  local foundAny = false
   for _, team in ipairs(session.teams.all()) do
     local teamId = team.id
     if teamId and teamId ~= "" then
@@ -107,10 +105,24 @@ local function loadTeamSpawns(session)
         local spawn = session.dataAccess.getGameLocation(resolvedPath)
         if spawn then
           session.state.teamSpawns[teamId] = spawn
+          foundAny = true
         end
       end
     end
     teamIndex = teamIndex + 1
+  end
+
+  if foundAny then
+    return
+  end
+  local teams = session.teams.all()
+  for i, spawn in ipairs(session.arena.spawns()) do
+    local team = teams[i]
+    local teamId = team and team.id
+    if not teamId or teamId == "" then
+      teamId = tostring(i)
+    end
+    session.state.teamSpawns[teamId:lower()] = spawn
   end
 end
 
@@ -393,7 +405,6 @@ function M.endGame(session)
   outcomeService.endGame(session, M)
 end
 
--- Combat tag, so a player knocked into the void still credits whoever hit them last.
 function M.recordHit(session, victimHandle, attackerHandle)
   if not victimHandle or not attackerHandle or victimHandle == attackerHandle then
     return
@@ -434,8 +445,6 @@ function M.handleKill(session, attackerHandle, victimHandle)
   M.checkForTeamVictory(session)
 end
 
--- Falling and void deaths still count as a kill when someone hit the victim shortly before:
--- knocking a player off their island is a normal way to win a fight.
 function M.handleNonCombatDeath(session, victimHandle)
   local killerHandle = resolveRecentAttacker(session, victimHandle)
   if killerHandle then
@@ -542,6 +551,9 @@ local function startGameTimer(session)
 end
 
 function M.beginPlaying(session)
+  if #session.alivePlayers() == 0 and #session.players() > 0 then
+    session.resyncPlayers()
+  end
   voteService.applyVotes(session)
 
   startGameTimer(session)
@@ -582,7 +594,6 @@ function M.finishGame(session)
   end
 end
 
--- Mirrors legacy SkyWarsGame.shutdown(): cancel tasks, remove cages, clear the world border, reset world/hearts - no chest restore, no stats.
 function M.handleDisableCleanup(session)
   session.scheduler.cancelArenaTasks()
   spawnCageService.removeCages(session)

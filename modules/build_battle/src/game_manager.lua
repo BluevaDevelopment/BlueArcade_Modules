@@ -6,7 +6,6 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- Mirrors legacy BuildBattleGame.java. ArenaState.java is a plain session.state table here, same convention as every other converted module.
 local voteService = require("support.vote_service")
 local plotService = require("support.plot_service")
 local plotVotingService = require("support.plot_voting_service")

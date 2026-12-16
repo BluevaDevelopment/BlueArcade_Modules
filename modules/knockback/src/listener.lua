@@ -48,7 +48,7 @@ function M.register()
     end
   end)
 
-  ba.events.on("player_damage_by_entity", function(session, e)
+  ba.events.on("player_damage_by_entity_final", function(session, e)
     if e.target == nil then return end
     if e.damager == nil or e.projectileType ~= nil then return end
     if session.phase() ~= "PLAYING" then return end

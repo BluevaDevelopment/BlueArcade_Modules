@@ -6,9 +6,6 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- Mirrors legacy SpecialItemHandler.java - a dozen small kit-item mechanics triggered off a held
--- item's "special" tag. `getSpecialTag` preserves legacy's two-tier lookup: a PDC tag first
--- (replacing legacy's lore-text `[SPECIAL:xxx]` parsing), then a material-type fallback.
 local gameManager = require("game_manager")
 local explosionService = require("support.explosion_service")
 
@@ -31,11 +28,13 @@ local function getSpecialTag(session, handle, e)
   if e.hand == "OFF_HAND" then
     local tag = session.player.itemTag(handle, 40, "bedwars_special")
     if tag then return tag:lower() end
+    if not session.player.itemHasMeta(handle, 40) then return nil end
     local item = session.player.getSlotItem(handle, 40)
     return item and MATERIAL_SPECIAL_FALLBACK[item.material]
   end
   local tag = session.player.mainHandItemTag(handle, "bedwars_special")
   if tag then return tag:lower() end
+  if not session.player.itemHasMeta(handle, session.player.heldSlot(handle)) then return nil end
   local material = session.player.itemInMainHandType(handle)
   local fallback = material and MATERIAL_SPECIAL_FALLBACK[material]
   return fallback
@@ -96,10 +95,8 @@ local function handleTNT(session, handle, e)
   if e.action ~= "RIGHT_CLICK_BLOCK" or not e.clickedBlockLocation then return end
   e:cancel()
 
-  -- Approximates "block adjacent to the clicked face" as "block above" - the click face isn't
-  -- exposed on `player_interact`'s event table, and floor right-clicks are the common case.
-  local loc = e.clickedBlockLocation
-  local spawnLoc = { x = math.floor(loc.x) + 0.5, y = math.floor(loc.y) + 1, z = math.floor(loc.z) + 0.5 }
+  local loc = e.adjacentBlockLocation
+  local spawnLoc = { x = math.floor(loc.x) + 0.5, y = math.floor(loc.y), z = math.floor(loc.z) + 0.5 }
   local tnt = session.world.spawnEntity(spawnLoc, "TNT")
   if tnt then
     session.entities.setFuseTicks(tnt, session.config.getInt("special_items.tnt.fuse_ticks", 40))
@@ -143,8 +140,8 @@ end
 local function handleDreamDefender(session, handle, e)
   if e.action ~= "RIGHT_CLICK_BLOCK" or not e.clickedBlockLocation then return end
   e:cancel()
-  local loc = e.clickedBlockLocation
-  local spawnLoc = { x = math.floor(loc.x) + 0.5, y = math.floor(loc.y) + 1, z = math.floor(loc.z) + 0.5 }
+  local loc = e.adjacentBlockLocation
+  local spawnLoc = { x = math.floor(loc.x) + 0.5, y = math.floor(loc.y), z = math.floor(loc.z) + 0.5 }
   local golem = session.world.spawnEntity(spawnLoc, "IRON_GOLEM")
   if golem then
     local name = session.config.getString("special_items.dream_defender.name") or "Dream Defender"
@@ -157,7 +154,7 @@ end
 local function handleSponge(session, handle, e)
   if e.action ~= "RIGHT_CLICK_BLOCK" or not e.clickedBlockLocation then return end
   e:cancel()
-  local center = { x = e.clickedBlockLocation.x, y = e.clickedBlockLocation.y + 1, z = e.clickedBlockLocation.z }
+  local center = e.adjacentBlockLocation
   local radius = math.max(0, session.config.getInt("special_items.sponge.radius_blocks", 2))
   for x = -radius, radius do
     for y = -radius, radius do
@@ -175,7 +172,7 @@ end
 local function handleTower(session, handle, e)
   if e.action ~= "RIGHT_CLICK_BLOCK" or not e.clickedBlockLocation then return end
   e:cancel()
-  local base = { x = e.clickedBlockLocation.x, y = e.clickedBlockLocation.y + 1, z = e.clickedBlockLocation.z }
+  local base = e.adjacentBlockLocation
   local wool = getTeamWool(session, handle)
   local height = math.max(1, session.config.getInt("special_items.tower.height_blocks", 5))
   local bx, bz = math.floor(base.x), math.floor(base.z)
@@ -363,6 +360,7 @@ function M.register()
 
     if session.state.trackedFireballs[e.projectile] then
       session.state.trackedFireballs[e.projectile] = nil
+      e:cancel()
       handleFireballHit(session, e.shooter, e)
       return
     end

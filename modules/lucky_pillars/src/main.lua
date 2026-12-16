@@ -6,7 +6,6 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- requiresSpawnCapacityValidation isn't defined here - legacy never overrides it either, so it keeps the framework default (true).
 local gameManager = require("game_manager")
 local listener = require("listener")
 local setup = require("setup")
@@ -36,7 +35,6 @@ function M.onLoad()
   voteService.registerWaitingItem()
   voteService.registerClickHandler()
 
-  -- payload already had "MODULE;lucky_pillars;" stripped by MenuActionExecutor; parse it back into an args array.
   ba.menu.onAction(function(playerHandle, payload)
     if not payload or payload == "" then
       return false
@@ -77,7 +75,6 @@ function M.onEnd(session, result)
   gameManager.finishGame(session)
 end
 
--- Mirrors legacy LuckyPillarsGame.shutdown(): defensive cleanup only, no winner/stats.
 function M.onDisable()
   for _, session in ipairs(ba.session.all()) do
     gameManager.handleDisableCleanup(session)

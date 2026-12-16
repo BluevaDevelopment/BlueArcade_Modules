@@ -26,7 +26,7 @@ function M.register()
     if session.isPlaying(e.player) then e:cancel() end
   end)
 
-  ba.events.on("player_damage_by_entity", function(session, e)
+  ba.events.on("player_damage_by_entity_final", function(session, e)
     if not session.isPlaying(e.target) then return end
 
     if session.phase() ~= "PLAYING" then
@@ -45,13 +45,13 @@ function M.register()
     end
 
     gameManager.passTNT(session, e.damager, e.target)
+    e:allow()
     e.setDamage(0)
   end)
 
-  -- shared dispatch: EntityDamageByEntityEvent reuses EntityDamageEvent's handler list, so this also fires per hit; only cancel non-combat causes.
   ba.events.on("player_damage", function(session, e)
     if not session.isPlaying(e.player) then return end
-    if e.cause == "ENTITY_ATTACK" or e.cause == "ENTITY_SWEEP_ATTACK" or e.cause == "PROJECTILE" then return end
+    if e.byEntity then return end
     e:cancel()
   end)
 end

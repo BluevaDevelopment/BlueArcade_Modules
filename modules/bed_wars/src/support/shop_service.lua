@@ -6,12 +6,6 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- Mirrors legacy ShopServiceImpl.java: a category->content->tier->buy_item interpreter reading
--- `shop.yml` at runtime, loaded once lazily at module scope (shared across arenas) via `ba.config`.
--- Not ported: legacy's multi-path config-key fallback chains (this conversion's shop.yml only has
--- one schema). Bedrock, Quick Buy customization, and Vault currency are all real now
--- (session.menu.open auto-derives a Bedrock form; Quick Buy persists via session.playerData; Vault
--- resolves via session.player.vaultBalance/vaultWithdraw, 0/no-op if Vault isn't installed).
 local RESOURCE_CURRENCY = { iron = "IRON_INGOT", gold = "GOLD_INGOT", diamond = "DIAMOND", emerald = "EMERALD" }
 local SWORD_DAMAGE = { WOODEN_SWORD = 4, GOLDEN_SWORD = 4, STONE_SWORD = 5, IRON_SWORD = 6, DIAMOND_SWORD = 7, NETHERITE_SWORD = 8 }
 local DYE_COLOR = {
@@ -23,6 +17,8 @@ local DYE_COLOR = {
 local ROMAN = { "I", "II", "III", "IV", "V" }
 
 local M = {}
+
+local bedrockCategories, bedrockCategory
 
 local shop = nil -- lazily-loaded, module-scoped catalog: { menuSize, maxIndexScan, ..., categories = {ordered list}, quickBuyDefaults = {list} }
 
@@ -100,6 +96,9 @@ local function loadShop()
     quickBuyButtonMaterial = ba.config.getStringFrom("shop.yml", "items.quick_buy.item_stack.material", "NETHER_STAR"),
     quickBuyButtonAmount = math.max(1, ba.config.getIntFrom("shop.yml", "items.quick_buy.item_stack.amount", 1)),
     quickBuyButtonSlot = math.max(0, math.min(menuSize - 1, ba.config.getIntFrom("shop.yml", "items.quick_buy.slot", 0))),
+    separatorRegularAmount = math.max(1, ba.config.getIntFrom("shop.yml", "templates.navigation.separator_regular.item_stack.amount", 1)),
+    separatorSelectedAmount = math.max(1, ba.config.getIntFrom("shop.yml", "templates.navigation.separator_selected.item_stack.amount", 1)),
+    quickBuyEmptyAmount = math.max(1, ba.config.getIntFrom("shop.yml", "templates.quick_buy.empty.item_stack.amount", 1)),
     separatorRegular = ba.config.getStringFrom("shop.yml", "templates.navigation.separator_regular.item_stack.material", "GRAY_STAINED_GLASS_PANE"),
     separatorSelected = ba.config.getStringFrom("shop.yml", "templates.navigation.separator_selected.item_stack.material", "GREEN_STAINED_GLASS_PANE"),
     quickBuyEmpty = ba.config.getStringFrom("shop.yml", "templates.quick_buy.empty.item_stack.material", "RED_STAINED_GLASS_PANE"),
@@ -228,24 +227,52 @@ local function findContent(category, contentId)
   return nil
 end
 
+local QUICK_BUY_CUSTOMIZED_KEY = "shop.quick_buy.customized"
+local QUICK_BUY_ENTRIES_KEY = "shop.quick_buy.entries"
+local OLD_CUSTOMIZED_KEY = "shop_quick_buy_customized"
+local OLD_ENTRIES_KEY = "shop_quick_buy_entries"
+
 local function serializeQuickBuyEntries(entries)
-  local parts = {}
+  local list = {}
   for _, entry in ipairs(entries) do
-    parts[#parts + 1] = entry.slot .. "|" .. entry.categoryId .. "|" .. entry.contentId
+    list[#list + 1] = entry.slot .. "|" .. entry.categoryId .. "|" .. entry.contentId
   end
-  return table.concat(parts, ";;")
+  return list
 end
 
-local function parseQuickBuyEntries(raw)
+local function parseQuickBuyEntries(list)
   local entries = {}
-  if not raw or raw == "" then return entries end
-  for part in raw:gmatch("[^;;]+") do
+  for _, part in ipairs(list or {}) do
     local slot, categoryId, contentId = part:match("^(%d+)|([^|]+)|(.+)$")
-    if slot and categoryId and contentId then
-      entries[#entries + 1] = { slot = tonumber(slot), categoryId = categoryId, contentId = contentId }
+    if slot then
+      entries[#entries + 1] = { slot = math.tointeger(tonumber(slot)), categoryId = categoryId, contentId = contentId }
     end
   end
   return entries
+end
+
+local function writeQuickBuy(session, handle, entries)
+  session.playerData.set(handle, QUICK_BUY_CUSTOMIZED_KEY, true)
+  session.playerData.setStringList(handle, QUICK_BUY_ENTRIES_KEY, serializeQuickBuyEntries(entries))
+  session.playerData.remove(handle, OLD_CUSTOMIZED_KEY)
+  session.playerData.remove(handle, OLD_ENTRIES_KEY)
+  session.playerData.save(handle)
+end
+
+local function loadStoredQuickBuy(session, handle)
+  if session.playerData.getBoolean(handle, OLD_CUSTOMIZED_KEY, false) then
+    local list = {}
+    for part in (session.playerData.getString(handle, OLD_ENTRIES_KEY, "") or ""):gmatch("[^;]+") do
+      list[#list + 1] = part
+    end
+    local entries = parseQuickBuyEntries(list)
+    writeQuickBuy(session, handle, entries)
+    return entries
+  end
+  if session.playerData.getBoolean(handle, QUICK_BUY_CUSTOMIZED_KEY, false) then
+    return parseQuickBuyEntries(session.playerData.getStringList(handle, QUICK_BUY_ENTRIES_KEY))
+  end
+  return nil
 end
 
 local function isValidQuickBuyEntry(catalog, entry)
@@ -267,15 +294,14 @@ local function containsQuickBuyEntry(entries, candidate)
   return false
 end
 
--- Mirrors legacy ShopServiceImpl.getPlayerQuickBuy: per-player customization via PersistentPlayerDataAPI, cached for the session.
 local function getPlayerQuickBuy(session, handle, catalog)
   local cached = session.state.shopQuickBuy[handle]
   if cached then return cached end
 
-  local customized = session.playerData.getBoolean(handle, "shop_quick_buy_customized", false)
+  local stored = loadStoredQuickBuy(session, handle)
   local entries = {}
-  if customized then
-    for _, entry in ipairs(parseQuickBuyEntries(session.playerData.getString(handle, "shop_quick_buy_entries", ""))) do
+  if stored then
+    for _, entry in ipairs(stored) do
       if isValidQuickBuyEntry(catalog, entry) and not containsQuickBuyEntry(entries, entry) then
         entries[#entries + 1] = entry
       end
@@ -299,9 +325,7 @@ local function savePlayerQuickBuy(session, handle, entries)
       valid[#valid + 1] = entry
     end
   end
-  session.playerData.set(handle, "shop_quick_buy_customized", true)
-  session.playerData.set(handle, "shop_quick_buy_entries", serializeQuickBuyEntries(valid))
-  session.playerData.save(handle)
+  writeQuickBuy(session, handle, valid)
   session.state.shopQuickBuy[handle] = entries
 end
 
@@ -580,7 +604,7 @@ local function menuText(path, fallback)
   return ba.config.getStringFrom("shop.yml", path, fallback)
 end
 
-local function buildContentDefinition(session, handle, cache, content)
+local function resolveContentState(session, handle, cache, content)
   local currentTierIndex = cache.tiers[content.id] or -1
   local nextTierIndex = currentTierIndex + 1
   local isMaxedPermanent = content.permanent and nextTierIndex >= #content.tiers and cache.permanentItems[content.id]
@@ -596,6 +620,11 @@ local function buildContentDefinition(session, handle, cache, content)
   end
 
   local canAfford = not maxed and calculateMoney(session, handle, displayTier.currency) >= displayTier.price
+  return displayTier, maxed, canAfford, nextTierIndex
+end
+
+local function buildContentDefinition(session, handle, cache, content)
+  local displayTier, maxed, canAfford, nextTierIndex = resolveContentState(session, handle, cache, content)
   local color = maxed and "<aqua>" or (canAfford and "<green>" or "<red>")
   local displayName = color .. content.name
 
@@ -644,6 +673,118 @@ local function buildContentDefinition(session, handle, cache, content)
   }
 end
 
+-- Bedrock forms are customised only when the server has this file in the data folder.
+local BEDROCK_FILE = "menus/bedrock/bed_wars_shop.yml"
+
+local function bedrockText(path, fallback)
+  return ba.config.getStringFrom(BEDROCK_FILE, path, fallback)
+end
+
+local function hasBedrockFile()
+  return ba.config.containsFrom(BEDROCK_FILE, "templates") or ba.config.containsFrom(BEDROCK_FILE, "content")
+end
+
+local function materialImage(material)
+  return "https://blueva.net/api/menu/items/1_21_10/minecraft_" .. material:lower() .. ".png"
+end
+
+local function fillTemplate(template, values)
+  return (template:gsub("\\n", "\n"):gsub("{[%w_]+}", values))
+end
+
+local function bedrockTitle(view)
+  local title = bedrockText("menuName", nil) or bedrockText("menu_name", nil)
+    or ba.config.getStringFrom("shop.yml", "menu_name", "<dark_gray>Item Shop")
+  return (title:gsub("{view}", function() return view end))
+end
+
+local function bedrockImage(catalog, categoryId, contentId, tierIndex, material)
+  for catIndex = 1, catalog.maxIndexScan do
+    local catBase = "shop.categories." .. catIndex
+    if bedrockText(catBase .. ".id", nil) == categoryId then
+      local image
+      if not contentId then
+        image = bedrockText(catBase .. ".image", nil)
+      else
+        for contentIndex = 1, catalog.maxIndexScan do
+          local contentBase = catBase .. ".content." .. contentIndex
+          if bedrockText(contentBase .. ".id", nil) == contentId then
+            image = bedrockText(contentBase .. ".tiers." .. tierIndex .. ".image", nil)
+            break
+          end
+        end
+      end
+      if image and image ~= "" then return image end
+      break
+    end
+  end
+  return materialImage(material)
+end
+
+function bedrockCategories(catalog)
+  if not hasBedrockFile() then return nil end
+  local sorted = {}
+  for i, cat in ipairs(catalog.categories) do sorted[i] = cat end
+  table.sort(sorted, function(a, b) return a.slot < b.slot end)
+
+  local buttons = {}
+  for _, cat in ipairs(sorted) do
+    buttons[#buttons + 1] = {
+      text = fillTemplate(bedrockText("templates.category_button.text", "<yellow>{category}</yellow>\n<gray>{items} items</gray>"), {
+        ["{category}"] = cat.name, ["{category_id}"] = cat.id, ["{items}"] = tostring(#cat.content),
+      }),
+      image = bedrockImage(catalog, cat.id, nil, nil, cat.icon),
+      actions = { "MODULE;bed_wars;shop:category:" .. cat.id },
+    }
+  end
+
+  local content = ba.config.getStringListFrom(BEDROCK_FILE, "content")
+  if #content == 0 then content = { "<white>Select a category.</white>" } end
+  return {
+    title = bedrockTitle(bedrockText("templates.categories_view", "Categories")),
+    content = content,
+    buttons = buttons,
+  }
+end
+
+function bedrockCategory(session, handle, catalog, category)
+  if not hasBedrockFile() then return nil end
+  local buttons = { {
+    text = fillTemplate(bedrockText("templates.back_button.text", "<white>← Back to categories</white>"), {}),
+    image = bedrockText("templates.back_button.image", materialImage("ARROW")),
+    actions = { "MODULE;bed_wars;shop:back" },
+  } }
+
+  local cache = getCache(session, handle)
+  for _, content in ipairs(category.content) do
+    local tier, maxed, canAfford = resolveContentState(session, handle, cache, content)
+    local status
+    if maxed then
+      status = bedrockText("templates.content.maxed_line", "<aqua>MAXED OUT</aqua>")
+    elseif canAfford then
+      status = bedrockText("templates.content.click_to_purchase_line", "<green>Click to purchase!</green>")
+    else
+      status = bedrockText("templates.content.not_enough_resources_line", "<red>Not enough resources!</red>")
+    end
+    buttons[#buttons + 1] = {
+      text = fillTemplate(bedrockText("templates.item_button.text", "{color}{item}\n<gray>{amount}x - {currency_color}{price} {currency}</gray>\n{status}"), {
+        ["{color}"] = maxed and "<aqua>" or (canAfford and "<green>" or "<red>"),
+        ["{item}"] = content.name, ["{item_id}"] = content.id, ["{amount}"] = tostring(tier.amount),
+        ["{currency_color}"] = getCurrencyColor(tier.currency), ["{price}"] = tostring(tier.price),
+        ["{currency}"] = formatCurrencyName(session, handle, tier.currency), ["{status}"] = status,
+      }),
+      image = bedrockImage(catalog, category.id, content.id, tier.tierIndex, tier.material),
+      actions = maxed and {} or { "MODULE;bed_wars;shop:buy:" .. content.id },
+    }
+  end
+
+  return {
+    title = bedrockTitle(category.name),
+    content = { "<white>" .. category.name .. "</white>" },
+    buttons = buttons,
+  }
+end
+
 local function buildNavigation(session, handle, activeCategory, catalog)
   local items = {}
   local qbActive = activeCategory == nil
@@ -680,7 +821,8 @@ local function buildNavigation(session, handle, activeCategory, catalog)
       isSelectedSep = true
     end
     items[#items + 1] = {
-      slot = slot, material = isSelectedSep and catalog.separatorSelected or catalog.separatorRegular, amount = 1,
+      slot = slot, material = isSelectedSep and catalog.separatorSelected or catalog.separatorRegular,
+      amount = isSelectedSep and catalog.separatorSelectedAmount or catalog.separatorRegularAmount,
       name = " ", lore = {}, actions = {},
     }
   end
@@ -707,6 +849,7 @@ function M.openQuickBuy(session, handle)
           local cache = getCache(session, handle)
           items[#items + 1] = buildContentDefinition(session, handle, cache, content)
           items[#items].slot = slot
+          table.insert(items[#items].lore, menuText("templates.quick_buy.remove_lore", "<dark_gray>Sneak Click to remove from Quick Buy!</dark_gray>"))
           placed = true
         end
       end
@@ -717,7 +860,7 @@ function M.openQuickBuy(session, handle)
         emptyLore = { "<red>This is a Quick Buy Slot!</red>", "<gray>Sneak Click any item in</gray>", "<gray>the shop to add it here.</gray>" }
       end
       items[#items + 1] = {
-        slot = slot, material = catalog.quickBuyEmpty, amount = 1,
+        slot = slot, material = catalog.quickBuyEmpty, amount = catalog.quickBuyEmptyAmount,
         name = menuText("templates.quick_buy.empty.name", " "), lore = emptyLore, actions = {},
       }
     end
@@ -725,7 +868,7 @@ function M.openQuickBuy(session, handle)
 
   local title = (ba.config.getStringFrom("shop.yml", "menu_name", "<dark_gray>Item Shop"))
     :gsub("{view}", menuText("templates.quick_buy.view", "Quick Buy"))
-  session.menu.open(handle, title, catalog.menuSize, items, {})
+  session.menu.open(handle, title, catalog.menuSize, items, {}, bedrockCategories(catalog))
   session.state.playersInShop[handle] = true
 end
 
@@ -738,10 +881,11 @@ function M.openCategory(session, handle, categoryId)
   local cache = getCache(session, handle)
   for _, content in ipairs(category.content) do
     items[#items + 1] = buildContentDefinition(session, handle, cache, content)
+    table.insert(items[#items].lore, menuText("templates.quick_buy.add_lore", "<dark_gray>Sneak Click to add to Quick Buy</dark_gray>"))
   end
 
   local title = (ba.config.getStringFrom("shop.yml", "menu_name", "<dark_gray>Item Shop")):gsub("{view}", category.name)
-  session.menu.open(handle, title, catalog.menuSize, items, {})
+  session.menu.open(handle, title, catalog.menuSize, items, {}, bedrockCategory(session, handle, catalog, category))
   session.state.playersInShop[handle] = true
 end
 
@@ -818,8 +962,6 @@ function M.onPlayerCloseShop(session, handle)
   session.state.playersInShop[handle] = nil
 end
 
--- Mirrors legacy ShopServiceImpl.handleShopShiftClick: shift-click in a category adds that content
--- to the first free Quick Buy slot, shift-click in the Quick Buy view removes that slot's entry.
 function M.handleShopShiftClick(session, handle, slot)
   if not M.isPlayerInShop(session, handle) then return false end
   lastShiftClick[handle] = os.clock()

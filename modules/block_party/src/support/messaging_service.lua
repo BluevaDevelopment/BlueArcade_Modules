@@ -72,14 +72,14 @@ end
 
 function M.sendRoundStarting(session, round)
   for _, handle in ipairs(session.players()) do
-    session.messages.sendRaw(handle, string.gsub(session.config.translation(handle, "messages.round.starting"), "{bp_round}", tostring(round)))
+    session.messages.sendRaw(handle, (string.gsub(session.config.translation(handle, "messages.round.starting"), "{bp_round}", tostring(round))))
   end
 end
 
 function M.sendRoundReveal(session, targetMaterial)
   local blockName = M.formatMaterialName(targetMaterial)
   for _, handle in ipairs(session.players()) do
-    session.messages.sendRaw(handle, string.gsub(session.config.translation(handle, "messages.round.reveal"), "{block}", blockName))
+    session.messages.sendRaw(handle, (string.gsub(session.config.translation(handle, "messages.round.reveal"), "{block}", blockName)))
   end
 end
 

@@ -6,8 +6,6 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- Mirrors legacy GuessTheBuildThemeService.java. openThemeSelectionMenu takes an explicit onSelect
--- callback (mirroring Java's Consumer<GuessTheme>), invoked later from handleThemeAction once clicked.
 local M = {}
 
 local DIFFICULTY_POINTS = { EASY = 1, MEDIUM = 2, HARD = 3 }
@@ -73,7 +71,8 @@ end
 local function buildItemDefinition(session, builderHandle, theme, labelKey)
   local label = session.config.translation(builderHandle, labelKey) or theme.difficulty
   local points = tostring(DIFFICULTY_POINTS[theme.difficulty])
-  local name = label:gsub("{theme}", theme.names[1]):gsub("{points}", points)
+  local themeName = theme.names[1]
+  local name = label:gsub("{theme}", function() return themeName end):gsub("{points}", points)
 
   local lore = { "<gray>" .. table.concat(theme.names, ", ") .. "</gray>", "" }
   local pointsLore = session.config.translation(builderHandle, "theme_selection.points_lore")
@@ -81,8 +80,6 @@ local function buildItemDefinition(session, builderHandle, theme, labelKey)
     lore[#lore + 1] = pointsLore:gsub("{points}", points)
   end
 
-  -- The "MODULE;" prefix is stripped by Core's MenuActionExecutor before ba.menu.onAction sees the
-  -- payload - matches legacy GuessTheBuildModule's own item action strings.
   return {
     material = "PAPER",
     amount = 1,
@@ -123,7 +120,16 @@ function M.openThemeSelectionMenu(session, builderHandle, playedThemes, onSelect
     end
   end
 
-  session.menu.open(builderHandle, title, 27, items, {})
+  local bedrock = {
+    title = title,
+    content = { "<gray>Select a difficulty to reveal your secret theme.</gray>" },
+    buttons = {
+      { text = easyItem.name, actions = easyItem.actions },
+      { text = mediumItem.name, actions = mediumItem.actions },
+      { text = hardItem.name, actions = hardItem.actions },
+    },
+  }
+  session.menu.open(builderHandle, title, 27, items, {}, bedrock)
 end
 
 function M.handleThemeAction(playerHandle, action)

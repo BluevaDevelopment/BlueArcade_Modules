@@ -6,9 +6,6 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- Mirrors legacy OptionsService.java. Main/time/weather menus are built directly in Lua from the same
--- slot/material/action layout the legacy YAML menus shipped; labels stay hardcoded, matching legacy 1:1
--- (they were never routed through moduleConfig.getTranslation there either).
 local OPTIONS_SLOT = 8
 
 -- name, icon, biome - matches OptionsService.BIOMES exactly.
@@ -136,6 +133,69 @@ local function buildBiomeMenuItems(session, handle)
   return items
 end
 
+local function button(text, action, image)
+  return { text = text, image = image, actions = { "MODULE;build_battle;options " .. action } }
+end
+
+local function defaultBedrockMenu(menuId)
+  if menuId == "time" then
+    return { title = "Change Time", content = { "Select a time of day for your plot." }, buttons = {
+      button("Day", "time day"), button("Noon", "time noon"), button("Sunset", "time sunset"),
+      button("Night", "time night"), button("Midnight", "time midnight"), button("Sunrise", "time sunrise"),
+      button("Back", "menu main"),
+    } }
+  elseif menuId == "weather" then
+    return { title = "Change Weather", content = { "Select weather for your plot." }, buttons = {
+      button("Clear", "weather clear"), button("Rain", "weather rain"), button("Back", "menu main"),
+    } }
+  end
+  return { title = "Build Options", content = { "Change time, weather, floor, biome or reset your plot." }, buttons = {
+    button("Time of Day", "menu time", "https://minecraft.wiki/images/Clock_%28item%29_JE3_BE3.png?format=original"),
+    button("Weather", "menu weather", "https://minecraft.wiki/images/Water_Bucket_JE2_BE2.png?format=original"),
+    button("Change Floor", "floor"), button("Biome", "biome"), button("Particles", "particle menu"),
+    button("Player Heads", "heads menu"), button("Banner Creator", "banner"), button("Reset Plot", "reset"),
+  } }
+end
+
+local function fileItems(file)
+  local items = {}
+  for _, key in ipairs(ba.config.getKeysFrom(file, "items")) do
+    local path = "items." .. key
+    local material = ba.config.getStringFrom(file, path .. ".itemStack.material")
+    if material and ba.material.exists(material) then
+      items[#items + 1] = {
+        slot = ba.config.getIntFrom(file, path .. ".slot", -1),
+        material = material:upper(),
+        amount = math.max(1, ba.config.getIntFrom(file, path .. ".itemStack.amount", 1)),
+        name = ba.config.getStringFrom(file, path .. ".name", ""),
+        lore = ba.config.getStringListFrom(file, path .. ".lore"),
+        actions = ba.config.getStringListFrom(file, path .. ".actions"),
+      }
+    end
+  end
+  return items
+end
+
+local function fileBedrockMenu(file)
+  local buttons = {}
+  for _, key in ipairs(ba.config.getKeysFrom(file, "buttons")) do
+    local path = "buttons." .. key
+    local text = ba.config.getStringFrom(file, path .. ".text")
+    if text then
+      buttons[#buttons + 1] = {
+        text = text,
+        image = ba.config.getStringFrom(file, path .. ".image"),
+        actions = ba.config.getStringListFrom(file, path .. ".actions"),
+      }
+    end
+  end
+  return {
+    title = ba.config.getStringFrom(file, "menuName", ""),
+    content = ba.config.getStringListFrom(file, "content"),
+    buttons = buttons,
+  }
+end
+
 function M.openMenu(session, handle, menuId)
   local title, items, size
   if menuId == "time" then
@@ -147,10 +207,23 @@ function M.openMenu(session, handle, menuId)
   else
     return false
   end
-  if session then
-    return session.menu.open(handle, title, size, items, {})
+  local javaFile = "menus/java/build_battle_options_" .. menuId .. ".yml"
+  if ba.config.containsFrom(javaFile, "items") then
+    title = ba.config.getStringFrom(javaFile, "menuName", "")
+    size = ba.config.getIntFrom(javaFile, "menuSize", 9)
+    items = fileItems(javaFile)
   end
-  return ba.menu.open(handle, title, size, items, {})
+  local bedrockFile = "menus/bedrock/build_battle_options_" .. menuId .. ".yml"
+  local bedrock
+  if ba.config.containsFrom(bedrockFile, "buttons") then
+    bedrock = fileBedrockMenu(bedrockFile)
+  else
+    bedrock = defaultBedrockMenu(menuId)
+  end
+  if session then
+    return session.menu.open(handle, title, size, items, {}, bedrock)
+  end
+  return ba.menu.open(handle, title, size, items, {}, bedrock)
 end
 
 function M.openMenuById(session, handle, menuId)
@@ -235,6 +308,7 @@ local function enterFloorChangeMode(session, handle)
     return
   end
   session.state.floorChangeMode[handle] = true
+  session.player.closeInventory(handle)
   sendMessage(session, handle, "options.messages.floor_mode_entered")
 end
 
@@ -290,6 +364,7 @@ local function resetPlot(session, handle, plotService)
     end
   end
   plotService.regeneratePlotFloor(session, plot)
+  session.player.closeInventory(handle)
   sendMessage(session, handle, "options.messages.plot_reset")
 end
 
@@ -299,7 +374,7 @@ local function openBiomeMenu(session, handle)
     return
   end
   local title = session.config.translation(handle, "options.biome.title") or "Select Biome"
-  session.menu.open(handle, title, 27, buildBiomeMenuItems(session, handle), {})
+  session.menu.open(handle, title, 18, buildBiomeMenuItems(session, handle), {})
 end
 
 local function selectBiome(session, handle, biomeName)
@@ -318,6 +393,11 @@ local function selectBiome(session, handle, biomeName)
       for z = minZ, maxZ do
         session.world.setBiome(x, y, z, biomeName)
       end
+    end
+  end
+  for cx = minX // 16, maxX // 16 do
+    for cz = minZ // 16, maxZ // 16 do
+      session.world.refreshChunk(cx, cz)
     end
   end
   sendMessage(session, handle, "options.messages.biome_changed")

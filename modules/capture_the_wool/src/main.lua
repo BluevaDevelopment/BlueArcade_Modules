@@ -38,6 +38,9 @@ function M.onLoad()
   voteService.registerWaitingItem()
   voteService.registerClickHandler()
 
+  ba.menu.registerMenuIdAlias("capture")
+  ba.menu.onOpenById(voteService.openMenuById)
+
   -- payload is "menu <category>" / "vote <category> <option>" with the "MODULE;capture_the_wool;" prefix already stripped.
   ba.menu.onAction(function(playerHandle, payload)
     if not payload or payload == "" then
@@ -88,6 +91,7 @@ function M.onDisable()
   for _, session in ipairs(ba.session.all()) do
     gameManager.handleDisableCleanup(session)
   end
+  ba.items.unregisterWaitingItem("capture_the_wool_vote_settings")
 end
 
 function M.getCustomPlaceholders(session, handle)

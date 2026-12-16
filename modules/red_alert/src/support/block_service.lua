@@ -34,7 +34,9 @@ end
 function M.cacheSettings(session)
   local stageMaterials = {}
   for i, path in ipairs(STAGE_PATHS) do
-    stageMaterials[i] = string.upper(session.config.getString(path) or STAGE_DEFAULTS[i])
+    local name = session.config.getString(path)
+    if name == nil or not ba.material.exists(name) then name = STAGE_DEFAULTS[i] end
+    stageMaterials[i] = string.upper(name)
   end
 
   local trailHoldInterval = math.max(1, session.config.getInt("trail_mode.hold_interval_ticks", 12))
@@ -70,11 +72,18 @@ function M.cacheSettings(session)
   }
 end
 
--- No static-arena FloorRegion fallback here (unlike legacy's findFloorBounds) - a .bamodule arena
--- is always dynamic and always writes game.floor.bounds itself.
 function M.cacheFloorBounds(session)
-  session.state.floorMin = session.dataAccess.getGameLocation("game.floor.bounds.min")
-  session.state.floorMax = session.dataAccess.getGameLocation("game.floor.bounds.max")
+  local min = session.dataAccess.getGameLocation("game.floor.bounds.min")
+  local max = session.dataAccess.getGameLocation("game.floor.bounds.max")
+  if min == nil or max == nil then
+    min, max = nil, nil
+    local floors = session.arena.floors()
+    if floors ~= nil and floors[1] ~= nil then
+      min, max = floors[1].min, floors[1].max
+    end
+  end
+  session.state.floorMin = min
+  session.state.floorMax = max
 end
 
 local function floorBoundsRange(session)
@@ -185,11 +194,11 @@ local function progressBlock(session, x, y, z, key, currentTick, targetStage, tr
       end
     end
 
-    session.world.setBlockType(x, y, z, "AIR")
     if settings.fallingBlocksEnabled and currentType ~= "AIR" then
       local shardLocation = { x = x + 0.5, y = y + 0.1, z = z + 0.5, yaw = 0, pitch = 0 }
-      fallingBlockService.spawnFallingShard(session, shardLocation, currentType)
+      fallingBlockService.spawnFallingShard(session, shardLocation, { x = x, y = y, z = z })
     end
+    session.world.setBlockType(x, y, z, "AIR")
     if settings.particlesEnabled then
       local particleLocation = { x = x + 0.5, y = y + 0.5, z = z + 0.5, yaw = 0, pitch = 0 }
       if not session.world.spawnParticleAt(particleLocation, settings.decayParticle, settings.particleCount,

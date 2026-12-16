@@ -6,8 +6,6 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- ArenaState.java isn't a separate file here - it's a plain session.state table, same convention as guess_the_build.
--- migrateSpawnsToDisk and the generic-spawns fallback aren't ported (documented simplification, see docs/BAMODULE_STATUS.md) - lucky_pillars ships disabledRequirements=["SPAWNS"], so a configured arena always has team spawns.
 local combatService = require("support.combat_service")
 local outcomeService = require("support.outcome_service")
 local spawnCageService = require("support.spawn_cage_service")
@@ -64,7 +62,9 @@ local function loadTeamSpawns(session)
 
   local spawnBase = resolveDataBasePath(session, "team_spawns")
   local teamIndex = 1
-  for _, team in ipairs(session.teams.all()) do
+  local foundAny = false
+  local teams = session.teams.all()
+  for _, team in ipairs(teams) do
     local teamId = team.id
     if teamId and teamId ~= "" then
       teamId = teamId:lower()
@@ -82,10 +82,19 @@ local function loadTeamSpawns(session)
         local spawn = session.dataAccess.getGameLocation(resolvedPath)
         if spawn then
           session.state.teamSpawns[teamId] = spawn
+          foundAny = true
         end
       end
     end
     teamIndex = teamIndex + 1
+  end
+
+  if not foundAny then
+    for i, spawn in ipairs(session.arena.spawns()) do
+      local team = teams[i]
+      local teamId = (team and team.id and team.id ~= "") and team.id:lower() or tostring(i)
+      session.state.teamSpawns[teamId] = spawn
+    end
   end
 end
 
@@ -170,7 +179,6 @@ function M.startGame(session)
 end
 
 function M.handleCountdownTick(session, secondsLeft)
-  -- {game_display_name} resolves to module.toml's fixed name, not a per-locale translation - matches legacy's moduleInfo.getName() usage.
   for _, handle in ipairs(session.players()) do
     session.sounds.play(handle, session.coreConfig.getSound("sounds.starting_game.countdown"))
     local title = (session.coreConfig.language(handle, "titles.starting_game.title") or "")
@@ -262,7 +270,9 @@ end
 function M.getPlayersSortedByKills(session, candidates, limit)
   local entries = {}
   for _, handle in ipairs(candidates) do
-    entries[#entries + 1] = { handle = handle, kills = M.getPlayerKills(session, handle) }
+    if session.player.isOnline(handle) then
+      entries[#entries + 1] = { handle = handle, kills = M.getPlayerKills(session, handle) }
+    end
   end
   table.sort(entries, function(a, b)
     if a.kills ~= b.kills then
@@ -495,7 +505,6 @@ end
 local function applyUltraJumpModifier(session)
   for _, handle in ipairs(session.players()) do
     session.player.addPotionEffect(handle, "JUMP_BOOST", 999999, 4)
-    session.player.addPotionEffect(handle, "JUMP", 999999, 4)
   end
 end
 
@@ -610,7 +619,6 @@ local function applyModifier(session)
   elseif modifier == "rising_lava" then
     startRisingLava(session)
   end
-  -- "speed" has no direct effect here - it halves the item-distribution interval instead, see startItemDistribution below.
 end
 
 local function isHiddenOrCreativeItem(material)
@@ -657,7 +665,12 @@ local function giveItemToPlayer(session, handle, material)
       return
     end
   end
-  session.world.dropItemAt(session.player.location(handle), material, 1)
+  -- A full inventory can still have room in a partial stack.
+  local before = session.player.countItem(handle, material)
+  session.player.giveItem(handle, material, 1)
+  if session.player.countItem(handle, material) == before then
+    session.world.dropItemAt(session.player.location(handle), material, 1)
+  end
 end
 
 local function distributeRandomItem(session)
@@ -703,6 +716,10 @@ local function startItemDistribution(session)
 end
 
 function M.beginPlaying(session)
+  if #session.alivePlayers() == 0 and #session.players() > 0 then
+    session.resyncPlayers()
+  end
+
   local fallProtectionSeconds = math.max(0, session.config.getInt("spawn_protection.fall_damage_seconds", 5))
   for _, handle in ipairs(session.players()) do
     session.player.setGameMode(handle, "SURVIVAL")
@@ -756,7 +773,6 @@ function M.finishGame(session)
   end
 end
 
--- Mirrors legacy LuckyPillarsGame.shutdown(): cancel tasks, remove cages, reset world/hearts, clear (not drop) inventories - no stats.
 function M.handleDisableCleanup(session)
   session.scheduler.cancelArenaTasks()
   spawnCageService.removeCages(session)

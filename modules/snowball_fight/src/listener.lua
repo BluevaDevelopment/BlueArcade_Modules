@@ -50,7 +50,7 @@ function M.register()
     gameManager.handleSnowballHit(session, e.shooter)
   end)
 
-  ba.events.on("player_damage_by_entity", function(session, e)
+  ba.events.on("player_damage_by_entity_raw", function(session, e)
     if e.target == nil then return end
 
     if e.projectileType == nil then

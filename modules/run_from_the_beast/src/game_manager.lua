@@ -114,6 +114,7 @@ local function preparePlayers(session)
       loadoutService.giveItems(session, handle, "items.starting_items")
       checkpointService.giveCheckpointItems(session, handle)
     end
+    session.scoreboard.clearFinal(handle)
     session.scoreboard.showModule(handle)
   end
 
@@ -430,7 +431,6 @@ function M.onEnd(session)
   end
 end
 
--- Mirrors legacy RunFromTheBeastGameManager.onDisable(): same reset as onEnd minus the games_played stat.
 function M.handleDisableCleanup(session)
   session.scheduler.cancelArenaTasks()
   cageService.restoreCage(session)
@@ -439,11 +439,14 @@ function M.handleDisableCleanup(session)
   disguiseService.remove(session, M.getBeast(session))
   storeService.restoreShredderTraps(session)
   distanceService.resetDistanceBars(session)
+  for _, handle in ipairs(session.players()) do
+    session.scoreboard.clearFinal(handle)
+  end
 end
 
 function M.handleShredderPlaced(session, e)
   if isBeast(session, e.player) then
-    storeService.registerShredderTrap(session, e.location)
+    storeService.registerShredderTrap(session, e.location, e.replacedType())
   end
 end
 

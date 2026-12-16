@@ -6,7 +6,6 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- Cage skin now resolves via the real StoreAPI binding, falling back to cage.yml's default_cage when unconfigured/unselected. resolveCageOwners/resolveTeamCageOwners aren't ported - confirmed dead code (buildCages never calls them).
 local M = {}
 
 local MAX_DISTANCE_SQUARED = 2.25
@@ -16,7 +15,6 @@ local function squaredDistance(a, b)
   return dx * dx + dy * dy + dz * dz
 end
 
--- Block-coordinate key (matches legacy ArenaState.toKey) - read and write must floor consistently or a caged spawn won't be recognised for a second player.
 local function blockKey(location)
   return math.floor(location.x) .. ":" .. math.floor(location.y) .. ":" .. math.floor(location.z)
 end
@@ -30,6 +28,9 @@ local function resolveCageDefinition(session, handle)
   end
   local base = "cages." .. cageId
   local material = session.config.getStringFrom("cage.yml", base .. ".material", "GLASS")
+  if not ba.material.exists(material) then
+    material = "GLASS"
+  end
   local headClear = session.config.getBooleanFrom("cage.yml", base .. ".head_clear", false)
   return { material = material, headClear = headClear }
 end
@@ -82,6 +83,9 @@ function M.buildCages(session)
   local spawns = {}
   for _, location in pairs(session.state.teamSpawns) do
     spawns[#spawns + 1] = location
+  end
+  if #spawns == 0 then
+    spawns = session.arena.spawns()
   end
 
   for _, handle in ipairs(players) do

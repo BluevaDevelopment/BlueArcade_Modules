@@ -20,7 +20,6 @@ local function buildBeastWeights(session, candidates)
   return weights
 end
 
--- Weighted pick via the real StoreAPI beast-pass bonus; degrades to uniform weights when unconfigured, matching legacy's own storeAPI==null fallback.
 function M.selectBeast(session)
   local candidates = session.players()
   if #candidates == 0 then
@@ -54,15 +53,23 @@ function M.selectBeast(session)
 end
 
 function M.getBeast(session)
-  return session.state.beastId
+  local beastId = session.state.beastId
+  if beastId == nil then
+    return nil
+  end
+  for _, handle in ipairs(session.players()) do
+    if handle == beastId then
+      return handle
+    end
+  end
+  return nil
 end
 
--- The vanilla scoreboard-team red tint legacy also applies isn't ported - no raw scoreboard-team
--- binding exists; the beast still glows white via the real GLOWING effect, just not red-tinted.
 function M.applyBeastGlow(session, beast)
   if not beast then
     return
   end
+  session.player.setGlowColor(beast, "RED")
   local durationSeconds = math.max(session.state.timeLeftSeconds, 0) + 30
   session.player.addPotionEffect(beast, "GLOWING", durationSeconds * 20, 0)
 end
@@ -71,6 +78,7 @@ function M.removeBeastGlow(session)
   local beast = M.getBeast(session)
   if beast then
     session.player.removePotionEffect(beast, "GLOWING")
+    session.player.setGlowColor(beast, nil)
   end
 end
 

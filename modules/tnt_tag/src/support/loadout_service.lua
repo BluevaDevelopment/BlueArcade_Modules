@@ -16,12 +16,21 @@ local function splitColon(text)
   return parts
 end
 
+local function toInt(text)
+  if text == nil then return nil end
+  local n = tonumber(text)
+  if n == nil or n ~= math.floor(n) then return nil end
+  return math.floor(n)
+end
+
 local function applyEffects(session, handle, path)
   local effects = session.config.getStringList(path)
   for _, effectString in ipairs(effects) do
     local parts = splitColon(effectString)
-    if #parts >= 3 then
-      session.player.addPotionEffect(handle, parts[1], tonumber(parts[2]), tonumber(parts[3]))
+    local duration = toInt(parts[2])
+    local amplifier = toInt(parts[3])
+    if #parts >= 3 and duration ~= nil and amplifier ~= nil then
+      session.player.addPotionEffect(handle, parts[1], duration, amplifier)
     end
   end
 end
@@ -42,8 +51,11 @@ local function giveStartingItems(session, handle)
     local parts = splitColon(itemString)
     if #parts >= 2 then
       local slotNumber = -1
-      if #parts >= 3 then slotNumber = tonumber(parts[3]) end
-      session.player.giveItem(handle, parts[1], tonumber(parts[2]), slotNumber)
+      if #parts >= 3 then slotNumber = toInt(parts[3]) end
+      local amount = toInt(parts[2])
+      if amount ~= nil and slotNumber ~= nil then
+        session.player.giveItem(handle, parts[1], amount, slotNumber)
+      end
     end
   end
 end

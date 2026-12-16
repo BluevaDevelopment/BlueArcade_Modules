@@ -6,7 +6,6 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- Mirrors legacy SpeedBuildersScoreboardService.java.
 local M = {}
 
 local function formatCountdownTime(seconds)

@@ -16,7 +16,8 @@ function M.register()
 
     if session.phase() ~= "PLAYING" then
       if not session.isInsideBounds(e.to) then
-        session.respawnPlayer(e.player)
+        local spawn = session.arena.randomSpawn()
+        if spawn ~= nil then session.player.teleport(e.player, spawn) end
       end
       return
     end
@@ -42,8 +43,6 @@ function M.register()
     e:cancel()
   end)
 
-  -- the shared dispatch fires this for PvP hits too (EntityDamageByEntityEvent shares
-  -- EntityDamageEvent's handler list) - only cancel FALL here, PvP is handled above.
   ba.events.on("player_damage", function(session, e)
     if e.cause ~= "FALL" then return end
     if session.isPlaying(e.player) then e:cancel() end

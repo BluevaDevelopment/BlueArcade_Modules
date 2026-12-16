@@ -6,10 +6,6 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- Mirrors legacy BannerCreatorService.java + BannerBuilderState.java + BannerPatternUtil.java. Unlike
--- legacy's live-composited preview icons, menu icons here just show a plain banner with the pattern/color
--- name in the label - MenuBinding's item table has no path for arbitrary ItemMeta injection. The real
--- composited banner is still built correctly server-side by BannerItemFactory on creation.
 local DYE_COLORS = {
   "WHITE", "ORANGE", "MAGENTA", "LIGHT_BLUE", "YELLOW", "LIME", "PINK", "GRAY",
   "LIGHT_GRAY", "CYAN", "PURPLE", "BLUE", "BROWN", "GREEN", "RED", "BLACK",
@@ -68,6 +64,15 @@ local function getBuilder(session, handle)
   return builder
 end
 
+local function withLayer(layers, color, pattern)
+  local result = {}
+  for i, layer in ipairs(layers) do
+    result[i] = layer
+  end
+  result[#result + 1] = { color = color, pattern = pattern }
+  return result
+end
+
 local function backItem(session, handle, action)
   return {
     slot = BACK_SLOT, material = "ARROW", amount = 1,
@@ -106,6 +111,7 @@ end
 function M.openLayerMenu(session, handle)
   local builder = getBuilder(session, handle)
   local items = {}
+  local previews = {}
   local slot = 0
   for _, pattern in ipairs(PATTERN_NAMES) do
     if slot == BACK_SLOT or slot == CREATE_SLOT then
@@ -119,6 +125,7 @@ function M.openLayerMenu(session, handle)
       name = "<white>" .. formatEnumName(pattern), lore = { "<gray>Click to add this pattern.</gray>" },
       actions = { "MODULE;build_battle;options banner pattern " .. pattern },
     }
+    previews[slot] = withLayer(builder.layers, contrastColor(builder.baseColor), pattern)
     slot = slot + 1
   end
   items[#items + 1] = backItem(session, handle, "CLOSE")
@@ -126,11 +133,17 @@ function M.openLayerMenu(session, handle)
 
   local title = session.config.translation(handle, "options.banner.layer_title") or "Banner Pattern"
   session.menu.open(handle, title, 54, items, {})
+  previews[CREATE_SLOT] = builder.layers
+  for previewSlot, layers in pairs(previews) do
+    session.player.setOpenBanner(handle, previewSlot, builder.baseColor or "WHITE", layers)
+  end
 end
 
 function M.openLayerColorMenu(session, handle)
   local builder = getBuilder(session, handle)
   local items = {}
+  local previews = {}
+  local last = builder.layers[#builder.layers]
   local slot = 0
   for _, color in ipairs(DYE_COLORS) do
     if slot == BACK_SLOT or slot == CREATE_SLOT then
@@ -144,6 +157,9 @@ function M.openLayerColorMenu(session, handle)
       lore = { "<gray>Click to use this color.</gray>" },
       actions = { "MODULE;build_battle;options banner pattern_color " .. color },
     }
+    if last then
+      previews[slot] = withLayer(builder.layers, color, last.pattern)
+    end
     slot = slot + 1
   end
   items[#items + 1] = backItem(session, handle, "CLOSE")
@@ -151,6 +167,10 @@ function M.openLayerColorMenu(session, handle)
 
   local title = session.config.translation(handle, "options.banner.layer_color_title") or "Pattern Color"
   session.menu.open(handle, title, 54, items, {})
+  previews[CREATE_SLOT] = builder.layers
+  for previewSlot, layers in pairs(previews) do
+    session.player.setOpenBanner(handle, previewSlot, builder.baseColor or "WHITE", layers)
+  end
 end
 
 local function selectBaseColor(session, handle, color)
@@ -183,7 +203,6 @@ local function createFinalBanner(session, handle)
   session.state.bannerBuilder[handle] = nil
 end
 
--- args[2] nil (bare "options banner") re-enters the wizard from the top, matching legacy.
 function M.handleModuleAction(session, handle, args)
   local action = args[2] and args[2]:lower()
   if not action then

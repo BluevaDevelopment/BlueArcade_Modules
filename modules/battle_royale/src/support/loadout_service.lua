@@ -6,8 +6,14 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- applyRespawnEffects isn't ported - confirmed dead code in the legacy source (defined, never called).
 local M = {}
+
+local function parseInt(value)
+  if value and value:match("^[+-]?%d+$") then
+    return math.tointeger(tonumber(value))
+  end
+  return nil
+end
 
 function M.giveStartingItems(session, handle)
   for _, itemStr in ipairs(session.config.getStringList("items.starting_items")) do
@@ -16,9 +22,9 @@ function M.giveStartingItems(session, handle)
       parts[#parts + 1] = part
     end
     if #parts >= 2 then
-      local amount = tonumber(parts[2])
+      local amount = parseInt(parts[2])
       local slot = -1
-      if parts[3] then slot = tonumber(parts[3]) end
+      if parts[3] then slot = parseInt(parts[3]) end
       if amount and slot then
         session.player.giveItem(handle, parts[1], amount, slot)
       end
@@ -33,8 +39,8 @@ local function applyEffects(session, handle, path)
       parts[#parts + 1] = part
     end
     if #parts >= 3 then
-      local duration = tonumber(parts[2])
-      local amplifier = tonumber(parts[3])
+      local duration = parseInt(parts[2])
+      local amplifier = parseInt(parts[3])
       if duration and amplifier then
         session.player.addPotionEffect(handle, parts[1], duration, amplifier)
       end

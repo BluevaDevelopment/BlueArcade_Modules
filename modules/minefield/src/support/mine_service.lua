@@ -51,7 +51,7 @@ local function getPlateMaterials(session)
   local plates = {}
   for _, name in ipairs(names) do
     local upper = string.upper(name)
-    if string.sub(upper, -14) == "PRESSURE_PLATE" then
+    if string.sub(upper, -14) == "PRESSURE_PLATE" and ba.material.exists(upper) then
       plates[#plates + 1] = upper
     end
   end
@@ -129,8 +129,6 @@ end
 local function hasMineImmunity(session, handle)
   local until_ = session.state.mineImmunity[handle]
   if until_ == nil then return false end
-  -- os.clock() is used since immunity_millis (1200ms default) needs sub-second precision that
-  -- os.time() can't provide, same reasoning as traffic_light's pushback window.
   if os.clock() > until_ then
     session.state.mineImmunity[handle] = nil
     return false

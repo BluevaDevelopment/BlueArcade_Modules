@@ -287,7 +287,7 @@ end
 
 function M.resolveDeathBlock(session)
   local deathBlockName = session.dataAccess.getGameDataString("basic.death_block")
-  if deathBlockName ~= nil then
+  if deathBlockName ~= nil and ba.material.exists(deathBlockName) then
     return string.upper(deathBlockName)
   end
   return "BARRIER"

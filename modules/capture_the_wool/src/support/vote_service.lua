@@ -6,8 +6,7 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- Mirrors legacy CaptureTheWoolVoteService.java. Menus use "MODULE;capture_the_wool;..." actions instead of the legacy
--- YAMLs' "OPEN;<menuId>", since a Lua-built menu is never registered under a static menu id for OPEN; to reach.
+local CustomMenu = require("support.custom_menu")
 local VoteState = require("support.vote_state")
 
 local M = {}
@@ -27,28 +26,47 @@ local CATEGORY_OPTION_SET = {
   weather = { sunny = true, rainy = true },
 }
 
--- Slot/material layout matches the legacy menu YAMLs exactly.
-local MAIN_MENU_BUTTONS = {
-  { category = "hearts", slot = 11, material = "APPLE", nameKey = "votes.menu.main.hearts_name" },
-  { category = "time", slot = 13, material = "CLOCK", nameKey = "votes.menu.main.time_name" },
-  { category = "weather", slot = 15, material = "WATER_BUCKET", nameKey = "votes.menu.main.weather_name" },
+local IMAGE_BASE = "https://blueva.net/api/menu/items/1_21_10/minecraft_"
+
+local MAIN_MENU_TITLE = "<aqua>Capture The Wool vote settings</aqua>"
+local MAIN_MENU_INFO = {
+  "<gray>Vote for the match setup before it starts.</gray>",
+  "<gray>Your votes are shared with everyone.</gray>",
 }
 
-local CATEGORY_MENU_ITEMS = {
+local MAIN_MENU_BUTTONS = {
+  { category = "hearts", slot = 11, material = "APPLE", name = "<red>Hearts</red>", bedrockText = "<red>Hearts</red>" },
+  { category = "time", slot = 13, material = "CLOCK", name = "<yellow>Time of day</yellow>", bedrockText = "<yellow>Time</yellow>" },
+  { category = "weather", slot = 15, material = "WATER_BUCKET", name = "<blue>Weather</blue>", bedrockText = "<blue>Weather</blue>" },
+}
+
+local CATEGORY_MENUS = {
   hearts = {
-    { option = "10", slot = 10, material = "REDSTONE", color = "white" },
-    { option = "20", slot = 13, material = "GOLDEN_APPLE", color = "yellow" },
-    { option = "30", slot = 16, material = "ENCHANTED_GOLDEN_APPLE", color = "light_purple" },
+    title = "<red>Vote hearts</red>",
+    content = "<gray>Select the max hearts for the match.</gray>",
+    items = {
+      { option = "10", slot = 10, material = "REDSTONE", name = "<white>10 hearts</white>", lore = "<gray>Classic Capture The Wool health.</gray>" },
+      { option = "20", slot = 13, material = "GOLDEN_APPLE", name = "<yellow>20 hearts</yellow>", lore = "<gray>Longer fights and more clutch plays.</gray>" },
+      { option = "30", slot = 16, material = "ENCHANTED_GOLDEN_APPLE", name = "<light_purple>30 hearts</light_purple>", lore = "<gray>Extra tanky battles.</gray>" },
+    },
   },
   time = {
-    { option = "day", slot = 10, material = "SUNFLOWER", color = "yellow" },
-    { option = "sunset", slot = 12, material = "ORANGE_DYE", color = "gold" },
-    { option = "night", slot = 14, material = "END_ROD", color = "blue" },
-    { option = "sunrise", slot = 16, material = "YELLOW_DYE", color = "yellow" },
+    title = "<yellow>Vote time</yellow>",
+    content = "<gray>Pick the time of day.</gray>",
+    items = {
+      { option = "day", slot = 10, material = "SUNFLOWER", name = "<yellow>Day</yellow>", lore = "<gray>Clear daylight visibility.</gray>" },
+      { option = "sunset", slot = 12, material = "ORANGE_DYE", name = "<gold>Sunset</gold>", lore = "<gray>Warm evening lighting.</gray>" },
+      { option = "night", slot = 14, material = "END_ROD", name = "<blue>Night</blue>", lore = "<gray>Dark, tense battles.</gray>" },
+      { option = "sunrise", slot = 16, material = "YELLOW_DYE", name = "<yellow>Sunrise</yellow>", lore = "<gray>Early morning glow.</gray>" },
+    },
   },
   weather = {
-    { option = "sunny", slot = 11, material = "SUNFLOWER", color = "yellow" },
-    { option = "rainy", slot = 15, material = "WATER_BUCKET", color = "blue" },
+    title = "<blue>Vote weather</blue>",
+    content = "<gray>Choose the match weather.</gray>",
+    items = {
+      { option = "sunny", slot = 11, material = "SUNFLOWER", name = "<yellow>Sunny</yellow>", lore = "<gray>Clear skies.</gray>" },
+      { option = "rainy", slot = 15, material = "WATER_BUCKET", name = "<blue>Rainy</blue>", lore = "<gray>Stormy atmosphere.</gray>" },
+    },
   },
 }
 
@@ -61,7 +79,7 @@ local function translate(session, handle, key)
   if session then
     return session.config.translation(handle, key)
   end
-  return ba.config.translation(nil, key)
+  return ba.config.translation(handle, key)
 end
 
 local function isOptionValid(category, option)
@@ -83,10 +101,6 @@ end
 
 local function getOptionLabel(session, handle, category, option)
   return translate(session, handle, "votes.labels.options." .. category .. "." .. option) or option
-end
-
-local function getOptionLore(session, handle, category, option)
-  return translate(session, handle, "votes.labels.option_lore." .. category .. "." .. option) or ""
 end
 
 local function formatVoteMessage(session, key, category, option)
@@ -255,6 +269,8 @@ function M.applyVotes(session)
   local rainy = weather == "rainy"
   session.world.setStorm(rainy)
   session.world.setThundering(false)
+  session.world.setWeatherDuration(rainy and 24000 or 0)
+  session.world.setThunderDuration(0)
 end
 
 local function broadcastResultForCategory(session, voteState, category, messageKey)
@@ -283,92 +299,100 @@ function M.broadcastVoteResults(session)
   broadcastResultForCategory(session, voteState, "weather", "votes.messages.selected.weather")
 end
 
-local function buildMainMenuItems(session, handle, voteState)
-  local items = {}
+local function image(material)
+  return IMAGE_BASE .. material:lower() .. ".png"
+end
 
-  items[#items + 1] = {
-    slot = 4,
-    material = "BOOK",
-    amount = 1,
-    name = translate(session, handle, "votes.menu.main.info_name") or "",
-    lore = session and session.config.translationList(handle, "votes.menu.main.info_lore") or ba.config.translationList(nil, "votes.menu.main.info_lore"),
-    actions = {},
+local function buildMainMenu(session, handle, voteState)
+  local items = {
+    { slot = 4, material = "BOOK", amount = 1, name = "<yellow>Match settings</yellow>", lore = MAIN_MENU_INFO, actions = {} },
   }
+  local buttons = {}
 
   for _, button in ipairs(MAIN_MENU_BUTTONS) do
-    local yourVote = translate(session, handle, "votes.messages.your_vote")
     local playerVote = VoteState.getPlayerVote(voteState, handle, button.category)
-    local voteLine = yourVote and yourVote:gsub("{option}", playerVote and getOptionLabel(session, handle, button.category, playerVote) or "-") or ""
-
+    local label = playerVote and getOptionLabel(session, nil, button.category, playerVote) or "-"
+    local actions = { "MODULE;capture_the_wool;menu " .. button.category }
     items[#items + 1] = {
       slot = button.slot,
       material = button.material,
       amount = 1,
-      name = translate(session, handle, button.nameKey) or button.category,
-      lore = { voteLine, translate(session, handle, "votes.messages.click_to_vote") or "" },
-      actions = { "MODULE;capture_the_wool;menu " .. button.category },
+      name = button.name,
+      lore = { "<gray>Your vote:</gray> <white>" .. label .. "</white>", "<green>Click to vote</green>" },
+      actions = actions,
     }
+    buttons[#buttons + 1] = { text = button.bedrockText, image = image(button.material), actions = actions }
   end
 
   items[#items + 1] = {
-    slot = 22,
-    material = "BARRIER",
-    amount = 1,
-    name = translate(session, handle, "votes.menu.main.close_name") or "Close",
-    lore = { translate(session, handle, "votes.menu.main.close_lore") or "" },
-    actions = { "CLOSE" },
+    slot = 22, material = "BARRIER", amount = 1, name = "<red>Close</red>",
+    lore = { "<gray>Return to the lobby.</gray>" }, actions = { "CLOSE" },
   }
+  buttons[#buttons + 1] = { text = "<red>Close</red>", image = image("barrier"), actions = { "CLOSE" } }
 
-  return items
+  return MAIN_MENU_TITLE, items, { title = MAIN_MENU_TITLE, content = MAIN_MENU_INFO, buttons = buttons }
 end
 
-local function buildCategoryMenuItems(session, handle, voteState, category)
+local function buildCategoryMenu(voteState, category)
+  local menu = CATEGORY_MENUS[category]
   local items = {}
-  local votesCountTemplate = translate(session, handle, "votes.messages.votes_count") or ""
-  local clickToVote = translate(session, handle, "votes.messages.click_to_vote") or ""
+  local buttons = {}
 
-  for _, entry in ipairs(CATEGORY_MENU_ITEMS[category]) do
-    local votes = VoteState.getVotes(voteState, category, entry.option)
-    local votesLine = votesCountTemplate:gsub("{count}", tostring(votes))
-    local optionLore = getOptionLore(session, handle, category, entry.option)
-
+  for _, entry in ipairs(menu.items) do
+    local votes = tostring(VoteState.getVotes(voteState, category, entry.option))
+    local actions = { "MODULE;capture_the_wool;vote " .. category .. " " .. entry.option }
     items[#items + 1] = {
       slot = entry.slot,
       material = entry.material,
       amount = 1,
-      name = "<" .. entry.color .. ">" .. getOptionLabel(session, handle, category, entry.option) .. "</" .. entry.color .. ">",
-      lore = { votesLine, optionLore, clickToVote },
-      actions = { "MODULE;capture_the_wool;vote " .. category .. " " .. entry.option },
+      name = entry.name,
+      lore = { "<gray>Votes:</gray> <white>" .. votes .. "</white>", entry.lore, "<green>Click to vote</green>" },
+      actions = actions,
     }
+    buttons[#buttons + 1] = { text = entry.name .. " <gray>(" .. votes .. " votes)</gray>", image = image(entry.material), actions = actions }
   end
 
+  local back = { "MODULE;capture_the_wool;menu main" }
   items[#items + 1] = {
-    slot = 22,
-    material = "ARROW",
-    amount = 1,
-    name = translate(session, handle, "votes.menu.back_name") or "Back",
-    lore = { translate(session, handle, "votes.menu.back_lore") or "" },
-    actions = { "MODULE;capture_the_wool;menu main" },
+    slot = 22, material = "ARROW", amount = 1, name = "<gray>Back</gray>",
+    lore = { "<gray>Return to settings.</gray>" }, actions = back,
   }
+  buttons[#buttons + 1] = { text = "<gray>Back</gray>", image = image("arrow"), actions = back }
 
-  return items
+  return menu.title, items, { title = menu.title, content = { menu.content }, buttons = buttons }
+end
+
+local MENU_KEYS = {
+  main = { "info", "hearts", "time", "weather", "close" },
+  hearts = { "hearts_10", "hearts_20", "hearts_30", "back" },
+  time = { "day", "sunset", "night", "sunrise", "back" },
+  weather = { "sunny", "rainy", "back" },
+}
+
+local function menuPlaceholders(session, handle, voteState)
+  local placeholders = {}
+  for category, options in pairs(CATEGORY_OPTION_SET) do
+    local vote = VoteState.getPlayerVote(voteState, handle, category)
+    placeholders["{player_vote_" .. category .. "}"] = vote and getOptionLabel(session, nil, category, vote) or "-"
+    placeholders["{selected_" .. category .. "}"] = getOptionLabel(session, nil, category, VoteState.resolveWinner(voteState, category))
+    for option in pairs(options) do
+      placeholders["{votes_" .. category .. "_" .. option .. "}"] = tostring(VoteState.getVotes(voteState, category, option))
+    end
+  end
+  return placeholders
 end
 
 local function openMenu(session, handle, voteState, menuId)
-  local title
-  local items
-  if menuId == "hearts" or menuId == "time" or menuId == "weather" then
-    title = translate(session, handle, "votes.menu." .. menuId .. ".title") or menuId
-    items = buildCategoryMenuItems(session, handle, voteState, menuId)
+  local title, items, bedrock
+  if CATEGORY_MENUS[menuId] then
+    title, items, bedrock = buildCategoryMenu(voteState, menuId)
   else
-    title = translate(session, handle, "votes.menu.main.title") or "Capture The Wool - Votes"
-    items = buildMainMenuItems(session, handle, voteState)
+    menuId = "main"
+    title, items, bedrock = buildMainMenu(session, handle, voteState)
   end
 
-  if session then
-    return session.menu.open(handle, title, 27, items, {})
-  end
-  return ba.menu.open(handle, title, 27, items, {})
+  return CustomMenu.open(session, handle, "capture_the_wool_vote_" .. menuId, MENU_KEYS[menuId],
+    menuPlaceholders(session, handle, voteState), title, 27, items, bedrock)
 end
 
 local function mapMenuId(id)
@@ -498,13 +522,15 @@ function M.handleVoteCommandWithoutContext(handle, args)
     voteCooldowns[handle] = os.clock()
 
     if previousVote ~= option and ba.playerUtil.isInWaitingArena(handle) then
-      local message = ba.config.translation(nil, "votes.messages.broadcast")
+      local message = ba.config.translation(handle, "votes.messages.broadcast")
       if message and message ~= "" then
         message = message:gsub("{player}", ba.playerUtil.offlineName(handle) or "")
           :gsub("{category}", getCategoryLabel(nil, nil, category))
           :gsub("{option}", getOptionLabel(nil, nil, category, option))
           :gsub("{votes}", tostring(VoteState.getVotes(waiting, category, option)))
-        ba.messages.sendRaw(handle, message)
+        for _, target in ipairs(ba.playerUtil.playersInArena(arenaId)) do
+          ba.messages.sendRaw(target, message)
+        end
       end
     end
     openMenu(nil, handle, waiting, "main")
@@ -528,6 +554,23 @@ function M.handleVoteAction(handle, args)
   end
 
   return M.handleVoteCommand(session, handle, args)
+end
+
+function M.openMenuById(handle, menuId)
+  local name = menuId:gsub("^capture_the_wool_vote_", ""):gsub("^vote_", "")
+  local session = ba.session.forPlayer(handle)
+  if session and session.state and session.state.voteState then
+    return openMenu(session, handle, session.state.voteState, mapMenuId(name:lower()))
+  end
+  local arenaId = ba.playerUtil.getArena(handle)
+  local state
+  if arenaId then
+    state = getWaitingVoteState(arenaId)
+    cleanStaleVotesForArena(state, arenaId)
+  else
+    state = M.createVoteState()
+  end
+  return openMenu(nil, handle, state, mapMenuId(name:lower()))
 end
 
 function M.registerWaitingItem()

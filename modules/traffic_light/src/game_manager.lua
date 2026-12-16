@@ -52,8 +52,6 @@ end
 function M.handlePlayerFinish(session, handle)
   statsService.recordFinishCross(session, handle)
 
-  -- Same real anomaly as race: crossing the finish line never calls session.setWinner(), only
-  -- guards the "wins" stat via the arena's own internal winner flag.
   if not session.state.winnerCredited then
     session.state.winnerCredited = true
     statsService.recordWin(session, handle)
@@ -131,8 +129,6 @@ function M.handleRedLightMovement(session, handle, from, to)
   local force = session.config.getDouble("red_light.pushback.force", 1.1)
 
   if pushbackEnabled then
-    -- os.clock() is the sandbox's only sub-second clock - the default immunity window (15 ticks =
-    -- 0.75s) would round away to nothing with os.time()'s whole-second precision.
     local now = os.clock()
     local windowEnd = session.state.pushbackWindows[handle]
 
@@ -355,7 +351,6 @@ function M.handleEnd(session)
   end
 end
 
--- Mirrors legacy onDisable(): cancel tasks only, no winner, no stats.
 function M.handleDisable(session)
   session.scheduler.cancelArenaTasks()
 end

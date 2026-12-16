@@ -107,7 +107,6 @@ end
 function M.handlePlayerFinish(session, handle)
   statsService.recordFinishLineCross(session, handle)
 
-  -- Legacy never calls GameContext#setWinner here; only credits the "wins" stat once per arena.
   if not session.state.winnerCredited then
     session.state.winnerCredited = true
     statsService.recordWin(session, handle)
@@ -271,7 +270,6 @@ function M.handleEnd(session)
   end
 end
 
--- Mirrors legacy handleDisable(): cancel tasks only, no winner, no stats.
 function M.handleDisable(session)
   session.scheduler.cancelArenaTasks()
 end

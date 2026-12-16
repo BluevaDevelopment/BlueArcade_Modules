@@ -6,7 +6,6 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- Mirrors legacy StormService.java - a real per-world WorldBorder-driven shrinking storm, same WorldBorderBinding surface battle_royale already proved.
 local M = {}
 
 local WORLD_BORDER_DEFAULT_SIZE = 59999968.0

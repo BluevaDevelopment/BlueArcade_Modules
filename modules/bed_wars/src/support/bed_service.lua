@@ -152,6 +152,21 @@ function M.handleBedBreak(session, breakerHandle, x, y, z)
   return true
 end
 
+local function removeBedAndResidue(session, x, y, z)
+  if session.world.bedOtherHalf(x, y, z) then
+    session.world.removeBedPair(x, y, z)
+    return
+  end
+  for _, offset in ipairs({ { 0, -1 }, { 0, 1 }, { 1, 0 }, { -1, 0 } }) do
+    local nx, nz = x + offset[1], z + offset[2]
+    local other = session.world.bedOtherHalf(nx, y, nz)
+    if other and math.floor(other.x) == x and math.floor(other.y) == y and math.floor(other.z) == z then
+      session.world.removeBedPair(nx, y, nz)
+      return
+    end
+  end
+end
+
 function M.removeEmptyTeamBeds(session)
   if not session.teams.isEnabled() then
     return
@@ -161,7 +176,7 @@ function M.removeEmptyTeamBeds(session)
     if hasTeamAnyPlayers(session, def.teamId) then
       remaining[#remaining + 1] = def
     else
-      session.world.removeBedPair(def.x, def.y, def.z)
+      removeBedAndResidue(session, def.x, def.y, def.z)
     end
   end
   session.state.beds = remaining

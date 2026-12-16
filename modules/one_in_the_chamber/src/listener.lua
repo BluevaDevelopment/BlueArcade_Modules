@@ -96,6 +96,7 @@ function M.register()
   end)
 
   ba.events.on("player_damage", function(session, e)
+    if e.byEntity then return end
     if not session.isPlaying(e.player) then return end
 
     if session.phase() ~= "PLAYING" then

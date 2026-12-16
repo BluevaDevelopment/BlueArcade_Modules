@@ -6,8 +6,6 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- Mirrors legacy OutcomeService.java. teleportToWinnerPlot uses the winner's stored plot spawn directly
--- rather than porting Plot.findSafeTeleport's air-pocket scan - the spawn is always safe in practice.
 local PlotService = require("support.plot_service")
 
 local M = {}

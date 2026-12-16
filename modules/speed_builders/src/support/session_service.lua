@@ -6,7 +6,6 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- Mirrors legacy SpeedBuildersSessionService.java.
 local M = {}
 
 function M.resetWorldDefaults(session)
@@ -31,6 +30,7 @@ function M.clearPlayerInventories(session)
   for _, handle in ipairs(session.players()) do
     session.player.clearInventory(handle)
     session.player.clearArmor(handle)
+    session.player.giveItem(handle, "AIR", 1, 40)
   end
 end
 

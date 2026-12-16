@@ -6,8 +6,6 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- Mirrors legacy VoteState.java - a single-category "theme" vote, same shape as lucky_pillars'
--- own single-category vote_state.lua.
 local M = {}
 
 function M.new(defaultTheme)

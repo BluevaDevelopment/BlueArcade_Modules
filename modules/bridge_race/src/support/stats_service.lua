@@ -8,7 +8,6 @@
 
 local M = {}
 
--- Hardcoded label/description strings, matching legacy's own anomaly (stats.labels is never read).
 function M.registerStats()
   ba.stats.define("wins", "Wins", "Bridge Race wins")
   ba.stats.define("games_played", "Games Played", "Bridge Races played")

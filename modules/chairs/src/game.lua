@@ -147,6 +147,17 @@ local function findGroundY(session, blockX, blockZ, minY, maxY)
   return bottom
 end
 
+local function spawnSeat(session, settings, location)
+  local types = settings.seatTypes
+  while #types > 0 do
+    local index = math.random(#types)
+    local seat = session.world.spawnEntity(location, types[index])
+    if seat ~= nil then return seat end
+    table.remove(types, index)
+  end
+  return session.world.spawnEntity(location, "MINECART")
+end
+
 local function spawnSeats(session)
   local settings = session.state.settings
   local boundsMin, boundsMax = session.state.boundsMin, session.state.boundsMax
@@ -165,8 +176,7 @@ local function spawnSeats(session)
     local groundY = findGroundY(session, math.floor(x), math.floor(z), minY, maxY)
     local spawnLocation = { x = x, y = groundY + settings.spawnHeightOffset, z = z }
 
-    local seatType = settings.seatTypes[math.random(#settings.seatTypes)]
-    local seat = session.world.spawnEntity(spawnLocation, seatType)
+    local seat = spawnSeat(session, settings, spawnLocation)
     if seat ~= nil then
       session.entities.prepareRideableSeat(seat)
       session.state.activeSeats[seat] = true
@@ -175,6 +185,7 @@ local function spawnSeats(session)
 end
 
 local function cleanupSeats(session)
+  if session.state == nil then return end
   for handle, _ in pairs(session.state.activeSeats) do
     session.entities.remove(handle)
   end
@@ -278,7 +289,6 @@ function M.onEnd(session)
   end
 end
 
--- Mirrors legacy onDisable(): cancel tasks, remove seat entities - no music stop, no winner.
 function M.handleDisable(session)
   session.scheduler.cancelArenaTasks()
   cleanupSeats(session)

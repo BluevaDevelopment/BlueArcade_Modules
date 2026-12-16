@@ -8,7 +8,6 @@
 
 local fallingBlockService = require("support.falling_block_service")
 local messagingService = require("support.messaging_service")
-local musicPlaylist = require("support.music_playlist")
 local patternService = require("support.pattern_service")
 local playerEffectsService = require("support.player_effects_service")
 local powerupService = require("support.powerup_service")
@@ -70,6 +69,10 @@ local function findFloorBounds(session)
   if storedMin ~= nil and storedMax ~= nil then
     return { min = storedMin, max = storedMax }
   end
+  local floors = session.arena.floors()
+  if floors ~= nil and floors[1] ~= nil then
+    return { min = floors[1].min, max = floors[1].max }
+  end
   return nil
 end
 
@@ -130,7 +133,7 @@ local function createState(session, floor)
     displayedTime = 0,
     musicTrack = nil,
     musicPaused = false,
-    musicPlaylist = musicPlaylist,
+    musicPlaylist = session.sounds.listModuleTracks("music"),
     eliminated = {},
     fallingBlocks = {},
     activePowerups = {},
@@ -188,6 +191,7 @@ local function updateActionBars(session, state)
   state.displayedTime = showCountdown and math.max(0, ticksToSeconds(state.phaseTicksRemaining)) or 0
 
   for _, handle in ipairs(session.players()) do
+    if not session.player.isOnline(handle) then goto continue end
     local placeholders = M.getCustomPlaceholders(session, handle)
     placeholders.bp_time = showCountdown and formatSeconds(state.displayedTime) or "-"
     placeholders.bp_round = tostring(state.round)
@@ -203,6 +207,7 @@ local function updateActionBars(session, state)
 
     updateExperienceBar(session, handle, state)
     session.scoreboard.update(handle, "scoreboard.main", placeholders)
+    ::continue::
   end
 end
 
@@ -314,10 +319,12 @@ end
 
 local function evaluateSurvival(session, state)
   for _, handle in ipairs(session.alivePlayers()) do
-    local location = session.player.location(handle)
-    local belowType = session.world.blockTypeAt(math.floor(location.x), math.floor(location.y) - 1, math.floor(location.z))
-    if belowType == state.targetMaterial then
-      statsService.recordCorrectBlock(session, handle)
+    if session.player.isOnline(handle) then
+      local location = session.player.location(handle)
+      local belowType = session.world.blockTypeAt(math.floor(location.x), math.floor(location.y) - 1, math.floor(location.z))
+      if belowType == state.targetMaterial then
+        statsService.recordCorrectBlock(session, handle)
+      end
     end
   end
   if #session.alivePlayers() <= 1 then
@@ -543,7 +550,6 @@ function M.handleEnd(session)
   end
 end
 
--- Mirrors legacy BlockPartyGame.onDisable(): cancel tasks, clear falling shards and powerups, no stats/hologram/music.
 function M.handleDisableCleanup(session)
   session.scheduler.cancelArenaTasks()
   fallingBlockService.cleanupAll(session)

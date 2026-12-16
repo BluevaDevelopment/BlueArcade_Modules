@@ -52,7 +52,6 @@ function M.onEnd(session, result)
   gameManager.handleEnd(session)
 end
 
--- Legacy handleDisable() only cancels tasks and clears its arena map - nothing cosmetic to undo.
 function M.onDisable()
   for _, session in ipairs(ba.session.all()) do
     session.scheduler.cancelArenaTasks()

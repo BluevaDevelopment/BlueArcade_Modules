@@ -6,7 +6,6 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- Mirrors legacy SkyWarsStoreService's registration (kits.yml/cage.yml-sourced items, everything else static).
 local M = {}
 
 local function readItemsFrom(file, orderPath, base, fallbackIcon)
@@ -55,7 +54,6 @@ local function registerCategoryFromStore(key)
   ba.store.registerCategory(category, items)
 end
 
--- Registers every store.yml category (root, kits, cages) unconditionally, same as legacy.
 function M.registerStoreItems()
   for _, key in ipairs(ba.config.getStringListFrom("store.yml", "categories")) do
     registerCategoryFromStore(key)

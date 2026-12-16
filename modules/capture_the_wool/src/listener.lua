@@ -15,11 +15,6 @@ local voteService = require("support.vote_service")
 
 local M = {}
 
-local ENTITY_DAMAGE_CAUSES = {
-  ENTITY_ATTACK = true, ENTITY_SWEEP_ATTACK = true, PROJECTILE = true, ENTITY_EXPLOSION = true,
-  THORNS = true, FALLING_BLOCK = true, LIGHTNING = true, DRAGON_BREATH = true, SONIC_BOOM = true,
-}
-
 function M.register()
   -- Mirrors legacy CaptureTheWoolVoteListener: /capture_the_woolvote is a second entry point into the same vote system as the waiting item.
   ba.events.on("player_command", function(session, e)
@@ -56,8 +51,6 @@ function M.register()
     end
   end)
 
-  -- Mirrors legacy's HIGHEST-priority right-click-block check: any real Container the player
-  -- right-clicks opens a read-only clone (ArmoryService), not just chests specifically.
   ba.events.on("player_interact", function(session, e)
     if not session.isPlaying(e.player) then
       return
@@ -171,8 +164,8 @@ function M.register()
     end
   end)
 
-  ba.events.on("player_damage_by_entity", function(session, e)
-    if not session.isPlaying(e.target) then
+  ba.events.on("player_damage_by_entity_final", function(session, e)
+    if e.cancelled or not session.isPlaying(e.target) then
       return
     end
     if session.phase() ~= "PLAYING" then
@@ -214,7 +207,7 @@ function M.register()
       return
     end
 
-    if ENTITY_DAMAGE_CAUSES[e.cause] then
+    if e.byEntity then
       return
     end
 

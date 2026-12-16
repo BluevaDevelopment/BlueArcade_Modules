@@ -27,6 +27,7 @@ local PLANE_MATERIALS = {
 }
 
 local DEFAULT_EXIT_GRACE_TICKS = 10
+local INFINITE_TICKS = 2147483647
 
 local function vecAdd(a, b)
   return { x = a.x + b.x, y = a.y + b.y, z = a.z + b.z }
@@ -119,9 +120,7 @@ end
 
 local function applyDropInvisibility(session, handle)
   session.state.dropInvisiblePlayers[handle] = true
-  -- particles=false - an invisible player showing potion swirl particles would give away their
-  -- position, matching legacy's own explicit false here.
-  session.player.addPotionEffect(handle, "INVISIBILITY", 999999, 0, false, false)
+  session.player.addPotionEffect(handle, "INVISIBILITY", INFINITE_TICKS, 0, false, false, true)
 end
 
 local function clearDropInvisibility(session, handle)
@@ -148,11 +147,11 @@ local function spawnPlaneDisplays(session, origin, forward, right, interpolation
   return displays
 end
 
-local function teleportPlaneDisplays(session, displays, origin, forward, right)
+local function teleportPlaneDisplays(session, displays, origin, forward, right, yaw)
   for i, handle in ipairs(displays) do
     local offset = PLANE_OFFSETS[i]
     if offset then
-      session.entities.teleport(handle, toLocation(blockLocation(origin, forward, right, offset[1], offset[2], offset[3])))
+      session.entities.teleport(handle, toLocation(blockLocation(origin, forward, right, offset[1], offset[2], offset[3]), yaw))
     end
   end
 end
@@ -234,7 +233,7 @@ local function handleDropExitInternal(session, handle)
   if session.player.isInsideVehicle(handle) then
     session.player.leaveVehicle(handle)
   end
-  local previousChestplate = session.player.getSlotItem(handle, 38)
+  local previousChestplate = session.player.snapshotSlot(handle, 38)
   session.state.planePlayers[handle] = nil
   session.state.planeBoardedAt[handle] = nil
   session.state.planeExitReleaseRequired[handle] = nil
@@ -245,7 +244,7 @@ local function handleDropExitInternal(session, handle)
   session.state.storedChestplates[handle] = previousChestplate
   session.player.giveItem(handle, "ELYTRA", 1, 38)
   session.player.setFallDistance(handle, 0.0)
-  session.player.addPotionEffect(handle, "SLOW_FALLING", 999999, 0)
+  session.player.addPotionEffect(handle, "SLOW_FALLING", INFINITE_TICKS, 0, false, false, false)
   clearDropInvisibility(session, handle)
 end
 
@@ -286,7 +285,7 @@ function M.handleLanding(session, handle)
   local restore = session.state.storedChestplates[handle]
   session.state.storedChestplates[handle] = nil
   if restore then
-    session.player.giveItem(handle, restore.material, restore.amount, 38)
+    session.player.restoreSlot(handle, 38, restore)
   else
     session.player.giveItem(handle, "AIR", 1, 38)
   end
@@ -374,7 +373,7 @@ function M.startDrop(session)
     if session.state.dropVehicle then
       session.entities.teleport(session.state.dropVehicle, toLocation(next, yaw))
     end
-    teleportPlaneDisplays(session, session.state.planeDisplays, next, direction, right)
+    teleportPlaneDisplays(session, session.state.planeDisplays, next, direction, right, yaw)
 
     if finished then
       session.scheduler.cancelTask(taskId)

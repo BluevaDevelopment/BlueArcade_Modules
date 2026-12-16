@@ -143,10 +143,10 @@ local function sendWinnerOutcomeMessage(session, winningTeamId, placeholders)
           lines[#lines + 1] = linePrefix .. table.concat(row, lineGap)
           i = i + entriesPerLine
         end
+        lines[#lines + 1] = " "
       end
 
       teamIndex = teamIndex + 1
-      lines[#lines + 1] = " "
     end
   end
 

@@ -6,7 +6,6 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- "Distance to the beast" is just the player's own real XP bar (session.player.setExp).
 local M = {}
 
 function M.resetDistanceBar(session, handle)
@@ -34,7 +33,7 @@ local function distanceBetween(a, b)
 end
 
 function M.updateDistanceBars(session, beast)
-  if not beast then
+  if not beast or not session.player.isOnline(beast) then
     M.resetDistanceBars(session)
     return
   end
@@ -44,12 +43,16 @@ function M.updateDistanceBars(session, beast)
   local beastLocation = session.player.location(beast)
 
   for _, handle in ipairs(session.alivePlayers()) do
+    if not session.player.isOnline(handle) then
+      goto continue
+    end
     if handle == beast then
       M.resetDistanceBar(session, handle)
     else
       local distance = distanceBetween(session.player.location(handle), beastLocation)
       session.player.setExp(handle, calculateDistanceProgress(distance, minDistance, maxDistance))
     end
+    ::continue::
   end
 end
 

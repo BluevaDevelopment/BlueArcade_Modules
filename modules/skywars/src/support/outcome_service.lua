@@ -6,8 +6,6 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- Mirrors legacy OutcomeService.java. gameManager is passed in explicitly (not required) to avoid
--- a require cycle, since game_manager.lua is the one that requires this file.
 local M = {}
 
 local function handleWinStats(session, winners)

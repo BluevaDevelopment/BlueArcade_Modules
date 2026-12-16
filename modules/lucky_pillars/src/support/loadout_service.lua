@@ -6,7 +6,6 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- Starting items, the kit selected in the store (kits.yml's default_kit otherwise), effects and kill regeneration.
 local M = {}
 
 local function parseParts(raw)
@@ -22,9 +21,8 @@ local function isInteger(value)
   return n ~= nil and n == math.floor(n)
 end
 
-local POTION_MATERIALS = { POTION = true, SPLASH_POTION = true, LINGERING_POTION = true }
+local POTION_MATERIALS = { POTION = true, SPLASH_POTION = true, LINGERING_POTION = true, TIPPED_ARROW = true }
 
--- Lua truthiness means the string "false" is truthy - parse to a real boolean before crossing into Kotlin.
 local function toBool(str)
   return str:lower() == "true"
 end
@@ -46,7 +44,7 @@ local function giveItems(session, handle, items)
         if POTION_MATERIALS[material] and parts[metadataStart] then
           local extended = parts[metadataStart + 1] ~= nil and toBool(parts[metadataStart + 1])
           local upgraded = parts[metadataStart + 2] ~= nil and toBool(parts[metadataStart + 2])
-          session.player.givePotionItem(handle, amount, slot, parts[metadataStart], extended, upgraded)
+          session.player.givePotionItem(handle, amount, slot, parts[metadataStart], extended, upgraded, material)
         else
           session.player.giveItem(handle, material, amount, slot)
         end

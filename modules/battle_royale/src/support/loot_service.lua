@@ -6,8 +6,14 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- TNT/creeper explosions also loot chests via handleChestLoot, wired in listener.lua's entity_explode handler.
 local M = {}
+
+local function parseInt(value)
+  if value and value:match("^[+-]?%d+$") then
+    return math.tointeger(tonumber(value))
+  end
+  return nil
+end
 
 local function blockKey(x, y, z)
   return string.format("%d:%d:%d", math.floor(x), math.floor(y), math.floor(z))
@@ -21,10 +27,10 @@ local function parseEntries(session, path)
       parts[#parts + 1] = part
     end
     if #parts >= 4 then
-      local min = tonumber(parts[2])
-      local max = tonumber(parts[3])
-      local weight = tonumber(parts[4])
-      if min and max and weight and weight > 0 then
+      local min = parseInt(parts[2])
+      local max = parseInt(parts[3])
+      local weight = parseInt(parts[4])
+      if ba.material.exists(parts[1]) and min and max and weight and weight > 0 then
         entries[#entries + 1] = { material = parts[1], minAmount = math.max(1, min), maxAmount = math.max(min, max), weight = weight }
       end
     end

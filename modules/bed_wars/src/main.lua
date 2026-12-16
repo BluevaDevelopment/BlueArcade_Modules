@@ -40,10 +40,8 @@ function M.onLoad()
   voteService.registerWaitingItem()
   voteService.registerClickHandler()
 
-  -- Single dispatcher for vote/shop/upgrade payloads, mirroring legacy's own handleMenuAction.
   ba.menu.onAction(gameManager.handleMenuAction)
 
-  -- Mirrors legacy's BedWarsMenuAPI registration under both the module id and a literal "bed" alias.
   ba.menu.onOpenById(voteService.handleMenuIdOpen)
   ba.menu.registerMenuIdAlias("bed")
 end
@@ -76,8 +74,6 @@ function M.onEnd(session, result)
   gameManager.finishGame(session)
 end
 
--- Mirrors legacy BedWarsGame.shutdown(): defensive cleanup only, no winner/stats. Menu/item handler
--- unregistration isn't ported (no equivalent teardown hook exists in this Lua layer).
 function M.onDisable()
   for _, session in ipairs(ba.session.all()) do
     gameManager.handleDisableCleanup(session)

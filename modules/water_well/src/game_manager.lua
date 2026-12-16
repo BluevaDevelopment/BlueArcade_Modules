@@ -29,7 +29,6 @@ local function formatTime(seconds)
   return string.format("%02d:%02d", math.floor(seconds / 60), seconds % 60)
 end
 
--- Lazily creates a score entry on first score change, matching legacy (no pre-seeding).
 local function addScore(session, handle, amount)
   session.state.scores[handle] = (session.state.scores[handle] or 0) + amount
 end
@@ -220,7 +219,6 @@ function M.handleEnd(session)
   end
 end
 
--- Mirrors legacy handleDisable(): cancel tasks only, no block restore, no stats.
 function M.handleDisable(session)
   session.scheduler.cancelArenaTasks()
 end

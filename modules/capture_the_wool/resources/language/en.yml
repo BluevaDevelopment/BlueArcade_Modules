@@ -45,44 +45,8 @@ votes:
       weather:
         sunny: "Sunny"
         rainy: "Rainy"
-    option_lore:
-      hearts:
-        "10": "Classic Capture The Wool health."
-        "20": "Longer fights and more clutch plays."
-        "30": "Extra tanky battles."
-      time:
-        day: "Clear daylight visibility."
-        sunset: "Warm evening lighting."
-        night: "Dark, tense battles."
-        sunrise: "Early morning glow."
-      weather:
-        sunny: "Clear skies."
-        rainy: "Stormy atmosphere."
-  menu:
-    main:
-      title: "<aqua>Capture The Wool vote settings</aqua>"
-      info_name: "<yellow>Match settings</yellow>"
-      info_lore:
-        - "<gray>Vote for the match setup before it starts.</gray>"
-        - "<gray>Your votes are shared with everyone.</gray>"
-      hearts_name: "<red>Hearts</red>"
-      time_name: "<yellow>Time of day</yellow>"
-      weather_name: "<blue>Weather</blue>"
-      close_name: "<red>Close</red>"
-      close_lore: "<gray>Return to the lobby.</gray>"
-    hearts:
-      title: "<red>Vote hearts</red>"
-    time:
-      title: "<yellow>Vote time</yellow>"
-    weather:
-      title: "<blue>Vote weather</blue>"
-    back_name: "<gray>Back</gray>"
-    back_lore: "<gray>Return to settings.</gray>"
   messages:
     broadcast: "<yellow>{player}</yellow> <gray>picked</gray> <aqua>{category}</aqua> <dark_gray>→</dark_gray> <white>{option}</white> <yellow>({votes} votes)</yellow>"
-    votes_count: "<gray>Votes:</gray> <white>{count}</white>"
-    your_vote: "<gray>Your vote:</gray> <white>{option}</white>"
-    click_to_vote: "<green>Click to vote</green>"
     selected:
       sources:
         popular: "by popular vote"

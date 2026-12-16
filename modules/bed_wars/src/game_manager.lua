@@ -6,9 +6,6 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- Mirrors legacy BedWarsGame/BedWarsGameplayService/BedWarsRuntimeService/BedWarsArenaDataLoader
--- - the top-level per-match orchestration. ArenaState is a plain session.state table; its "storm"
--- fields are confirmed dead code in legacy and aren't ported.
 local bedService = require("support.bed_service")
 local spawnerService = require("support.spawner_service")
 local npcService = require("support.npc_service")
@@ -396,6 +393,10 @@ local function startGameTimer(session)
 end
 
 function M.beginPlaying(session)
+  if #session.alivePlayers() == 0 and #session.players() > 0 then
+    session.resyncPlayers()
+  end
+
   startGameTimer(session)
 
   session.scheduler.cancelTask("arena_" .. session.arenaId .. "_bed_wars_cage_guard")
@@ -444,7 +445,6 @@ function M.finishGame(session)
   end
 end
 
--- Mirrors legacy BedWarsGame.shutdown(): same reset as finishGame minus the games_played stat.
 function M.handleDisableCleanup(session)
   session.scheduler.cancelArenaTasks()
 
@@ -548,7 +548,6 @@ function M.handleBedBreak(session, breakerHandle, x, y, z)
   return broken
 end
 
--- Called after a bed break or a final kill, mirroring legacy's own two `checkForVictory` call sites.
 function M.checkForVictory(session)
   if shouldEndForVictory(session) then
     M.endGame(session)
@@ -574,10 +573,6 @@ function M.canPlayerRespawn(session, handle)
   return bedService.isTeamBedIntact(session, team.id)
 end
 
-local function resolveEnchantmentAliasName(name)
-  return name
-end
-
 local function applyTeamUpgradesOnRespawn(session, handle)
   if not session.teams.isEnabled() then
     return
@@ -593,14 +588,14 @@ local function applyTeamUpgradesOnRespawn(session, handle)
   end
 
   for _, enchant in ipairs(session.state.teamSwordEnchantments[teamId] or {}) do
-    session.player.enchantEquipped(handle, "sword", resolveEnchantmentAliasName(enchant.name), enchant.level)
-    session.player.enchantEquipped(handle, "axe", resolveEnchantmentAliasName(enchant.name), enchant.level)
+    session.player.enchantEquipped(handle, "sword", enchant.name, enchant.level)
+    session.player.enchantEquipped(handle, "axe", enchant.name, enchant.level)
   end
   for _, enchant in ipairs(session.state.teamBowEnchantments[teamId] or {}) do
-    session.player.enchantEquipped(handle, "bow", resolveEnchantmentAliasName(enchant.name), enchant.level)
+    session.player.enchantEquipped(handle, "bow", enchant.name, enchant.level)
   end
   for _, enchant in ipairs(session.state.teamArmorEnchantments[teamId] or {}) do
-    session.player.enchantEquipped(handle, "armor", resolveEnchantmentAliasName(enchant.name), enchant.level)
+    session.player.enchantEquipped(handle, "armor", enchant.name, enchant.level)
   end
 end
 
@@ -650,7 +645,6 @@ function M.handleMenuAction(playerHandle, payload)
   if not payload or payload == "" then
     return false
   end
-  -- "vote"/"menu" payloads belong to the vote subsystem; shop/upgrade payloads are colon-prefixed.
   if payload:match("^vote") or payload:match("^menu") then
     return voteService.handleVoteAction(playerHandle, payload)
   end
@@ -749,8 +743,6 @@ function M.untrackPlacedBlock(session, x, y, z)
   session.state.playerPlacedBlocks[blockKey(x, y, z)] = nil
 end
 
--- Mirrors legacy's real, writable, per-team shared ender chest; `openTrackedInventory` hands the
--- final contents back via `inventory_close` using the tracking key it's opened with.
 local function enderChestTeamId(session, handle)
   if not session.teams.isEnabled() then
     return "solo"
@@ -769,8 +761,7 @@ end
 function M.openArenaEnderChest(session, handle)
   local teamId = enderChestTeamId(session, handle)
   local contents = session.state.enderChests[teamId] or {}
-  local configuredTitle = session.config.getString("inventories.ender_chest_title") or "<dark_purple>Ender Chest</dark_purple>"
-  local title = configuredTitle:gsub("<[^>]*>", "")
+  local title = session.config.getString("inventories.ender_chest_title") or "<dark_purple>Ender Chest</dark_purple>"
   session.player.openTrackedInventory(handle, title, 27, contents, M.enderChestTrackingKey(session, teamId))
 end
 

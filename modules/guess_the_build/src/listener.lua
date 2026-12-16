@@ -6,8 +6,6 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- Mirrors legacy GuessTheBuildListener.java. isInFloorChangeMode not ported (legacy never calls
--- addFloorChangeMode, always false); player_interact not subscribed (legacy handler body is empty).
 local M = {}
 
 local function insidePlot(session, location)

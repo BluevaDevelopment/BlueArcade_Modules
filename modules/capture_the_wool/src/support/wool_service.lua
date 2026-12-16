@@ -41,14 +41,9 @@ local function parseTeamList(raw, exclude)
   return result
 end
 
-local function resolveMaterial(session, name, fallback)
-  if name and name ~= "" then
-    local upper = name:upper()
-    for _, candidate in ipairs(session.world.allItemMaterials()) do
-      if candidate == upper then
-        return upper
-      end
-    end
+local function resolveMaterial(name, fallback)
+  if name and name ~= "" and ba.material.exists(name) then
+    return name:upper()
   end
   return fallback
 end
@@ -80,7 +75,7 @@ function M.loadWoolDefinitions(session)
     end
   end
 
-  local defaultMaterial = resolveMaterial(session, session.config.getString("wools.default_material") or "WHITE_WOOL", "WHITE_WOOL")
+  local defaultMaterial = resolveMaterial(session.config.getString("wools.default_material") or "WHITE_WOOL", "WHITE_WOOL")
 
   for _, woolId in ipairs(ids) do
     local woolBase = basePath .. ".wools." .. woolId
@@ -107,7 +102,7 @@ function M.loadWoolDefinitions(session)
       local spawnLocation = session.dataAccess.getGameLocation(woolBase .. ".spawn")
       local captureLocation = session.dataAccess.getGameLocation(woolBase .. ".capture")
       if spawnLocation then
-        local material = resolveMaterial(session, session.dataAccess.getGameDataString(woolBase .. ".material"), defaultMaterial)
+        local material = resolveMaterial(session.dataAccess.getGameDataString(woolBase .. ".material"), defaultMaterial)
         definitions[#definitions + 1] = {
           key = woolId:lower(),
           woolId = woolId,
@@ -262,7 +257,7 @@ local function resolveWoolColor(material)
   local name = material or ""
   if name:find("RED") then return "<red>" end
   if name:find("BLUE") and not name:find("LIGHT_BLUE") then return "<blue>" end
-  if name:find("GREEN") then return "<green>" end
+  if name:find("GREEN") or name:find("LIME") then return "<green>" end
   if name:find("YELLOW") then return "<yellow>" end
   if name:find("ORANGE") then return "<gold>" end
   if name:find("PURPLE") and not name:find("LIGHT_PURPLE") then return "<dark_purple>" end

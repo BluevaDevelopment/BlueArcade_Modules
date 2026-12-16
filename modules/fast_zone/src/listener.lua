@@ -35,7 +35,7 @@ local function ignoredCollisionBlocks(session)
   local configured = session.config.getStringList("hazards.wall_collision.ignore_blocks")
   local set = {}
   for _, name in ipairs(configured) do
-    set[string.upper(name)] = true
+    if ba.material.exists(name) then set[string.upper(name)] = true end
   end
   if next(set) == nil then
     return { AIR = true, CAVE_AIR = true, VOID_AIR = true }
@@ -97,6 +97,13 @@ local function crossedFinishLine(session, from, to)
   return false
 end
 
+local function isSpectator(session, handle)
+  for _, spectator in ipairs(session.spectators()) do
+    if spectator == handle then return true end
+  end
+  return false
+end
+
 local M = {}
 
 function M.register()
@@ -106,7 +113,7 @@ function M.register()
   end)
 
   ba.events.on("player_move", function(session, e)
-    if not session.isPlaying(e.player) then return end
+    if not session.isPlaying(e.player) or isSpectator(session, e.player) then return end
 
     local sameBlock = math.floor(e.from.x) == math.floor(e.to.x)
         and math.floor(e.from.y) == math.floor(e.to.y)
@@ -119,10 +126,11 @@ function M.register()
     end
 
     if not session.isInsideBounds(e.to) then
-      gameManager.playRespawnSound(session, e.player)
-      session.visualEffects.playDeathEffect(e.player)
-      gameManager.handlePlayerDeath(session, e.player, "messages.deaths.void")
+      local deathLocation = session.player.location(e.player)
       session.respawnPlayer(e.player)
+      gameManager.playRespawnSound(session, e.player)
+      session.visualEffects.playDeathEffect(e.player, deathLocation)
+      gameManager.handlePlayerDeath(session, e.player, "messages.deaths.void")
       gameManager.handlePlayerRespawn(session, e.player)
       return
     end
@@ -131,12 +139,14 @@ function M.register()
     local blockAtHeadType = session.world.blockTypeAt(math.floor(e.to.x), math.floor(e.to.y + eyeHeight), math.floor(e.to.z))
 
     local deathBlockName = session.dataAccess.getGameDataString("basic.death_block")
-    local deathBlock = deathBlockName ~= nil and string.upper(deathBlockName) or "BARRIER"
+    local deathBlock = "BARRIER"
+    if deathBlockName ~= nil and ba.material.exists(deathBlockName) then deathBlock = string.upper(deathBlockName) end
     if blockAtHeadType == deathBlock then
-      gameManager.playRespawnSound(session, e.player)
-      session.visualEffects.playDeathEffect(e.player)
-      gameManager.handlePlayerDeath(session, e.player, "messages.deaths.death_block")
+      local deathLocation = session.player.location(e.player)
       session.respawnPlayer(e.player)
+      gameManager.playRespawnSound(session, e.player)
+      session.visualEffects.playDeathEffect(e.player, deathLocation)
+      gameManager.handlePlayerDeath(session, e.player, "messages.deaths.death_block")
       gameManager.handlePlayerRespawn(session, e.player)
       return
     end

@@ -11,6 +11,7 @@ local M = {}
 local ENTITY_TYPE_BY_SKIN = { creeper = "CREEPER", villager = "VILLAGER", jeb = "SHEEP" }
 
 local function updateVisibility(session, beast, disguiseHandle)
+  session.world.hideFromOutsiders(disguiseHandle)
   for _, viewer in ipairs(session.players()) do
     if viewer == beast then
       session.player.hideEntity(viewer, disguiseHandle)
@@ -48,6 +49,7 @@ function M.apply(session, beast, skinId)
       M.remove(session, beast)
       return
     end
+    session.entities.setFireTicks(session.state.beastDisguiseHandle, 0)
     session.entities.teleport(session.state.beastDisguiseHandle, session.player.location(beast))
     updateVisibility(session, beast, session.state.beastDisguiseHandle)
   end, 0, 1)

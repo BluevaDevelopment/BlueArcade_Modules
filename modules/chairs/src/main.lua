@@ -44,6 +44,10 @@ function M.freezePlayersOnCountdown()
   return false
 end
 
+function M.requiresSpawnCapacityValidation()
+  return false
+end
+
 function M.onGameStart(session)
   game.onGameStart(session)
 end
@@ -56,7 +60,6 @@ function M.getCustomPlaceholders(session, handle)
   return game.getCustomPlaceholders(session, handle)
 end
 
--- Defensive plugin-shutdown cleanup only - no winner, no stats, mirrors legacy onDisable().
 function M.onDisable()
   for _, session in ipairs(ba.session.all()) do
     game.handleDisable(session)

@@ -6,7 +6,6 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- Mirrors legacy GuessTheBuildGame.java - the top-level per-match orchestration.
 local plotService = require("support.plot_service")
 local roundService = require("support.round_service")
 local themeService = require("support.theme_service")
@@ -201,19 +200,19 @@ function M.endBuildPhase(session, allGuessed)
     for _, handle in ipairs(session.players()) do
       local msg = session.config.translation(handle, "game.theme_reveal_timeout")
       if msg then
-        session.messages.sendRaw(handle, msg:gsub("{theme}", theme))
+        session.messages.sendRaw(handle, (msg:gsub("{theme}", function() return theme end)))
       end
       local title = session.config.translation(handle, "game.theme_reveal_timeout_title")
       local subtitle = session.config.translation(handle, "game.theme_reveal_timeout_subtitle")
       if title and subtitle then
-        session.titles.sendRaw(handle, title, subtitle:gsub("{theme}", theme), 0, 40, 20)
+        session.titles.sendRaw(handle, title, (subtitle:gsub("{theme}", function() return theme end)), 0, 40, 20)
       end
     end
   else
     for _, handle in ipairs(session.players()) do
       local msg = session.config.translation(handle, "game.all_guessed")
       if msg then
-        session.messages.sendRaw(handle, msg:gsub("{theme}", theme))
+        session.messages.sendRaw(handle, (msg:gsub("{theme}", function() return theme end)))
       end
     end
   end
@@ -342,7 +341,6 @@ function M.finishGame(session)
   cleanupService.clearPlayerInventories(session)
 end
 
--- Mirrors legacy shutdown(): cancel tasks, reset world/players/inventories - no plot clear, no winner.
 function M.handleDisable(session)
   session.scheduler.cancelArenaTasks()
   cleanupService.resetWorldDefaults(session)

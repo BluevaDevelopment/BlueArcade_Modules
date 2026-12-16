@@ -43,6 +43,13 @@ local function resolveMaxRadius(session, center)
   return session.config.getDouble("storm.default_radius", 80.0)
 end
 
+local function parseInt(value)
+  if value and value:match("^[+-]?%d+$") then
+    return math.tointeger(tonumber(value))
+  end
+  return nil
+end
+
 local function getStages(session)
   local defaultStandby = math.max(0, session.config.getInt("storm.standby_seconds", 10))
   local stages = {}
@@ -53,15 +60,18 @@ local function getStages(session)
     end
     if #parts >= 3 then
       local radiusPercent = tonumber(parts[1])
-      local duration = tonumber(parts[2])
+      local duration = parseInt(parts[2])
       local damage = tonumber(parts[3])
-      local standby = parts[4] and tonumber(parts[4]) or defaultStandby
-      if radiusPercent and duration and damage then
+      local standby = defaultStandby
+      if parts[4] then
+        standby = parseInt(parts[4])
+      end
+      if radiusPercent and duration and damage and standby then
         stages[#stages + 1] = {
           radiusPercent = math.max(0.0, radiusPercent),
-          durationSeconds = math.max(1, math.floor(duration)),
+          durationSeconds = math.max(1, duration),
           damagePerSecond = math.max(0.0, damage),
-          standbySeconds = math.max(0, math.floor(standby)),
+          standbySeconds = math.max(0, standby),
         }
       end
     end

@@ -13,13 +13,6 @@ local NON_BREAKABLE = { AIR = true, BARRIER = true, BEDROCK = true }
 
 local M = {}
 
-local function playBreakEffect(session, block, blockType)
-  local center = { x = block.x + 0.5, y = block.y + 0.5, z = block.z + 0.5 }
-  if not session.world.spawnParticleAt(center, "BLOCK", 64, 0.25, 0.25, 0.25, 0.05, blockType) then
-    session.world.spawnParticleAt(center, "BLOCK_CRACK", 64, 0.25, 0.25, 0.25, 0.05, blockType)
-  end
-end
-
 function M.register()
   ba.events.on("player_move", function(session, e)
     if not session.isPlaying(e.player) then return end
@@ -83,7 +76,7 @@ function M.register()
       if not session.isInsideBounds(e.hitBlock) then return end
 
       if not NON_BREAKABLE[e.hitBlockType] then
-        playBreakEffect(session, e.hitBlock, e.hitBlockType)
+        session.world.playBlockBreakEffect(e.hitBlock.x, e.hitBlock.y, e.hitBlock.z, e.hitBlockType)
         session.world.setBlockType(math.floor(e.hitBlock.x), math.floor(e.hitBlock.y), math.floor(e.hitBlock.z), "AIR")
         gameManager.handleBlockBreak(session, e.shooter)
       end

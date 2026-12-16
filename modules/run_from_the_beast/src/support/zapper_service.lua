@@ -10,10 +10,10 @@
 local storeService = require("support.store_service")
 local M = {}
 local tiers = {
-  wood = { material = "WOODEN_HOE", shots = 1, sharpness = 0 },
-  stone = { material = "STONE_HOE", shots = 2, sharpness = 1 },
-  iron = { material = "IRON_HOE", shots = 3, sharpness = 2 },
-  diamond = { material = "DIAMOND_HOE", shots = 4, sharpness = 4 },
+  wood = { material = "WOODEN_HOE", shots = 1, sharpness = 0, unbreaking = 0 },
+  stone = { material = "STONE_HOE", shots = 2, sharpness = 1, unbreaking = 1 },
+  iron = { material = "IRON_HOE", shots = 3, sharpness = 2, unbreaking = 2 },
+  diamond = { material = "DIAMOND_HOE", shots = 4, sharpness = 4, unbreaking = 3 },
 }
 
 function M.give(session, beast)
@@ -23,12 +23,16 @@ function M.give(session, beast)
   local tier = tiers[selected:lower()] or tiers.wood
   local base = "category_settings.zappers.items." .. selected
   local sharpness = session.config.getIntFrom("store.yml", base .. ".gameplay.sharpness", tier.sharpness)
-  session.player.giveEnchantedItem(beast,
+  local unbreaking = session.config.getIntFrom("store.yml", base .. ".gameplay.unbreaking", tier.unbreaking)
+  local enchantments = {}
+  if sharpness > 0 then enchantments[#enchantments + 1] = { name = "SHARPNESS", level = sharpness } end
+  if unbreaking > 0 then enchantments[#enchantments + 1] = { name = "UNBREAKING", level = unbreaking } end
+  session.player.giveShopItem(beast,
     session.config.getStringFrom("store.yml", base .. ".gameplay.material", tier.material),
-    1, -1, sharpness > 0 and "SHARPNESS" or nil, sharpness, true,
+    1, -1,
     session.config.getStringFrom("store.yml", base .. ".name", selected),
     session.config.getStringListFrom("store.yml", base .. ".description"),
-    { rftb_zapper = selected })
+    { enchantments = enchantments, showEnchants = true, unbreakable = true, tags = { rftb_zapper = selected } })
   session.state.zapperShots = math.max(1, session.config.getIntFrom("store.yml", base .. ".gameplay.shots", tier.shots))
 end
 

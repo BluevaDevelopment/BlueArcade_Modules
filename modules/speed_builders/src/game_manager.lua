@@ -6,7 +6,6 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- Mirrors legacy SpeedBuildersGame.java - the top-level per-match orchestration.
 local plotService = require("support.plot_service")
 local worldSupport = require("support.world_support")
 local structurePool = require("support.structure_pool")
@@ -366,7 +365,6 @@ function M.finishGame(session)
   end
 end
 
--- Mirrors legacy shutdown(): cancel tasks, reset world/player state - no plot/guardian cleanup, no stats.
 function M.handleDisable(session)
   session.scheduler.cancelArenaTasks()
   sessionService.resetWorldDefaults(session)

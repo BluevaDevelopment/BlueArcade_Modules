@@ -6,8 +6,6 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- Mirrors the business-logic half of legacy StructureService.java (pick order/shuffle/size
--- filter) - loading, pasting, and evaluating voxel data is session.structure's job instead.
 local M = {}
 
 local function reshuffle(state)

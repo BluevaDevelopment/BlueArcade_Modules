@@ -6,8 +6,6 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- Mirrors legacy GuessTheBuildChatListener.java. Dispatches from `player_chat`
--- (AsyncPlayerChatEvent) - the one non-main-thread event in the catalogue, made safe by the sandbox lock.
 local gameManager = require("game_manager")
 local hintService = require("support.hint_service")
 
@@ -15,6 +13,9 @@ local M = {}
 
 function M.register()
   ba.events.on("player_chat", function(session, e)
+    if e.cancelled then
+      return
+    end
     if not session.isPlaying(e.player) then
       return
     end

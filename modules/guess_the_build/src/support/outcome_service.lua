@@ -6,7 +6,6 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- Mirrors legacy GuessTheBuildOutcomeService.java.
 local plotService = require("support.plot_service")
 
 local M = {}

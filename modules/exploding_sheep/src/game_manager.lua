@@ -152,7 +152,6 @@ function M.handleEnd(session)
   end
 end
 
--- Mirrors legacy handleDisable(): cancel tasks, remove spawned sheep - no stats, no winner.
 function M.handleDisable(session)
   session.scheduler.cancelArenaTasks()
   sheepService.cleanupSheep(session)
@@ -196,10 +195,11 @@ function M.handleSheepShear(session, playerHandle, sheepHandle)
 end
 
 function M.isTrackedSheep(session, sheepHandle)
-  return session.state.sheep[sheepHandle] ~= nil
+  return session.state ~= nil and session.state.sheep[sheepHandle] ~= nil
 end
 
 function M.getCustomPlaceholders(session, handle)
+  if session.state == nil then return {} end
   return scoreboardService.getCustomPlaceholders(session, handle)
 end
 

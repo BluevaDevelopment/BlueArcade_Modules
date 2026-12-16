@@ -6,8 +6,6 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- listener.lua calls support.drop_service/loot_service directly - legacy's own game-class
--- pass-throughs existed only for a null-arena-state check session.state doesn't need.
 local combatService = require("support.combat_service")
 local outcomeService = require("support.outcome_service")
 local loadoutService = require("support.loadout_service")
@@ -215,7 +213,9 @@ end
 function M.getPlayersSortedByKills(session, candidates, limit)
   local entries = {}
   for _, handle in ipairs(candidates) do
-    entries[#entries + 1] = { handle = handle, kills = M.getPlayerKills(session, handle) }
+    if session.player.name(handle) then
+      entries[#entries + 1] = { handle = handle, kills = M.getPlayerKills(session, handle) }
+    end
   end
   table.sort(entries, function(a, b)
     if a.kills ~= b.kills then
@@ -375,6 +375,10 @@ local function startGameTimer(session)
 end
 
 function M.beginPlaying(session)
+  if #session.alivePlayers() == 0 and #session.players() > 0 then
+    session.resyncPlayers()
+  end
+
   for _, handle in ipairs(session.players()) do
     session.player.setGameMode(handle, "SURVIVAL")
     loadoutService.restoreVitals(session, handle)

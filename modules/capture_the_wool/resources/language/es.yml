@@ -47,44 +47,8 @@ votes:
       weather:
         sunny: "Soleado"
         rainy: "Lluvioso"
-    option_lore:
-      hearts:
-        "10": "Salud clásica de Captura la lana."
-        "20": "Peleas más largas y jugadas más ajustadas."
-        "30": "Batallas extra resistentes."
-      time:
-        day: "Visibilidad clara de día."
-        sunset: "Iluminación cálida de atardecer."
-        night: "Batallas oscuras y tensas."
-        sunrise: "Resplandor de madrugada."
-      weather:
-        sunny: "Cielos despejados."
-        rainy: "Ambiente tormentoso."
-  menu:
-    main:
-      title: "<aqua>Ajustes de votación de Captura la lana</aqua>"
-      info_name: "<yellow>Ajustes de la partida</yellow>"
-      info_lore:
-        - "<gray>Vota los ajustes de la partida antes de que empiece.</gray>"
-        - "<gray>Tus votos se comparten con todos.</gray>"
-      hearts_name: "<red>Corazones</red>"
-      time_name: "<yellow>Hora del día</yellow>"
-      weather_name: "<blue>Clima</blue>"
-      close_name: "<red>Cerrar</red>"
-      close_lore: "<gray>Volver al lobby.</gray>"
-    hearts:
-      title: "<red>Votar corazones</red>"
-    time:
-      title: "<yellow>Votar hora</yellow>"
-    weather:
-      title: "<blue>Votar clima</blue>"
-    back_name: "<gray>Atrás</gray>"
-    back_lore: "<gray>Volver a los ajustes.</gray>"
   messages:
     broadcast: "<yellow>{player}</yellow> <gray>eligió</gray> <aqua>{category}</aqua> <dark_gray>→</dark_gray> <white>{option}</white> <yellow>({votes} votos)</yellow>"
-    votes_count: "<gray>Votos:</gray> <white>{count}</white>"
-    your_vote: "<gray>Tu voto:</gray> <white>{option}</white>"
-    click_to_vote: "<green>Clic para votar</green>"
     selected:
       sources:
         popular: "por votación popular"

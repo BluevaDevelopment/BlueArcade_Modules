@@ -14,6 +14,12 @@ local function locationKey(x, y, z)
   return x .. "," .. y .. "," .. z
 end
 
+local function powerupMaterial(session)
+  local name = session.config.getString("powerups.item")
+  if name == nil or not ba.material.exists(name) then return "BEACON" end
+  return name:upper()
+end
+
 local function randomType()
   return POWERUP_TYPES[math.random(#POWERUP_TYPES)]
 end
@@ -29,7 +35,7 @@ local function schedulePowerupParticles(session, x, y, z)
       session.scheduler.cancelTask(taskId)
       return
     end
-    local material = session.config.getString("powerups.item") or "BEACON"
+    local material = powerupMaterial(session)
     if session.world.blockTypeAt(x, y, z) ~= material then
       session.scheduler.cancelTask(taskId)
       return
@@ -92,8 +98,9 @@ function M.spawnPowerup(session)
   local support = positions[math.random(#positions)]
   local px, py, pz = support.x, support.y + 1, support.z
   local originalMaterial = session.world.blockTypeAt(px, py, pz)
-  local itemMaterial = session.config.getString("powerups.item") or "BEACON"
-  session.world.setBlockType(px, py, pz, itemMaterial)
+  local snapshot = nil
+  if originalMaterial ~= "AIR" then snapshot = session.world.captureBlock(px, py, pz) end
+  session.world.setBlockType(px, py, pz, powerupMaterial(session))
 
   local powerupType = randomType()
   local lines = {
@@ -108,6 +115,7 @@ function M.spawnPowerup(session)
     location = { x = px, y = py, z = pz },
     supportLocation = { x = support.x, y = support.y, z = support.z },
     originalMaterial = originalMaterial,
+    snapshot = snapshot,
     hologram = hologramHandle,
     particleTaskId = particleTaskId,
   }
@@ -132,7 +140,9 @@ function M.removePowerupAt(session, location, restoreBlock)
     session.hologram.delete(instance.hologram)
   end
 
-  if restoreBlock then
+  if restoreBlock and instance.snapshot ~= nil then
+    session.world.restoreBlock(instance.snapshot)
+  elseif restoreBlock then
     session.world.setBlockType(x, y, z, instance.originalMaterial)
   else
     session.world.setBlockType(x, y, z, "AIR")

@@ -85,6 +85,7 @@ function M.shouldEliminate(session, to)
   if deathBlock == nil then
     deathBlock = session.coreConfig.getSettingsString("game.global.default_death_block", "BARRIER")
   end
+  if not ba.material.exists(deathBlock) then deathBlock = "BARRIER" end
   deathBlock = string.upper(deathBlock)
 
   local blockBelow = session.world.blockTypeAt(math.floor(to.x), math.floor(to.y - 1), math.floor(to.z))
@@ -186,7 +187,9 @@ local function spawnParticles(session, x, y, z, material)
   local location = { x = x + 0.5, y = y + 0.5, z = z + 0.5 }
 
   if not session.world.spawnParticleAt(location, particle, count, spread, spread * 0.6, spread, speed, material) then
-    session.world.spawnParticleAt(location, "CLOUD", count, spread, spread * 0.6, spread, speed)
+    if not session.world.spawnParticleAt(location, "BLOCK_CRACK", count, spread, spread * 0.6, spread, speed, material) then
+      session.world.spawnParticleAt(location, "BLOCK", count, spread, spread * 0.6, spread, speed, material)
+    end
   end
 end
 
@@ -196,7 +199,7 @@ local function handleBlockRemoval(session, state, x, y, z, trigger)
 
   spawnParticles(session, x, y, z, material)
   if session.config.getBoolean("blocks.falling.enabled", true) then
-    fallingBlockService.spawnFallingShard(session, { x = x + 0.5, y = y + 0.1, z = z + 0.5 }, material)
+    fallingBlockService.spawnFallingShard(session, { x = x + 0.5, y = y + 0.1, z = z + 0.5 }, { x = x, y = y, z = z })
   end
 
   session.world.setBlockType(x, y, z, "AIR")

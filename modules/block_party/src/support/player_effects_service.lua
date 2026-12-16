@@ -44,14 +44,20 @@ function M.applyStartingEffects(session, handle)
   applyEffects(session, handle, "effects.starting_effects")
 end
 
--- giveTargetItem decorates a plain material stack with a display name via giveEnchantedItem's
--- name/lore parameters (no real enchant), matching ItemAPI.decorate's own cosmetic-only use here.
 function M.giveTargetItem(session, handle, targetMaterial)
   if not session.config.getBoolean("gameplay.give_target_item", true) then return end
   if targetMaterial == nil or targetMaterial == "AIR" then return end
 
   local slot = session.config.getInt("gameplay.target_item_slot", 4)
   local name = session.config.translation(handle, "items.target_name")
+  if slot >= 36 and slot <= 40 then
+    local kept = session.player.snapshotSlot(handle, 0)
+    session.player.giveEnchantedItem(handle, targetMaterial, 1, 0, nil, nil, false, name, {})
+    local token = session.player.snapshotSlot(handle, 0)
+    session.player.restoreSlot(handle, 0, kept)
+    session.player.restoreSlot(handle, slot, token)
+    return
+  end
   session.player.giveEnchantedItem(handle, targetMaterial, 1, slot, nil, nil, false, name, {})
 end
 

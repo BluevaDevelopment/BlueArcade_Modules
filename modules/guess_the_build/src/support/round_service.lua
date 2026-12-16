@@ -6,8 +6,6 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- Mirrors legacy GuessTheBuildRoundService.java. selectNextBuilder is a plain random pick - with
--- only one shared plot, legacy's anti-repeat bookkeeping can never distinguish players anyway.
 local themeService = require("support.theme_service")
 local plotService = require("support.plot_service")
 
@@ -160,6 +158,9 @@ function M.applyTheme(session, theme)
   table.insert(session.state.playedThemes, table.concat(theme.names, ", "))
 
   local builder = session.state.currentBuilder
+  if builder and session.player.isOnline(builder) then
+    session.player.closeInventory(builder)
+  end
 
   session.state.phase = "BUILDING"
 

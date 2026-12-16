@@ -6,19 +6,12 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- LuckyPillarsVoteListener.java (the redundant /lucky_pillarsvote command entry point) IS ported below (player_command).
 local gameManager = require("game_manager")
 local voteService = require("support.vote_service")
 
 local M = {}
 
-local ENTITY_DAMAGE_CAUSES = {
-  ENTITY_ATTACK = true, ENTITY_SWEEP_ATTACK = true, PROJECTILE = true, ENTITY_EXPLOSION = true,
-  THORNS = true, FALLING_BLOCK = true, DRAGON_BREATH = true,
-}
-
 function M.register()
-  -- Mirrors legacy LuckyPillarsVoteListener: /lucky_pillarsvote is a second entry point into the same vote system as the waiting item.
   ba.events.on("player_command", function(session, e)
     local message = e.message
     if not message or message == "" then return end
@@ -82,8 +75,8 @@ function M.register()
     end
   end)
 
-  ba.events.on("player_damage_by_entity", function(session, e)
-    if not session.isPlaying(e.target) then
+  ba.events.on("player_damage_by_entity_final", function(session, e)
+    if e.cancelled or not session.isPlaying(e.target) then
       return
     end
     if session.phase() ~= "PLAYING" then
@@ -116,7 +109,7 @@ function M.register()
   end)
 
   ba.events.on("player_damage", function(session, e)
-    if ENTITY_DAMAGE_CAUSES[e.cause] then
+    if e.byEntity then
       return
     end
     if not session.isPlaying(e.player) then

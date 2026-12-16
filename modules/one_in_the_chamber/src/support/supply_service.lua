@@ -29,8 +29,9 @@ function M.tickSupplies(session)
     if session.isPlaying(handle) then
       for _, itemString in ipairs(supplies) do
         local parts = splitColon(itemString)
-        if #parts >= 2 then
-          session.player.giveItem(handle, parts[1], tonumber(parts[2]), -1)
+        local amount = parts[2] ~= nil and string.match(parts[2], "^[+-]?%d+$") and tonumber(parts[2]) or nil
+        if #parts >= 2 and amount then
+          session.player.giveItem(handle, parts[1], amount, -1)
         end
       end
     end

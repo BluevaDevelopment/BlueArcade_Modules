@@ -12,10 +12,38 @@ local lootService = require("support.loot_service")
 
 local M = {}
 
-local ENTITY_CAUSES = {
-  ENTITY_ATTACK = true, ENTITY_SWEEP_ATTACK = true, PROJECTILE = true, ENTITY_EXPLOSION = true,
-  THORNS = true, LIGHTNING = true, FALLING_BLOCK = true, DRAGON_BREATH = true,
-}
+local function isChestType(materialName)
+  return materialName == "CHEST" or materialName == "TRAPPED_CHEST" or materialName == "ENDER_CHEST"
+end
+
+local function handleExplosion(session, e)
+  if e.cancelled or session.phase() ~= "PLAYING" then return end
+
+  local originInside = session.isInsideBounds(e.location)
+  local breakOnlyPlaced = session.config.getBoolean("block_rules.break_only_player_placed", false)
+  for i = e.blockCount, 1, -1 do
+    local blockLoc = e.blockLocationAt(i)
+    if blockLoc and (originInside or session.isInsideBounds(blockLoc)) then
+      local x, y, z = math.floor(blockLoc.x), math.floor(blockLoc.y), math.floor(blockLoc.z)
+      local survives = true
+      if breakOnlyPlaced then
+        if lootService.isPlayerPlacedBlock(session, x, y, z) then
+          lootService.untrackPlacedBlock(session, x, y, z)
+        else
+          e.removeBlock(blockLoc)
+          survives = false
+        end
+      end
+
+      if survives and isChestType(session.world.blockTypeAt(x, y, z)) then
+        lootService.handleChestLoot(session, nil, x, y, z, session.world.blockTypeAt(x, y, z))
+        if session.world.blockTypeAt(x, y, z) == "AIR" then
+          e.removeBlock(blockLoc)
+        end
+      end
+    end
+  end
+end
 
 local function isInteractiveBlock(materialName)
   return materialName:match("_DOOR$") or materialName:match("_BUTTON$")
@@ -123,8 +151,8 @@ function M.register()
     lootService.trackPlacedBlock(session, e.location.x, e.location.y, e.location.z)
   end)
 
-  ba.events.on("player_damage_by_entity", function(session, e)
-    if not session.isPlaying(e.target) then
+  ba.events.on("player_damage_by_entity_final", function(session, e)
+    if e.cancelled or not session.isPlaying(e.target) then
       return
     end
     if session.phase() ~= "PLAYING" then
@@ -165,7 +193,7 @@ function M.register()
     if not session.isPlaying(e.player) then
       return
     end
-    if ENTITY_CAUSES[e.cause] then
+    if e.byEntity then
       return
     end
     if session.phase() ~= "PLAYING" then
@@ -187,34 +215,8 @@ function M.register()
     gameManager.handleNonCombatDeath(session, e.player)
   end)
 
-  -- Mirrors legacy BattleRoyaleGame.handleChestExplosion: TNT/creepers still fill chests before destroying them.
-  ba.events.on("entity_explode", function(session, e)
-    if session.phase() ~= "PLAYING" or not session.isInsideBounds(e.location) then return end
-
-    local breakOnlyPlaced = session.config.getBoolean("block_rules.break_only_player_placed", false)
-    for i = e.blockCount, 1, -1 do
-      local blockLoc = e.blockLocationAt(i)
-      if blockLoc then
-        local x, y, z = math.floor(blockLoc.x), math.floor(blockLoc.y), math.floor(blockLoc.z)
-        local survives = true
-        if breakOnlyPlaced then
-          if lootService.isPlayerPlacedBlock(session, x, y, z) then
-            lootService.untrackPlacedBlock(session, x, y, z)
-          else
-            e.removeBlock(blockLoc)
-            survives = false
-          end
-        end
-
-        if survives then
-          local blockType = session.world.blockTypeAt(x, y, z)
-          if blockType == "CHEST" or blockType == "TRAPPED_CHEST" or blockType == "ENDER_CHEST" then
-            lootService.handleChestLoot(session, nil, x, y, z, blockType)
-          end
-        end
-      end
-    end
-  end)
+  ba.events.on("entity_explode", handleExplosion)
+  ba.events.on("block_explode", handleExplosion)
 end
 
 return M

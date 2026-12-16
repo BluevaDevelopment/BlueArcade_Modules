@@ -6,8 +6,6 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- Mirrors legacy GuessTheBuildHintService.java. characterCountBroadcasted lives on session.state,
--- not a module-level local, so it stays per-session instead of leaking across every live arena.
 local M = {}
 
 local function formatTime(totalSeconds)
@@ -18,10 +16,24 @@ local function trim(s)
   return s:match("^%s*(.-)%s*$") or s
 end
 
+local function characters(text)
+  local chars = {}
+  local i = 1
+  while i <= #text do
+    local j = i + 1
+    while j <= #text and text:byte(j) >= 0x80 and text:byte(j) < 0xC0 do
+      j = j + 1
+    end
+    chars[#chars + 1] = text:sub(i, j - 1)
+    i = j
+  end
+  return chars
+end
+
 local function countLetters(theme)
   local count = 0
-  for i = 1, #theme do
-    if theme:sub(i, i):match("%S") then
+  for _, c in ipairs(characters(theme)) do
+    if not c:match("^%s$") then
       count = count + 1
     end
   end
@@ -35,9 +47,8 @@ function M.buildHintString(theme, revealedIndices)
   end
 
   local parts = {}
-  for i = 1, #theme do
-    local c = theme:sub(i, i)
-    if c:match("%s") then
+  for i, c in ipairs(characters(theme)) do
+    if c:match("^%s$") then
       parts[#parts + 1] = "  "
     elseif revealed[i] then
       parts[#parts + 1] = c .. " "
@@ -54,9 +65,8 @@ end
 
 local function revealRandomLetter(session, theme)
   local hidden = {}
-  for i = 1, #theme do
-    local c = theme:sub(i, i)
-    if not c:match("%s") then
+  for i, c in ipairs(characters(theme)) do
+    if not c:match("^%s$") then
       local alreadyRevealed = false
       for _, idx in ipairs(session.state.revealedLetterIndices) do
         if idx == i then
@@ -85,11 +95,11 @@ local function sendActionBars(session, theme)
     if handle == builder then
       local builderMessage = session.config.translation(handle, "game.action_bar.builder")
         or "<aqua>You are building:</aqua> <green>{theme}</green> <dark_gray>•</dark_gray> <aqua>Time:</aqua> <yellow>{time}</yellow>"
-      session.messages.sendActionBar(handle, builderMessage:gsub("{theme}", theme):gsub("{time}", timeStr))
+      session.messages.sendActionBar(handle, (builderMessage:gsub("{theme}", function() return theme end):gsub("{time}", timeStr)))
     elseif M.hasGuessed(session, handle) then
       local guessedMessage = session.config.translation(handle, "game.action_bar.guessed")
         or "<aqua>Theme:</aqua> <green>{theme}</green> <dark_gray>•</dark_gray> <aqua>Status:</aqua> <green>Guessed!</green>"
-      session.messages.sendActionBar(handle, guessedMessage:gsub("{theme}", theme))
+      session.messages.sendActionBar(handle, (guessedMessage:gsub("{theme}", function() return theme end)))
     else
       local guessingTemplate = session.config.translation(handle, "game.action_bar.guessing")
         or "<aqua>Theme:</aqua> <white>{hint}</white> <dark_gray>•</dark_gray> <aqua>Time:</aqua> <yellow>{time}</yellow>"

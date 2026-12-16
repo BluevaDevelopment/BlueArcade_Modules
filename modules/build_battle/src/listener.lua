@@ -6,10 +6,6 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- Mirrors legacy BuildBattleListener.java. The BannerMenuHolder/ParticleMenuHolder/HeadMenuHolder click
--- branches aren't ported - those menus are now real session.menu.open menus Core already routes generically.
--- The "cancel inventory clicks outside PLOT_VOTING" guard is a real gap - no inventory_click Lua event exists yet.
--- BuildBattleVoteListener.java (the redundant /buildbattlevote command entry point) IS ported below (player_command).
 local plotVotingService = require("support.plot_voting_service")
 local optionsService = require("support.options_service")
 local voteService = require("support.vote_service")
@@ -30,7 +26,6 @@ local function isInsidePlot(plot, location)
 end
 
 function M.register()
-  -- Mirrors legacy BuildBattleVoteListener: /buildbattlevote is a second entry point into the same vote system as the waiting item.
   ba.events.on("player_command", function(session, e)
     local message = e.message
     if not message or message == "" then return end
@@ -97,7 +92,9 @@ function M.register()
 
     if session.state.phase == "PLOT_VOTING" then
       if e.blockType ~= "AIR" then
-        plotVotingService.handleVoteItemClick(session, e.player, e.blockType)
+        local held = session.player.itemInMainHandType(e.player)
+        if not held or held == "AIR" then held = e.blockType end
+        plotVotingService.handleVoteItemClick(session, e.player, held)
       end
       e:cancel()
       return

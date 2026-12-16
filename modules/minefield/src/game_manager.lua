@@ -41,21 +41,25 @@ end
 
 function M.handleCountdownTick(session, secondsLeft)
   for _, handle in ipairs(session.players()) do
-    session.sounds.play(handle, session.coreConfig.getSound("sounds.starting_game.countdown"))
-    local title = string.gsub(session.coreConfig.language(handle, "titles.starting_game.title"), "{game_display_name}", "Minefield")
-    title = string.gsub(title, "{time}", tostring(secondsLeft))
-    local subtitle = string.gsub(session.coreConfig.language(handle, "titles.starting_game.subtitle"), "{game_display_name}", "Minefield")
-    subtitle = string.gsub(subtitle, "{time}", tostring(secondsLeft))
-    session.titles.sendRaw(handle, title, subtitle, 0, 20, 5)
+    if session.player.isOnline(handle) then
+      session.sounds.play(handle, session.coreConfig.getSound("sounds.starting_game.countdown"))
+      local title = string.gsub(session.coreConfig.language(handle, "titles.starting_game.title"), "{game_display_name}", "Minefield")
+      title = string.gsub(title, "{time}", tostring(secondsLeft))
+      local subtitle = string.gsub(session.coreConfig.language(handle, "titles.starting_game.subtitle"), "{game_display_name}", "Minefield")
+      subtitle = string.gsub(subtitle, "{time}", tostring(secondsLeft))
+      session.titles.sendRaw(handle, title, subtitle, 0, 20, 5)
+    end
   end
 end
 
 function M.handleCountdownFinish(session)
   for _, handle in ipairs(session.players()) do
-    local title = string.gsub(session.coreConfig.language(handle, "titles.game_started.title"), "{game_display_name}", "Minefield")
-    local subtitle = string.gsub(session.coreConfig.language(handle, "titles.game_started.subtitle"), "{game_display_name}", "Minefield")
-    session.titles.sendRaw(handle, title, subtitle, 0, 20, 20)
-    session.sounds.play(handle, session.coreConfig.getSound("sounds.starting_game.start"))
+    if session.player.isOnline(handle) then
+      local title = string.gsub(session.coreConfig.language(handle, "titles.game_started.title"), "{game_display_name}", "Minefield")
+      local subtitle = string.gsub(session.coreConfig.language(handle, "titles.game_started.subtitle"), "{game_display_name}", "Minefield")
+      session.titles.sendRaw(handle, title, subtitle, 0, 20, 20)
+      session.sounds.play(handle, session.coreConfig.getSound("sounds.starting_game.start"))
+    end
   end
 end
 
@@ -76,26 +80,28 @@ local function updateHud(session, allPlayers, timeLeft)
   local topPlayers = scoreboardService.getTopPlayersByDistance(session)
 
   for _, handle in ipairs(allPlayers) do
-    local template = session.coreConfig.language(handle, "action_bar.in_game.global")
-    local message = ""
-    if template ~= nil then
-      message = string.gsub(template, "{time}", formatCountdownTime(timeLeft))
-      message = string.gsub(message, "{round}", tostring(session.currentRound))
-      message = string.gsub(message, "{round_max}", tostring(session.maxRounds))
-    end
-    session.messages.sendActionBar(handle, message)
+    if session.player.isOnline(handle) then
+      local template = session.coreConfig.language(handle, "action_bar.in_game.global")
+      local message = ""
+      if template ~= nil then
+        message = string.gsub(template, "{time}", formatCountdownTime(timeLeft))
+        message = string.gsub(message, "{round}", tostring(session.currentRound))
+        message = string.gsub(message, "{round_max}", tostring(session.maxRounds))
+      end
+      session.messages.sendActionBar(handle, message)
 
-    local placeholders = scoreboardService.getCustomPlaceholders(session, handle)
-    placeholders.time = formatCountdownTime(timeLeft)
-    placeholders.round = tostring(session.currentRound)
-    placeholders.round_max = tostring(session.maxRounds)
-    for i = 1, 5 do
-      local topHandle = topPlayers[i]
-      placeholders["distance_" .. i] = topHandle ~= nil and scoreboardService.formatDistance(session, topHandle) or "-"
-    end
-    placeholders.mines_active = tostring(mineService.getActiveMineCount(session))
+      local placeholders = scoreboardService.getCustomPlaceholders(session, handle)
+      placeholders.time = formatCountdownTime(timeLeft)
+      placeholders.round = tostring(session.currentRound)
+      placeholders.round_max = tostring(session.maxRounds)
+      for i = 1, 5 do
+        local topHandle = topPlayers[i]
+        placeholders["distance_" .. i] = topHandle ~= nil and scoreboardService.formatDistance(session, topHandle) or "-"
+      end
+      placeholders.mines_active = tostring(mineService.getActiveMineCount(session))
 
-    session.scoreboard.updateModule(handle, placeholders)
+      session.scoreboard.updateModule(handle, placeholders)
+    end
   end
 end
 
@@ -152,7 +158,6 @@ function M.handleEnd(session)
   end
 end
 
--- Mirrors legacy handleDisable(): cancel tasks, remove placed mine blocks - no stats, no winner.
 function M.handleDisable(session)
   session.scheduler.cancelArenaTasks()
   mineService.clearMineBlocks(session)
@@ -161,8 +166,6 @@ end
 function M.handlePlayerFinish(session, handle)
   session.stats.add(handle, "finish_line_crosses", 1)
 
-  -- Same as race/traffic_light: finishing never calls session.setWinner(), only guards the
-  -- "wins" stat via session.state.winnerId.
   if session.state.winnerId == nil then
     session.state.winnerId = handle
     session.stats.add(handle, "wins", 1)

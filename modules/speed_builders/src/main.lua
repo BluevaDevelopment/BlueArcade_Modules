@@ -6,7 +6,6 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- Mirrors legacy SpeedBuildersModule.java; its store.yml has no categories and legacy never calls StoreAPI here, so there is nothing to register.
 local gameManager = require("game_manager")
 local listener = require("listener")
 local setup = require("setup")
@@ -24,7 +23,10 @@ function M.onLoad()
 
   ba.achievements.register("achievements.yml")
 
-  local voteItem = ba.config.getString("menus.vote.item") or "BRICKS"
+  local voteItem = ba.config.getString("menus.vote.item")
+  if not voteItem or not ba.material.exists(voteItem) then
+    voteItem = "BRICKS"
+  end
   ba.vote.register(voteItem, ba.config.translation(nil, "vote_menu.name"), ba.config.translationList(nil, "vote_menu.lore"))
 end
 
@@ -52,7 +54,6 @@ function M.onEnd(session, result)
   gameManager.finishGame(session)
 end
 
--- Defensive plugin-shutdown cleanup only - no winner, no stats, mirrors legacy shutdown().
 function M.onDisable()
   for _, session in ipairs(ba.session.all()) do
     gameManager.handleDisable(session)

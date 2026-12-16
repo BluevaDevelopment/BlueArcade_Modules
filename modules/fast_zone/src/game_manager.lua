@@ -88,7 +88,7 @@ local function livePosition(session, handle)
     if entry.handle == handle then return #spectators + i end
   end
 
-  return #spectators + #alive
+  return #spectators + #session.alivePlayers()
 end
 
 local function formatDistance(session, handle)

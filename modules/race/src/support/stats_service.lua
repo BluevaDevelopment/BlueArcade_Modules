@@ -8,7 +8,6 @@
 
 local M = {}
 
--- Legacy hardcodes English label/description strings here instead of reading the language file - replicated as-is.
 function M.registerStats()
   ba.stats.define("wins", "Wins", "Race wins")
   ba.stats.define("games_played", "Games Played", "Races played")

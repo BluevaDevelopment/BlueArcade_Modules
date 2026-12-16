@@ -8,8 +8,8 @@
 
 local M = {}
 
-function M.spawnFallingShard(session, location, materialName)
-  local handle = session.world.spawnFallingBlock(location, materialName)
+function M.spawnFallingShard(session, location, source)
+  local handle = session.world.spawnFallingBlockFrom(location, source)
   if handle == nil then return end
 
   session.entities.setFallingBlockFlags(handle, false, false)

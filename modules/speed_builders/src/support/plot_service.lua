@@ -6,7 +6,6 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- Mirrors legacy PlotService.java.
 local M = {}
 
 local function regionCenter(min, max, yOffset)
@@ -54,7 +53,7 @@ function M.loadPlots(session, state)
     local max = session.dataAccess.getGameLocation(base .. ".max")
     local floor = session.dataAccess.getGameDataString(base .. ".floor")
     if min and max then
-      state.buildAreas[#state.buildAreas + 1] = { min = min, max = max, floorMaterial = floor and floor:upper() or "GRASS_BLOCK" }
+      state.buildAreas[#state.buildAreas + 1] = { min = min, max = max, floorMaterial = floor and ba.material.exists(floor) and floor:upper() or "GRASS_BLOCK" }
     else
       state.buildAreas[#state.buildAreas + 1] = false
     end
@@ -126,8 +125,6 @@ function M.clearBuildAreas(session, state)
   end
 end
 
--- clearRegionAboveFloor - the area above (not including) the floor layer, matching legacy
--- SpeedBuildersWorldSupport.clearRegionAboveFloorDirect.
 local function clearRegionAboveFloor(session, min, max)
   local minY = math.min(min.y, max.y) + 1
   local maxY = math.max(min.y, max.y)

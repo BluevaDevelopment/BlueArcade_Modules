@@ -5,9 +5,6 @@
 -- |____/|_|\__,_|\___/_/   \_|_|  \___\__,_|\__,_|\___|
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
-
--- Mirrors legacy LootService.java + TrackedChest.java. Weighted-random item roll and entry parsing
--- (MATERIAL:MIN:MAX:WEIGHT[|ENCHANT:LEVEL,...]) stay in Lua; fillContainer/dropEnchantedItemAt only handle the real Bukkit item/enchantment mechanics.
 local M = {}
 
 local function isChestMaterial(material)
@@ -27,15 +24,29 @@ local function resolveChestTier(session)
   return tier:lower()
 end
 
+local function parseInt(value)
+  if not value or not value:match("^[+-]?%d+$") then
+    return nil
+  end
+  return math.tointeger(tonumber(value))
+end
+
+-- nil means a malformed level, which drops the whole entry
 local function parseEntryEnchantments(raw)
   local enchantments = {}
-  if not raw or raw == "" then
+  if not raw or raw:match("^%s*$") then
     return enchantments
   end
   for pair in raw:gmatch("[^,]+") do
-    local name, level = pair:match("^%s*([%a_]+):(%d+)%s*$")
-    if name and level then
-      enchantments[#enchantments + 1] = { name = name, level = tonumber(level) }
+    local name, levelRaw = pair:match("^%s*([^:]+):([^:]+)")
+    if name and levelRaw then
+      local level = parseInt((levelRaw:gsub("%s+$", "")))
+      if not level then
+        return nil
+      end
+      if level > 0 then
+        enchantments[#enchantments + 1] = { name = name, level = level }
+      end
     end
   end
   return enchantments
@@ -57,22 +68,23 @@ local function parseEntries(session, tier)
     end
     if #parts >= 3 then
       local material = parts[1]:upper()
-      local min = tonumber(parts[2])
+      local min = parseInt(parts[2])
       local max, weight
       if #parts >= 4 then
-        max = tonumber(parts[3])
-        weight = tonumber(parts[4])
+        max = parseInt(parts[3])
+        weight = parseInt(parts[4])
       else
         max = min
-        weight = tonumber(parts[3])
+        weight = parseInt(parts[3])
       end
-      if min and weight and weight > 0 then
+      local enchantments = parseEntryEnchantments(enchantSpec)
+      if min and max and weight and weight > 0 and enchantments and ba.material.exists(material) then
         parsed[#parsed + 1] = {
           material = material,
           minAmount = math.max(1, min),
-          maxAmount = math.max(min, max or min),
+          maxAmount = math.max(min, max),
           weight = weight,
-          enchantments = parseEntryEnchantments(enchantSpec),
+          enchantments = enchantments,
         }
       end
     end
@@ -182,7 +194,6 @@ function M.handleChestLoot(session, handle, x, y, z, blockType)
   session.stats.add(handle, "chests_looted", 1)
 end
 
--- Returns true if loot was dropped and the block removed - caller cancels the break event when true.
 function M.handleChestBreak(session, handle, x, y, z, blockType)
   if not isChestMaterial(blockType) then
     return false

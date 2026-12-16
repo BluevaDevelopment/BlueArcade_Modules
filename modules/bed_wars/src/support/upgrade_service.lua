@@ -6,48 +6,20 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- Mirrors legacy TeamUpgradeService.java - same shape as the shop, one level simpler (flat menu,
--- per-team progress). Bedrock half not ported. `applyAction` appends to the same
--- `session.state.teamXEnchantments`/`teamEffects` tables `game_manager.respawnPlayer` reads on
--- respawn, and also applies immediately to every online teammate.
 local ROMAN = { "I", "II", "III", "IV", "V" }
 local RESOURCE_CURRENCY = { iron = "IRON_INGOT", gold = "GOLD_INGOT", diamond = "DIAMOND", emerald = "EMERALD" }
-
-local POTION_ALIASES = {
-  FAST_DIGGING = "HASTE", HASTE = "FAST_DIGGING", SLOW_DIGGING = "MINING_FATIGUE", MINING_FATIGUE = "SLOW_DIGGING",
-  INCREASE_DAMAGE = "STRENGTH", STRENGTH = "INCREASE_DAMAGE", HEAL = "INSTANT_HEALTH", INSTANT_HEALTH = "HEAL",
-  HARM = "INSTANT_DAMAGE", INSTANT_DAMAGE = "HARM", JUMP = "JUMP_BOOST", JUMP_BOOST = "JUMP",
-  CONFUSION = "NAUSEA", NAUSEA = "CONFUSION", SLOW = "SLOWNESS", SLOWNESS = "SLOW",
-}
-local ENCHANT_LEGACY_NAMES = {
-  sharpness = "DAMAGE_ALL", smite = "DAMAGE_UNDEAD", bane_of_arthropods = "DAMAGE_ARTHROPODS", protection = "PROTECTION_ENVIRONMENTAL",
-  fire_protection = "PROTECTION_FIRE", blast_protection = "PROTECTION_EXPLOSIONS", projectile_protection = "PROTECTION_PROJECTILE",
-  feather_falling = "PROTECTION_FALL", respiration = "OXYGEN", aqua_affinity = "WATER_WORKER", unbreaking = "DURABILITY",
-  efficiency = "DIG_SPEED", fortune = "LOOT_BONUS_BLOCKS", looting = "LOOT_BONUS_MOBS", power = "ARROW_DAMAGE",
-  punch = "ARROW_KNOCKBACK", flame = "ARROW_FIRE", infinity = "ARROW_INFINITE",
-}
 
 local M = {}
 
 function M.addTeamPotionEffect(session, handle, name, duration, amplifier)
-  local upper = name:upper()
-  session.player.addPotionEffect(handle, upper, duration, amplifier, true, true)
-  local alias = POTION_ALIASES[upper]
-  if alias then
-    session.player.addPotionEffect(handle, alias, duration, amplifier, true, true)
-  end
+  session.player.addPotionEffect(handle, name:upper(), duration, amplifier, true, true)
 end
 
 function M.enchantmentNames(name)
-  local lower = name:lower()
-  local legacy = ENCHANT_LEGACY_NAMES[lower]
-  if legacy then
-    return { lower, legacy }
-  end
-  return { lower }
+  return { name:lower() }
 end
 
-local upgrades = nil -- lazily-loaded, module-scoped: ordered list of {id, icon, amount, name, lore, slot, tiers}
+local upgrades = nil
 local menuSize = 27
 local emptyItem = nil
 
@@ -185,6 +157,70 @@ local function buildUpgradeDefinition(session, handle, upgrade)
   }
 end
 
+local BEDROCK_FILE = "menus/bedrock/bed_wars_upgrades.yml"
+
+local function bedrockText(path, fallback)
+  return ba.config.getStringFrom(BEDROCK_FILE, path, fallback)
+end
+
+local function bedrockImage(upgrade)
+  for index = 1, 256 do
+    local base = "team_upgrades.upgrades." .. index
+    if bedrockText(base .. ".id", nil) == upgrade.id then
+      local image = bedrockText(base .. ".image", nil)
+      if image and image ~= "" then return image end
+    end
+  end
+  return "https://blueva.net/api/menu/items/1_21_10/minecraft_" .. upgrade.icon:lower() .. ".png"
+end
+
+local function bedrockUpgrades(session, handle, list)
+  if not (ba.config.containsFrom(BEDROCK_FILE, "templates") or ba.config.containsFrom(BEDROCK_FILE, "content")) then
+    return nil
+  end
+  local sorted = {}
+  for i, upgrade in ipairs(list) do sorted[i] = upgrade end
+  table.sort(sorted, function(a, b) return a.slot < b.slot end)
+
+  local team = session.teams.isEnabled() and session.teams.forPlayer(handle) or nil
+  local buttons = {}
+  for _, upgrade in ipairs(sorted) do
+    local currentTier = team and getTeamTier(session, team.id:lower(), upgrade.id) or 0
+    local next = upgrade.tiers[currentTier + 1]
+    local canAfford = next ~= nil and session.player.countItem(handle, next.currency) >= next.cost
+    local status
+    if not next then
+      status = bedrockText("templates.content.maxed_line", "<aqua>MAXED OUT</aqua>")
+    elseif canAfford then
+      status = bedrockText("templates.content.click_to_purchase_line", "<green>Click to purchase!</green>")
+    else
+      status = bedrockText("templates.content.not_enough_resources_line", "<red>Not enough resources!</red>")
+    end
+    local values = {
+      ["{color}"] = not next and "<aqua>" or (canAfford and "<green>" or "<red>"),
+      ["{upgrade}"] = upgrade.name,
+      ["{cost}"] = next and tostring(next.cost) or "-",
+      ["{currency}"] = next and formatCurrencyName(session, handle, next.currency) or "",
+      ["{status}"] = status,
+    }
+    local text = bedrockText("templates.upgrade_button.text", "{color}{upgrade}\n<gray>Next: {cost} {currency}</gray>\n{status}")
+    buttons[#buttons + 1] = {
+      text = (text:gsub("\\n", "\n"):gsub("{[%w_]+}", values)),
+      image = bedrockImage(upgrade),
+      actions = next and { "MODULE;bed_wars;upgrade:" .. upgrade.id } or {},
+    }
+  end
+
+  local content = ba.config.getStringListFrom(BEDROCK_FILE, "content")
+  if #content == 0 then content = { "<white>Team upgrades apply to every member of your team.</white>" } end
+  return {
+    title = bedrockText("menuName", nil) or bedrockText("menu_name", nil)
+      or ba.config.getStringFrom("upgrades.yml", "menu_name", "<dark_gray>Team Upgrades"),
+    content = content,
+    buttons = buttons,
+  }
+end
+
 function M.openUpgradesMenu(session, handle)
   local list = loadUpgrades()
   if #list == 0 then
@@ -202,7 +238,7 @@ function M.openUpgradesMenu(session, handle)
   end
 
   local title = ba.config.getStringFrom("upgrades.yml", "menu_name", "<dark_gray>Team Upgrades")
-  session.menu.open(handle, title, menuSize, items, {})
+  session.menu.open(handle, title, menuSize, items, {}, bedrockUpgrades(session, handle, list))
 end
 
 local function applyAction(session, team, action)

@@ -128,7 +128,6 @@ end
 function M.handlePlayerFinish(session, handle)
   statsService.recordFinishLineCross(session, handle)
 
-  -- Same anomaly as race/traffic_light/minefield/red_alert: never calls session.setWinner(), only guards the "wins" stat.
   if session.state.winnerId == nil then
     session.state.winnerId = handle
     statsService.recordWin(session, handle)
@@ -180,7 +179,6 @@ local function processActiveMovement(session, handle, to)
   end
 end
 
--- freezePlayersOnCountdown() is real here - COUNTDOWN moves are unconditionally snapped back, same as `race`.
 function M.handlePlayerMove(session, handle, from, to)
   if session.phase() == "COUNTDOWN" then
     session.player.teleport(handle, from)

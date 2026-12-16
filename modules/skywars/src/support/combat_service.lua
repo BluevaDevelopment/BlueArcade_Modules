@@ -6,7 +6,6 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- Mirrors legacy CombatService.java. Permanent elimination (no respawn), same pattern as battle_royale/lucky_pillars.
 local loadoutService = require("support.loadout_service")
 
 local M = {}

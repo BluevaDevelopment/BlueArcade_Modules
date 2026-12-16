@@ -20,6 +20,17 @@ local function parseIndex(index)
   return names
 end
 
+local function fallbackMaterials(session)
+  local materials = {}
+  for _, name in ipairs(session.config.getStringList("fallback_pattern.materials")) do
+    if ba.material.exists(name) then materials[#materials + 1] = name:upper() end
+  end
+  if #materials == 0 then
+    materials = { "WHITE_CONCRETE", "LIGHT_BLUE_CONCRETE", "PINK_CONCRETE" }
+  end
+  return materials
+end
+
 local function parseBlockList(raw)
   local blocks = {}
   for _, entry in ipairs(raw) do
@@ -44,10 +55,7 @@ local function parseBlockList(raw)
 end
 
 function M.createFallbackPattern(session, floor)
-  local materials = session.config.getStringList("fallback_pattern.materials")
-  if #materials == 0 then
-    materials = { "WHITE_CONCRETE", "LIGHT_BLUE_CONCRETE", "PINK_CONCRETE" }
-  end
+  local materials = fallbackMaterials(session)
 
   local minX, maxX = math.min(floor.min.x, floor.max.x), math.max(floor.min.x, floor.max.x)
   local minY, maxY = math.min(floor.min.y, floor.max.y), math.max(floor.min.y, floor.max.y)
@@ -118,8 +126,7 @@ function M.selectTargetMaterial(session, pattern)
     end
   end
   if #valid == 0 then
-    local fallback = session.config.getStringList("fallback_pattern.materials")
-    return fallback[1] or "AIR"
+    return fallbackMaterials(session)[1]
   end
   return valid[math.random(#valid)]
 end

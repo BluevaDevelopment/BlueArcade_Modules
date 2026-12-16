@@ -28,7 +28,10 @@ local function resolveCageDefinition(session, handle)
     cageId = selected
   end
   local base = "cages." .. cageId
-  local material = session.config.getStringFrom("cage.yml", base .. ".material", "GLASS")
+  local material = session.config.getStringFrom("cage.yml", base .. ".material", "GLASS"):upper()
+  if not ba.material.exists(material) then
+    material = "GLASS"
+  end
   local headClear = session.config.getBooleanFrom("cage.yml", base .. ".head_clear", false)
   return { material = material, headClear = headClear }
 end
@@ -82,6 +85,9 @@ function M.buildCages(session)
   for _, location in pairs(session.state.teamSpawns) do
     spawns[#spawns + 1] = location
   end
+  if #spawns == 0 then
+    spawns = session.arena.spawns()
+  end
 
   for _, handle in ipairs(players) do
     if not session.state.cagedPlayers[handle] then
@@ -107,7 +113,7 @@ function M.buildCages(session)
 
           placeBlock(session, cage.material, baseX, baseY + 3, baseZ)
 
-          markPlayersAtSpawn(session, { x = baseX, y = baseY, z = baseZ })
+          markPlayersAtSpawn(session, playerLocation)
         end
       end
     end

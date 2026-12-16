@@ -6,8 +6,6 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- Mirrors legacy SpeedBuildersListener.java. onEntityChangeBlock isn't ported - Kotlin's
--- UniversalEventListener already cancels registered FallingBlock shards from placing on landing.
 local gameManager = require("game_manager")
 
 local M = {}
@@ -128,8 +126,6 @@ function M.register()
     scheduleEvaluate(session, e.player)
   end)
 
-  -- LEFT_CLICK_BLOCK - legacy's second break path, needed because real survival break time can
-  -- take several ticks; this gives speed_builders its "instant break" feel regardless of tool.
   ba.events.on("player_interact", function(session, e)
     if e.action ~= "LEFT_CLICK_BLOCK" or not e.clickedBlockType then
       return

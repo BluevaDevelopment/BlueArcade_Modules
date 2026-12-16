@@ -6,25 +6,6 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
-local MUSIC_PLAYLIST = {
-  "[NBS] modules/chairs/music/14th Song.nbs",
-  "[NBS] modules/chairs/music/A Little Piece of Heaven.nbs",
-  "[NBS] modules/chairs/music/A Nightmare Before Christmas.nbs",
-  "[NBS] modules/chairs/music/Alan Walker - Alone.nbs",
-  "[NBS] modules/chairs/music/Alan Walker - Fade.nbs",
-  "[NBS] modules/chairs/music/Animals.nbs",
-  "[NBS] modules/chairs/music/BlindingLights.nbs",
-  "[NBS] modules/chairs/music/Gangnam Style.nbs",
-  "[NBS] modules/chairs/music/Gravity Falls Theme.nbs",
-  "[NBS] modules/chairs/music/I'm an Albatraoz.nbs",
-  "[NBS] modules/chairs/music/Luis Fonsi - Despacito.nbs",
-  "[NBS] modules/chairs/music/Mad World.nbs",
-  "[NBS] modules/chairs/music/Nyan Cat.nbs",
-  "[NBS] modules/chairs/music/OMFG - Hello.nbs",
-  "[NBS] modules/chairs/music/fnafsong.nbs",
-  "[NBS] modules/chairs/music/thriller.nbs",
-}
-
 local M = {}
 
 function M.load(session)
@@ -46,7 +27,7 @@ function M.load(session)
   settings.seatReduction = math.max(1, session.config.getInt("seats.seat_reduction", 1))
   settings.minimumSeats = math.max(1, session.config.getInt("seats.minimum_seats", 1))
 
-  settings.musicPlaylist = MUSIC_PLAYLIST
+  settings.musicPlaylist = session.sounds.listModuleTracks("music")
 
   return settings
 end

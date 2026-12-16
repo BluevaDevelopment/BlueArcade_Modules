@@ -6,8 +6,6 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- Cage block entries are "world,x,y,z,material" (5-part) or "world,minX,minY,minZ,maxX,maxY,maxZ,
--- material" (8-part) strings from setup.lua's saveRegionBlocks snapshot, parsed like legacy.
 local M = {}
 
 local function splitCommas(entry)
@@ -74,6 +72,7 @@ function M.restoreCage(session)
       local startX, startY, startZ = tonumber(parts[2]), tonumber(parts[3]), tonumber(parts[4])
       local endX, endY, endZ = tonumber(parts[5]), tonumber(parts[6]), tonumber(parts[7])
       local material = parts[8]
+      if material and not ba.material.exists(material) then material = "AIR" end
       if startX and startY and startZ and endX and endY and endZ and material then
         for x = startX, endX do
           for y = startY, endY do

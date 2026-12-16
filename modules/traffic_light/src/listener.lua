@@ -44,7 +44,8 @@ function M.register()
     end
 
     local deathBlockName = session.dataAccess.getGameDataString("basic.death_block")
-    local deathBlock = deathBlockName ~= nil and string.upper(deathBlockName) or "BARRIER"
+    local deathBlock = "BARRIER"
+    if deathBlockName ~= nil and ba.material.exists(deathBlockName) then deathBlock = string.upper(deathBlockName) end
     local blockBelowType = session.world.blockTypeAt(math.floor(e.to.x), math.floor(e.to.y - 1), math.floor(e.to.z))
     if blockBelowType == deathBlock then
       session.visualEffects.playDeathEffect(e.player)
@@ -99,7 +100,7 @@ function M.register()
   end)
 
   ba.events.on("player_damage_by_entity", function(session, e)
-    if e.target == nil then return end
+    if e.target == nil or e.damager == nil or e.projectileType ~= nil then return end
     if not session.isPlaying(e.target) then return end
     if not session.isPlaying(e.damager) then return end
     e:cancel()

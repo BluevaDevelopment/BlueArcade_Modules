@@ -100,7 +100,7 @@ end
 
 function M.getDeathBlock(session)
   local name = session.dataAccess.getGameDataString("basic.death_block")
-  if name == nil then return "BARRIER" end
+  if name == nil or not ba.material.exists(name) then return "BARRIER" end
   return string.upper(name)
 end
 

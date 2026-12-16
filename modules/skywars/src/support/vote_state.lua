@@ -6,7 +6,6 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- Mirrors legacy VoteState.java. A vote state is a plain table nested per category (chests/hearts/time/weather).
 local M = {}
 
 function M.new(defaults)

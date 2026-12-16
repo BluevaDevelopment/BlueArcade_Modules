@@ -6,7 +6,6 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- Mirrors legacy BuildBattlePlotVotingService.java.
 local PlotService = require("support.plot_service")
 
 local M = {}

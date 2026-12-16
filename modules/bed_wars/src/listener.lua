@@ -6,7 +6,6 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- Mirrors legacy BedWarsListener.java. `onPlayerInteractAtEntity` isn't ported - it's dead/redundant
 local gameManager = require("game_manager")
 local bedService = require("support.bed_service")
 local npcService = require("support.npc_service")
@@ -49,7 +48,6 @@ function M.register()
     if session.phase() == "PLAYING" and session.isPlaying(e.player) then e:cancel() end
   end)
 
-  -- Mirrors legacy BedWarsVoteListener: /bedwarsvote is a second entry point into the same vote system as the waiting item.
   ba.events.on("player_command", function(session, e)
     local message = e.message
     if not message or message == "" then return end
@@ -123,8 +121,6 @@ function M.register()
     end
   end)
 
-  -- Non-player-target half of NPC-attack protection - left-clicking a shop NPC opens its menu
-  -- instead of just blocking the hit, matching legacy's own `onDamage` NPC branch.
   ba.events.on("player_attack_entity", function(session, e)
     if session.phase() ~= "PLAYING" then return end
     if not session.isPlaying(e.attacker) then return end
@@ -255,7 +251,7 @@ function M.register()
   end)
 
   ba.events.on("player_damage", function(session, e)
-    if not session.isPlaying(e.player) then return end
+    if e.byEntity or not session.isPlaying(e.player) then return end
 
     if session.phase() ~= "PLAYING" then
       e:cancel()
@@ -277,11 +273,16 @@ function M.register()
     gameManager.handleNonCombatDeath(session, e.player)
   end)
 
-  -- TNT (and any other exploding entity) only breaks player-placed blocks, never the map or beds.
   ba.events.on("entity_explode", function(session, e)
+    if e.entityType == "FIREBALL" then
+      if e.shooter and session.isPlaying(e.shooter) then
+        e.cancel()
+        e.clearBlocks()
+      end
+      return
+    end
     if not session.isInsideBounds(e.location) then return end
-    local kind = e.entityType == "FIREBALL" and "fireball" or "tnt"
-    local protectedBlocks = explosionService.protectedBlocks(session, kind)
+    local protectedBlocks = explosionService.protectedBlocks(session, "tnt")
     for i = e.blockCount, 1, -1 do
       local blockLoc = e.blockLocationAt(i)
       if blockLoc then
@@ -299,11 +300,13 @@ function M.register()
     end
   end)
 
-  -- Prevents a broken bed's own dropped bed item from being picked back up.
   ba.events.on("item_spawn", function(session, e)
     if not isBedMaterial(e.itemType) then return end
-    if session.isInsideBounds(e.location) then
-      e.cancel()
+    for _, handle in ipairs(session.players()) do
+      if session.isPlaying(handle) then
+        e.cancel()
+        return
+      end
     end
   end)
 

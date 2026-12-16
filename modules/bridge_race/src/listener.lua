@@ -27,7 +27,6 @@ function M.register()
     if session.isPlaying(e.player) then e:cancel() end
   end)
 
-  -- Core cancels block placement by default; un-cancel within bounds while playing, then track for later break/cleanup.
   ba.events.on("block_place", function(session, e)
     if session.phase() ~= "PLAYING" then
       e:cancel()
@@ -43,7 +42,6 @@ function M.register()
     gameManager.handleBlockPlaced(session, e.player, e.location)
   end)
 
-  -- Only un-cancels breaking a block this module tracked as player-placed; arena terrain stays protected.
   ba.events.on("block_break", function(session, e)
     if session.phase() ~= "PLAYING" then
       e:cancel()

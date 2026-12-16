@@ -17,14 +17,15 @@ local function parseParts(raw)
   return parts
 end
 
-local function isInteger(value)
-  local n = tonumber(value)
-  return n ~= nil and n == math.floor(n)
+local function parseInt(value)
+  if not value or not value:match("^[+-]?%d+$") then
+    return nil
+  end
+  return math.tointeger(tonumber(value))
 end
 
 local POTION_MATERIALS = { POTION = true, SPLASH_POTION = true, LINGERING_POTION = true }
 
--- Lua truthiness means the string "false" is truthy - parse to a real boolean before crossing into Kotlin.
 local function toBool(str)
   return str:lower() == "true"
 end
@@ -34,19 +35,19 @@ local function giveItems(session, handle, items)
     local parts = parseParts(itemStr)
     if #parts >= 2 then
       local material = parts[1]:upper()
-      local amount = tonumber(parts[2])
+      local amount = parseInt(parts[2])
       local slot = -1
       local metadataStart = 3
-      if parts[3] and isInteger(parts[3]) then
-        slot = tonumber(parts[3])
+      if parseInt(parts[3]) then
+        slot = parseInt(parts[3])
         metadataStart = 4
       end
 
-      if amount then
+      if amount and ba.material.exists(material) then
         if POTION_MATERIALS[material] and parts[metadataStart] then
           local extended = parts[metadataStart + 1] ~= nil and toBool(parts[metadataStart + 1])
           local upgraded = parts[metadataStart + 2] ~= nil and toBool(parts[metadataStart + 2])
-          session.player.givePotionItem(handle, amount, slot, parts[metadataStart], extended, upgraded)
+          session.player.givePotionItem(handle, amount, slot, parts[metadataStart], extended, upgraded, material)
         else
           session.player.giveItem(handle, material, amount, slot)
         end
@@ -63,8 +64,8 @@ local function applyEffects(session, handle, effects)
   for _, effectStr in ipairs(effects) do
     local parts = parseParts(effectStr)
     if #parts >= 3 then
-      local duration = tonumber(parts[2])
-      local amplifier = tonumber(parts[3])
+      local duration = parseInt(parts[2])
+      local amplifier = parseInt(parts[3])
       if duration and amplifier then
         session.player.addPotionEffect(handle, parts[1], duration, amplifier)
       end

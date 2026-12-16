@@ -10,11 +10,6 @@ local gameManager = require("game_manager")
 
 local M = {}
 
-local ENTITY_DAMAGE_CAUSES = {
-  ENTITY_ATTACK = true, ENTITY_SWEEP_ATTACK = true, PROJECTILE = true, ENTITY_EXPLOSION = true,
-  THORNS = true, FALLING_BLOCK = true, LIGHTNING = true, DRAGON_BREATH = true, SONIC_BOOM = true,
-}
-
 local function isSpectator(session, handle)
   for _, spectator in ipairs(session.spectators()) do
     if spectator == handle then return true end
@@ -29,7 +24,7 @@ end
 
 local function getDeathBlock(session)
   local deathBlockName = session.dataAccess.getGameDataString("basic.death_block")
-  if deathBlockName ~= nil then
+  if deathBlockName ~= nil and ba.material.exists(deathBlockName) then
     return string.upper(deathBlockName)
   end
   return "BARRIER"
@@ -132,7 +127,7 @@ function M.register()
 
   ba.events.on("player_damage", function(session, e)
     if not session.isPlaying(e.player) then return end
-    if ENTITY_DAMAGE_CAUSES[e.cause] then return end
+    if e.byEntity then return end
 
     if session.phase() ~= "PLAYING" then
       e:cancel()

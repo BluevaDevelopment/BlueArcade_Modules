@@ -305,6 +305,10 @@ local function startGameTimer(session)
 end
 
 function M.beginPlaying(session)
+  if #session.alivePlayers() == 0 and #session.players() > 0 then
+    session.resyncPlayers()
+  end
+
   startGameTimer(session)
   woolService.spawnAllWools(session)
 

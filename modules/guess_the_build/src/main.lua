@@ -6,7 +6,6 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- Mirrors legacy GuessTheBuildModule.java.
 local gameManager = require("game_manager")
 local listener = require("listener")
 local chatListener = require("chat_listener")
@@ -27,8 +26,6 @@ function M.onLoad()
 
   ba.achievements.register("achievements.yml")
 
-  -- Mirrors GuessTheBuildModule.onLoad's own action-handler lambda: parses "theme <difficulty>"
-  -- back off the payload MenuActionExecutor already stripped "MODULE;guess_the_build;" from.
   ba.menu.onAction(function(playerHandle, payload)
     if not payload or payload == "" then
       return false
@@ -72,7 +69,6 @@ function M.onEnd(session, result)
   gameManager.finishGame(session)
 end
 
--- Defensive plugin-shutdown cleanup only - no winner, no stats, mirrors legacy shutdown().
 function M.onDisable()
   for _, session in ipairs(ba.session.all()) do
     gameManager.handleDisable(session)
