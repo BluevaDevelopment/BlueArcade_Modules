@@ -3,7 +3,7 @@ id = "bed_wars"
 name = "Bed Wars"
 version = "dev"
 type = "MINIGAME"
-api = "^1.0"
+api = "^1.1"
 entry = "src/main.lua"
 authors = ["Blueva", "Whiron"]
 description = "Protect your bed, destroy enemy beds, and be the last team standing."
@@ -12,6 +12,7 @@ permissions = ["commands.console", "commands.player", "economy.vault"]
 
 [replaces]
 legacyId = "bed_wars"
+files = ["shop.yml=menus/java/bed_wars_shop.yml", "upgrades.yml=menus/java/bed_wars_upgrades.yml"]
 
 [[setup.steps]]
 id = "bed"
