@@ -673,7 +673,7 @@ local function buildContentDefinition(session, handle, cache, content)
   }
 end
 
--- Bedrock forms are customised only when the server has this file in the data folder.
+-- A file at this path in the data folder overrides the default Bedrock form.
 local BEDROCK_FILE = "menus/bedrock/bed_wars_shop.yml"
 
 local function bedrockText(path, fallback)
@@ -693,8 +693,11 @@ local function fillTemplate(template, values)
 end
 
 local function bedrockTitle(view)
-  local title = bedrockText("menuName", nil) or bedrockText("menu_name", nil)
-    or ba.config.getStringFrom("shop.yml", "menu_name", "<dark_gray>Item Shop")
+  local title = "<dark_gray>Item Shop - {view}"
+  if hasBedrockFile() then
+    title = bedrockText("menuName", nil) or bedrockText("menu_name", nil)
+      or ba.config.getStringFrom("shop.yml", "menu_name", "<dark_gray>Item Shop")
+  end
   return (title:gsub("{view}", function() return view end))
 end
 
@@ -722,7 +725,6 @@ local function bedrockImage(catalog, categoryId, contentId, tierIndex, material)
 end
 
 function bedrockCategories(catalog)
-  if not hasBedrockFile() then return nil end
   local sorted = {}
   for i, cat in ipairs(catalog.categories) do sorted[i] = cat end
   table.sort(sorted, function(a, b) return a.slot < b.slot end)
@@ -738,8 +740,11 @@ function bedrockCategories(catalog)
     }
   end
 
-  local content = ba.config.getStringListFrom(BEDROCK_FILE, "content")
-  if #content == 0 then content = { "<white>Select a category.</white>" } end
+  local content = { "<white>Select a category.</white>", "<gray>Quick Buy is not available on Bedrock forms.</gray>" }
+  if hasBedrockFile() then
+    content = ba.config.getStringListFrom(BEDROCK_FILE, "content")
+    if #content == 0 then content = { "<white>Select a category.</white>" } end
+  end
   return {
     title = bedrockTitle(bedrockText("templates.categories_view", "Categories")),
     content = content,
@@ -748,7 +753,6 @@ function bedrockCategories(catalog)
 end
 
 function bedrockCategory(session, handle, catalog, category)
-  if not hasBedrockFile() then return nil end
   local buttons = { {
     text = fillTemplate(bedrockText("templates.back_button.text", "<white>← Back to categories</white>"), {}),
     image = bedrockText("templates.back_button.image", materialImage("ARROW")),

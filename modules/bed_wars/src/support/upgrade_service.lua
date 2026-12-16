@@ -175,9 +175,7 @@ local function bedrockImage(upgrade)
 end
 
 local function bedrockUpgrades(session, handle, list)
-  if not (ba.config.containsFrom(BEDROCK_FILE, "templates") or ba.config.containsFrom(BEDROCK_FILE, "content")) then
-    return nil
-  end
+  local custom = ba.config.containsFrom(BEDROCK_FILE, "templates") or ba.config.containsFrom(BEDROCK_FILE, "content")
   local sorted = {}
   for i, upgrade in ipairs(list) do sorted[i] = upgrade end
   table.sort(sorted, function(a, b) return a.slot < b.slot end)
@@ -211,11 +209,16 @@ local function bedrockUpgrades(session, handle, list)
     }
   end
 
-  local content = ba.config.getStringListFrom(BEDROCK_FILE, "content")
-  if #content == 0 then content = { "<white>Team upgrades apply to every member of your team.</white>" } end
-  return {
+  local title = "<dark_gray>Team Upgrades"
+  local content = { "<white>Team upgrades apply to every member of your team.</white>", "<gray>Select an upgrade to buy the next tier.</gray>" }
+  if custom then
     title = bedrockText("menuName", nil) or bedrockText("menu_name", nil)
-      or ba.config.getStringFrom("upgrades.yml", "menu_name", "<dark_gray>Team Upgrades"),
+      or ba.config.getStringFrom("upgrades.yml", "menu_name", "<dark_gray>Team Upgrades")
+    content = ba.config.getStringListFrom(BEDROCK_FILE, "content")
+    if #content == 0 then content = { "<white>Team upgrades apply to every member of your team.</white>" } end
+  end
+  return {
+    title = title,
     content = content,
     buttons = buttons,
   }

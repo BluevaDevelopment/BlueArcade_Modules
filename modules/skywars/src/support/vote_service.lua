@@ -429,17 +429,88 @@ local function readLegacyBedrock(config, file)
   }
 end
 
+local function bedrockButton(text, icon, action)
+  return {
+    text = text,
+    image = "https://blueva.net/api/menu/items/1_21_10/minecraft_" .. icon .. ".png",
+    actions = legacyActions({ action }),
+  }
+end
+
+local function voteButton(color, label, category, option, icon)
+  return bedrockButton(
+    "<" .. color .. ">" .. label .. "</" .. color .. "> <gray>({votes_" .. category .. "_" .. option .. "} votes)</gray>",
+    icon, "MODULE;skywars;vote " .. category .. " " .. option)
+end
+
+local BACK_BUTTON = bedrockButton("<gray>Back</gray>", "arrow", "OPEN;skywars_vote_main")
+
+local DEFAULT_BEDROCK_MENUS = {
+  main = {
+    title = "<aqua>SkyWars vote settings</aqua>",
+    content = {
+      "<gray>Vote for the match setup before it starts.</gray>",
+      "<gray>Your votes are shared with everyone.</gray>",
+    },
+    buttons = {
+      bedrockButton("<gold>Chest loot</gold>", "chest", "OPEN;skywars_vote_chests"),
+      bedrockButton("<red>Hearts</red>", "apple", "OPEN;skywars_vote_hearts"),
+      bedrockButton("<yellow>Time</yellow>", "clock", "OPEN;skywars_vote_time"),
+      bedrockButton("<blue>Weather</blue>", "water_bucket", "OPEN;skywars_vote_weather"),
+      bedrockButton("<red>Close</red>", "barrier", "CLOSE"),
+    },
+  },
+  chests = {
+    title = "<gold>Vote chest loot</gold>",
+    content = { "<gray>Choose the chest loot style.</gray>" },
+    buttons = {
+      voteButton("white", "Basic", "chests", "basic", "chest"),
+      voteButton("yellow", "Normal", "chests", "normal", "trapped_chest"),
+      voteButton("red", "Overpowered", "chests", "overpowered", "ender_chest"),
+      BACK_BUTTON,
+    },
+  },
+  hearts = {
+    title = "<red>Vote hearts</red>",
+    content = { "<gray>Select the max hearts for the match.</gray>" },
+    buttons = {
+      voteButton("white", "10 hearts", "hearts", "10", "redstone"),
+      voteButton("yellow", "20 hearts", "hearts", "20", "golden_apple"),
+      voteButton("light_purple", "30 hearts", "hearts", "30", "enchanted_golden_apple"),
+      BACK_BUTTON,
+    },
+  },
+  time = {
+    title = "<yellow>Vote time</yellow>",
+    content = { "<gray>Pick the time of day.</gray>" },
+    buttons = {
+      voteButton("yellow", "Day", "time", "day", "sunflower"),
+      voteButton("gold", "Sunset", "time", "sunset", "orange_dye"),
+      voteButton("blue", "Night", "time", "night", "end_rod"),
+      voteButton("yellow", "Sunrise", "time", "sunrise", "yellow_dye"),
+      BACK_BUTTON,
+    },
+  },
+  weather = {
+    title = "<blue>Vote weather</blue>",
+    content = { "<gray>Choose the match weather.</gray>" },
+    buttons = {
+      voteButton("yellow", "Sunny", "weather", "sunny", "sunflower"),
+      voteButton("blue", "Rainy", "weather", "rainy", "water_bucket"),
+      BACK_BUTTON,
+    },
+  },
+}
+
 local function openMenu(session, handle, voteState, menuId)
   local config = session and session.config or ba.config
   local fileName = "skywars_vote_" .. menuId .. ".yml"
   local javaFile = "menus/java/" .. fileName
   local bedrock = readLegacyBedrock(config, "menus/bedrock/" .. fileName)
+    or DEFAULT_BEDROCK_MENUS[menuId]
   local legacyItems = readLegacyItems(config, javaFile)
   local size = 27
-  local placeholders = {}
-  if legacyItems or bedrock then
-    placeholders = legacyPlaceholders(handle, voteState)
-  end
+  local placeholders = legacyPlaceholders(handle, voteState)
 
   local title
   local items

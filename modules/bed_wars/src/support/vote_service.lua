@@ -101,6 +101,58 @@ local MENUS = {
   },
 }
 
+local function bedrockButton(text, icon, action)
+  return {
+    text = text,
+    image = "https://blueva.net/api/menu/items/1_21_10/minecraft_" .. icon .. ".png",
+    actions = { action },
+  }
+end
+
+local function bedrockOption(category, option, label, icon)
+  return bedrockButton(label .. " <gray>({votes_" .. category .. "_" .. option .. "} votes)</gray>", icon,
+    "MODULE;bed_wars;vote " .. category .. " " .. option)
+end
+
+local BEDROCK_BACK = bedrockButton("<gray>Back</gray>", "arrow", "MODULE;bed_wars;menu main")
+
+MENUS.main.bedrock = {
+  content = { "<gray>Vote for the match setup before it starts.</gray>", "<gray>Your votes are shared with everyone.</gray>" },
+  buttons = {
+    bedrockButton("<red>Hearts</red>", "apple", "MODULE;bed_wars;menu hearts"),
+    bedrockButton("<yellow>Time</yellow>", "clock", "MODULE;bed_wars;menu time"),
+    bedrockButton("<blue>Weather</blue>", "water_bucket", "MODULE;bed_wars;menu weather"),
+    bedrockButton("<red>Close</red>", "barrier", "CLOSE"),
+  },
+}
+MENUS.hearts.bedrock = {
+  content = { "<gray>Select the max hearts for the match.</gray>" },
+  buttons = {
+    bedrockOption("hearts", "10", "<white>10 hearts</white>", "redstone"),
+    bedrockOption("hearts", "20", "<yellow>20 hearts</yellow>", "golden_apple"),
+    bedrockOption("hearts", "30", "<light_purple>30 hearts</light_purple>", "enchanted_golden_apple"),
+    BEDROCK_BACK,
+  },
+}
+MENUS.time.bedrock = {
+  content = { "<gray>Pick the time of day.</gray>" },
+  buttons = {
+    bedrockOption("time", "day", "<yellow>Day</yellow>", "sunflower"),
+    bedrockOption("time", "sunset", "<gold>Sunset</gold>", "orange_dye"),
+    bedrockOption("time", "night", "<blue>Night</blue>", "end_rod"),
+    bedrockOption("time", "sunrise", "<yellow>Sunrise</yellow>", "yellow_dye"),
+    BEDROCK_BACK,
+  },
+}
+MENUS.weather.bedrock = {
+  content = { "<gray>Choose the match weather.</gray>" },
+  buttons = {
+    bedrockOption("weather", "sunny", "<yellow>Sunny</yellow>", "sunflower"),
+    bedrockOption("weather", "rainy", "<blue>Rainy</blue>", "water_bucket"),
+    BEDROCK_BACK,
+  },
+}
+
 local waitingVoteStates = {}
 local voteCooldowns = {}
 
@@ -403,9 +455,13 @@ local function javaItems(def, file, placeholders)
   return items
 end
 
-local function bedrockMenu(file, placeholders)
+local function bedrockMenu(def, file, placeholders)
   if not ba.config.containsFrom(file, "buttons") then
-    return nil
+    local buttons = {}
+    for i, button in ipairs(def.bedrock.buttons) do
+      buttons[i] = { text = fill(button.text, placeholders), image = button.image, actions = button.actions }
+    end
+    return { title = def.title, content = def.bedrock.content, buttons = buttons }
   end
   local buttons = {}
   for _, key in ipairs(ba.config.getKeysFrom(file, "buttons")) do
@@ -430,7 +486,7 @@ local function openMenu(session, handle, voteState, menuId)
   local javaFile = "menus/java/" .. def.file
   local placeholders = buildPlaceholders(session, handle, voteState)
   local items = javaItems(def, javaFile, placeholders)
-  local bedrock = bedrockMenu("menus/bedrock/" .. def.file, placeholders)
+  local bedrock = bedrockMenu(def, "menus/bedrock/" .. def.file, placeholders)
   local title = ba.config.getStringFrom(javaFile, "menu_name", def.title)
   local size = ba.config.getIntFrom(javaFile, "menu_size", 27)
   if session then
