@@ -321,10 +321,12 @@ function M.isSoloMode(session)
   if not session.teams.isEnabled() then
     return true
   end
-  if session.teams.teamSize() <= 1 then
+  local teamSize = session.dataAccess.getGameDataNumber("teams.size")
+  local teamCount = session.dataAccess.getGameDataNumber("teams.count")
+  if teamSize ~= nil and teamSize <= 1 then
     return true
   end
-  return session.teams.teamCount() <= 1
+  return teamCount ~= nil and teamCount <= 1
 end
 
 local function getScoreboardPath(session)

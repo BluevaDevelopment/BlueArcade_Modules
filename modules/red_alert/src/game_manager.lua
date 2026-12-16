@@ -31,6 +31,7 @@ end
 
 function M.handleStart(session)
   session.scheduler.cancelArenaTasks()
+  fallingBlockService.cleanupArena(session)
 
   local mode = resolveMode(session)
   session.state = {

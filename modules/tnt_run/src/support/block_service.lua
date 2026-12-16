@@ -18,6 +18,38 @@ local function scanDepth(session) return math.max(1, session.config.getInt("trai
 local function additionalBelowBlocks(session) return math.max(0, session.config.getInt("trail.detection.additional_blocks_below", 1)) end
 local function edgeThresholdValue(session) return math.max(0.0, session.config.getDouble("trail.detection.edge_threshold", 0.25)) end
 
+local function parseBlockList(entries)
+  local blocks, keys = {}, {}
+  for _, entry in ipairs(entries) do
+    local parts = {}
+    for part in string.gmatch(entry, "[^,]+") do parts[#parts + 1] = part end
+    if #parts == 5 or #parts == 8 then
+      local last = #parts == 8 and 7 or 4
+      local coords, valid = {}, true
+      for i = 2, last do
+        local n = string.match(parts[i], "^[+-]?%d+$") and tonumber(parts[i]) or nil
+        if n == nil then valid = false break end
+        coords[#coords + 1] = n
+      end
+      local material = parts[#parts]
+      if valid and material == string.upper(material) and ba.material.exists(material)
+          and material ~= "AIR" and material ~= "BARRIER" then
+        local endX, endY, endZ = coords[4] or coords[1], coords[5] or coords[2], coords[6] or coords[3]
+        for x = coords[1], endX do
+          for y = coords[2], endY do
+            for z = coords[3], endZ do
+              blocks[#blocks + 1] = { x = x, y = y, z = z }
+              keys[x .. "," .. y .. "," .. z] = true
+            end
+          end
+        end
+      end
+    end
+  end
+  if #blocks == 0 then return nil, nil end
+  return blocks, keys
+end
+
 local function loadFloor(session, basePath, floorKey, index)
   local min = session.dataAccess.getGameLocation(basePath .. ".bounds.min")
   local max = session.dataAccess.getGameLocation(basePath .. ".bounds.max")
@@ -26,7 +58,10 @@ local function loadFloor(session, basePath, floorKey, index)
   local autoRemove = session.dataAccess.getGameDataNumber(basePath .. ".auto_remove_time")
   local autoRemoveTime = autoRemove ~= nil and math.floor(autoRemove) or session.config.getInt("floors.default_auto_remove_seconds", 0)
 
-  return { key = floorKey, index = index, min = min, max = max, autoRemoveTimeSeconds = autoRemoveTime }
+  local blocks, blockKeys = parseBlockList(session.dataAccess.getGameDataStringList(basePath .. ".blocks"))
+
+  return { key = floorKey, index = index, min = min, max = max, autoRemoveTimeSeconds = autoRemoveTime,
+    blocks = blocks, blockKeys = blockKeys }
 end
 
 local function resolveFloorTotal(session)
@@ -65,6 +100,7 @@ function M.loadFloors(session)
 end
 
 local function floorContains(floor, x, y, z)
+  if floor.blockKeys ~= nil then return floor.blockKeys[x .. "," .. y .. "," .. z] == true end
   local minX, maxX = math.min(floor.min.x, floor.max.x), math.max(floor.min.x, floor.max.x)
   local minY, maxY = math.min(floor.min.y, floor.max.y), math.max(floor.min.y, floor.max.y)
   local minZ, maxZ = math.min(floor.min.z, floor.max.z), math.max(floor.min.z, floor.max.z)
@@ -185,10 +221,11 @@ local function spawnParticles(session, x, y, z, material)
   local spread = session.config.getDouble("blocks.particles.spread", 0.35)
   local speed = session.config.getDouble("blocks.particles.speed", 0.15)
   local location = { x = x + 0.5, y = y + 0.5, z = z + 0.5 }
+  local blockData = session.world.blockDataAt(x, y, z) or material
 
-  if not session.world.spawnParticleAt(location, particle, count, spread, spread * 0.6, spread, speed, material) then
-    if not session.world.spawnParticleAt(location, "BLOCK_CRACK", count, spread, spread * 0.6, spread, speed, material) then
-      session.world.spawnParticleAt(location, "BLOCK", count, spread, spread * 0.6, spread, speed, material)
+  if not session.world.spawnParticleAt(location, particle, count, spread, spread * 0.6, spread, speed, blockData) then
+    if not session.world.spawnParticleAt(location, "BLOCK_CRACK", count, spread, spread * 0.6, spread, speed, blockData) then
+      session.world.spawnParticleAt(location, "BLOCK", count, spread, spread * 0.6, spread, speed, blockData)
     end
   end
 end
@@ -338,6 +375,16 @@ function M.startFloorRemovalTimers(session, state)
 end
 
 function M.removeEntireFloor(session, state, floor)
+  if floor.blocks ~= nil then
+    for _, block in ipairs(floor.blocks) do
+      local material = session.world.blockTypeAt(block.x, block.y, block.z)
+      if material ~= "AIR" and material ~= "BARRIER" then
+        handleBlockRemoval(session, state, block.x, block.y, block.z, nil)
+      end
+    end
+    return
+  end
+
   local minX, maxX = math.floor(math.min(floor.min.x, floor.max.x)), math.floor(math.max(floor.min.x, floor.max.x))
   local minY, maxY = math.floor(math.min(floor.min.y, floor.max.y)), math.floor(math.max(floor.min.y, floor.max.y))
   local minZ, maxZ = math.floor(math.min(floor.min.z, floor.max.z)), math.floor(math.max(floor.min.z, floor.max.z))

@@ -433,7 +433,11 @@ local function giveBuyItem(session, handle, buyItem, content)
   if not displayName or displayName == "" then
     displayName = capitalizeItemName(content.id)
   end
-  local lore = (#buyItem.lore > 0) and buyItem.lore or content.lore
+  local lore = {}
+  for _, line in ipairs((#buyItem.lore > 0) and buyItem.lore or content.lore) do lore[#lore + 1] = line end
+  local special = buyItem.special
+  if special and not special:match("%S") then special = nil end
+  if special then lore[#lore + 1] = "[SPECIAL:" .. special:lower() .. "]" end
 
   local teamId = resolveTeamId(session, handle)
   local teamEnchantments = {}
@@ -457,7 +461,7 @@ local function giveBuyItem(session, handle, buyItem, content)
     effects = parseEffects(buyItem.effects),
     autoEquip = buyItem.autoEquip,
     permanentId = content.permanent and content.id or nil,
-    specialId = buyItem.special,
+    specialId = special,
   })
 end
 

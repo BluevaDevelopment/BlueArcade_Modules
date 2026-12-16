@@ -50,7 +50,7 @@ function M.register()
     end
 
     for _, synonym in ipairs(session.state.currentThemeSynonyms) do
-      if synonym:lower() == message:lower() then
+      if hintService.equalsIgnoreCase(synonym, message) then
         e:cancel()
         local guesser = e.player
         session.scheduler.runLater("gtb_chat_guess_" .. guesser, function()

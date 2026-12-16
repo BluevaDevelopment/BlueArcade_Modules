@@ -252,17 +252,16 @@ local function removeCarrierHologram(session, woolKey)
   end
 end
 
--- LIGHT_BLUE correctly resolves to <aqua> here; legacy's own check-ordering bug always returns <blue> for it.
 local function resolveWoolColor(material)
   local name = material or ""
   if name:find("RED") then return "<red>" end
-  if name:find("BLUE") and not name:find("LIGHT_BLUE") then return "<blue>" end
+  if name:find("BLUE") then return "<blue>" end
   if name:find("GREEN") or name:find("LIME") then return "<green>" end
   if name:find("YELLOW") then return "<yellow>" end
   if name:find("ORANGE") then return "<gold>" end
   if name:find("PURPLE") and not name:find("LIGHT_PURPLE") then return "<dark_purple>" end
   if name:find("PINK") or name:find("MAGENTA") or name:find("LIGHT_PURPLE") then return "<light_purple>" end
-  if name:find("CYAN") or name:find("LIGHT_BLUE") then return "<aqua>" end
+  if name:find("CYAN") then return "<aqua>" end
   if name:find("BLACK") then return "<dark_gray>" end
   if name:find("GRAY") then return "<gray>" end
   if name:find("BROWN") then return "<gold>" end

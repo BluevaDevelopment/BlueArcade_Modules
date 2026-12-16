@@ -243,4 +243,4 @@ setup_messages:
     not_found: "{prefix} <red>Zona restringida #{index} del equipo <white>{team}</white> no existe.</red>"
     list_header: "{prefix} <gold>Zonas restringidas por equipo:</gold>"
     list_line: "{prefix} <gray>- Equipo <white>{team}</white> | zone <white>#{index}</white></gray>"
-    list_empty: "{prefix} <yellow>No hay zonas restringidas configuradas todavía.</yellow>"
+    list_empty: "{prefix} <yellow>No restricted zones configurado yet.</yellow>"

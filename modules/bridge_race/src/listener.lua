@@ -25,7 +25,7 @@ function M.register()
   ba.events.on("player_damage", function(session, e)
     if e.cause ~= "FALL" then return end
     if session.isPlaying(e.player) then e:cancel() end
-  end)
+  end, { priority = "HIGHEST", ignoreCancelled = true })
 
   ba.events.on("block_place", function(session, e)
     if session.phase() ~= "PLAYING" then

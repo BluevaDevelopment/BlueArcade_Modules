@@ -102,7 +102,6 @@ local function newState()
     revealedLetterIndices = {},
     playedThemes = {},
 
-    characterCountBroadcasted = false,
     themeSelected = false,
     ended = false,
   }

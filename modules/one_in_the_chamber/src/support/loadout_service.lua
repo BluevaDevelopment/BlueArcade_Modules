@@ -10,8 +10,11 @@ local M = {}
 
 local function splitColon(text)
   local parts = {}
-  for part in string.gmatch(text, "[^:]+") do
+  for part in string.gmatch(text .. ":", "([^:]*):") do
     parts[#parts + 1] = part
+  end
+  while #parts > 0 and parts[#parts] == "" do
+    parts[#parts] = nil
   end
   return parts
 end

@@ -122,12 +122,10 @@ function M.register()
   end, { priority = "HIGHEST" })
 
   ba.events.on("player_attack_entity", function(session, e)
-    if session.phase() ~= "PLAYING" then return end
-    if not session.isPlaying(e.attacker) then return end
-
     local npcDef = npcService.getNpcDefinitionByHandle(session, e.entity)
-    if npcDef then
-      e:cancel()
+    if not npcDef then return end
+    e:cancel()
+    if session.phase() == "PLAYING" and session.isPlaying(e.attacker) then
       openShopMenu(session, e.attacker, npcDef)
     end
   end)

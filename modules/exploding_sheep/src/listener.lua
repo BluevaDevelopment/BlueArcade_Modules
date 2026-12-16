@@ -41,12 +41,12 @@ function M.register()
     if e.target == nil then return end
     if e.damager == nil then return end
     e:cancel()
-  end)
+  end, { priority = "HIGHEST", ignoreCancelled = true })
 
   ba.events.on("player_damage", function(session, e)
     if e.cause ~= "FALL" then return end
     if session.isPlaying(e.player) then e:cancel() end
-  end)
+  end, { priority = "HIGHEST", ignoreCancelled = true })
 
   ba.events.on("entity_damage", function(session, e)
     if e.cause ~= "BLOCK_EXPLOSION" and e.cause ~= "ENTITY_EXPLOSION" then return end

@@ -55,8 +55,11 @@ local function getStages(session)
   local stages = {}
   for _, line in ipairs(session.config.getStringList("storm.stages")) do
     local parts = {}
-    for part in line:gmatch("[^:]+") do
+    for part in (line .. ":"):gmatch("([^:]*):") do
       parts[#parts + 1] = part
+    end
+    while #parts > 0 and parts[#parts] == "" do
+      parts[#parts] = nil
     end
     if #parts >= 3 then
       local radiusPercent = tonumber(parts[1])

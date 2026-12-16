@@ -118,12 +118,16 @@ local function applyFuseWarnings(session, handle, data, sheepLocation)
 
     if data.warningTicks >= 20 then
       local beepSound = session.config.getString("sounds.beep") or "BLOCK_NOTE_BLOCK_HAT"
-      session.world.playSoundAt(sheepLocation, beepSound, 0.7, 1.0)
+      if not session.world.playSoundAt(sheepLocation, beepSound, 0.7, 1.0) then
+        session.world.playSoundAt(sheepLocation, "BLOCK_NOTE_BLOCK_HAT", 0.7, 1.0)
+      end
       data.warningTicks = 0
     end
   elseif data.warningTicks >= 20 then
     local warningSound = session.config.getString("sounds.warning") or "BLOCK_NOTE_BLOCK_PLING"
-    session.world.playSoundAt(sheepLocation, warningSound, 0.6, 1.0)
+    if not session.world.playSoundAt(sheepLocation, warningSound, 0.6, 1.0) then
+      session.world.playSoundAt(sheepLocation, "BLOCK_NOTE_BLOCK_PLING", 0.6, 1.0)
+    end
     data.warningTicks = 0
     data.blinkTicks = 0
   end
@@ -181,10 +185,14 @@ local function explodeSheep(session, handle, location)
   local clearDrops = session.config.getBoolean("sheep.explosion.clear_drops", true)
 
   local explosionSound = session.config.getString("sounds.explosion") or "ENTITY_GENERIC_EXPLODE"
-  session.world.playSoundAt(location, explosionSound, 1.0, 1.0)
+  if not session.world.playSoundAt(location, explosionSound, 1.0, 1.0) then
+    session.world.playSoundAt(location, "ENTITY_GENERIC_EXPLODE", 1.0, 1.0)
+  end
 
   if smoke then
-    session.world.spawnParticleAt(location, "EXPLOSION", 1, 0.2, 0.2, 0.2, 1.0)
+    if not session.world.spawnParticleAt(location, "EXPLOSION", 1, 0.2, 0.2, 0.2, 1.0) then
+      session.world.spawnParticleAt(location, "EXPLOSION_NORMAL", 1, 0.2, 0.2, 0.2, 1.0)
+    end
     session.world.spawnParticleAt(location, "CLOUD", 10, radius / 2, 0.4, radius / 2, 0.05)
   end
 

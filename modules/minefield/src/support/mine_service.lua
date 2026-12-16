@@ -160,9 +160,14 @@ function M.handleMineTrigger(session, handle, plateLocation)
     session.world.playSoundAt(plateLocation, "ENTITY_GENERIC_EXPLODE", 1.2, 1.0)
   end
 
+  local teleportType = ba.config.typeOf("mines.teleport")
+  if teleportType == "nil" or teleportType == "string" then
+    teleportToSpawn = nil
+  end
+
   if teleportToSpawn then
     session.respawnPlayer(handle)
-  else
+  elseif teleportToSpawn == false then
     local direction = directionFromLocation(session.player.location(handle))
     session.player.setVelocity(handle, -direction.x * backwardForce, verticalForce, -direction.z * backwardForce)
   end

@@ -1,0 +1,46 @@
+#  ____  _               _                      _
+# | __ )| |_   _  ___   / \   _ __ ___ __ _  __| | ___
+# |  _ \| | | | |/ _ \ / _ \ | '__/ __/ _` |/ _` |/ _ \
+# | |_) | | |_| |  __// ___ \| | | (_| (_| | (_| |  __/
+# |____/|_|\__,_|\___/_/   \_|_|  \___\__,_|\__,_|\___|
+#
+# [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
+
+menuName: 'Build Options'
+content:
+  - 'Change time, weather, floor, biome or reset your plot.'
+buttons:
+  time:
+    text: 'Time of Day'
+    image: 'https://minecraft.wiki/images/Clock_%28item%29_JE3_BE3.png?format=original'
+    actions:
+      - 'MODULE;build_battle;options menu time'
+  weather:
+    text: 'Weather'
+    image: 'https://minecraft.wiki/images/Water_Bucket_JE2_BE2.png?format=original'
+    actions:
+      - 'MODULE;build_battle;options menu weather'
+  floor:
+    text: 'Change Floor'
+    actions:
+      - 'MODULE;build_battle;options floor'
+  biome:
+    text: 'Biome'
+    actions:
+      - 'MODULE;build_battle;options biome'
+  particles:
+    text: 'Particles'
+    actions:
+      - 'MODULE;build_battle;options particle menu'
+  heads:
+    text: 'Player Heads'
+    actions:
+      - 'MODULE;build_battle;options heads menu'
+  banner:
+    text: 'Banner Creator'
+    actions:
+      - 'MODULE;build_battle;options banner'
+  reset:
+    text: 'Reset Plot'
+    actions:
+      - 'MODULE;build_battle;options reset'

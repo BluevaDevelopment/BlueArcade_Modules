@@ -105,7 +105,7 @@ function M.openBaseColorMenu(session, handle)
   items[#items + 1] = createItem(session, handle, builder)
 
   local title = session.config.translation(handle, "options.banner.color_title") or "Banner Color"
-  session.menu.open(handle, title, 54, items, {})
+  session.menu.open(handle, title, 54, items, {}, false)
 end
 
 function M.openLayerMenu(session, handle)
@@ -137,7 +137,7 @@ function M.openLayerMenu(session, handle)
   items[#items + 1] = createItem(session, handle, builder)
 
   local title = session.config.translation(handle, "options.banner.layer_title") or "Banner Pattern"
-  session.menu.open(handle, title, 54, items, {})
+  session.menu.open(handle, title, 54, items, {}, false)
   previews[CREATE_SLOT] = builder.layers
   for previewSlot, layers in pairs(previews) do
     session.player.setOpenBanner(handle, previewSlot, builder.baseColor or "WHITE", layers)
@@ -171,7 +171,7 @@ function M.openLayerColorMenu(session, handle)
   items[#items + 1] = createItem(session, handle, builder)
 
   local title = session.config.translation(handle, "options.banner.layer_color_title") or "Pattern Color"
-  session.menu.open(handle, title, 54, items, {})
+  session.menu.open(handle, title, 54, items, {}, false)
   previews[CREATE_SLOT] = builder.layers
   for previewSlot, layers in pairs(previews) do
     session.player.setOpenBanner(handle, previewSlot, builder.baseColor or "WHITE", layers)

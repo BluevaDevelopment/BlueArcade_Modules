@@ -88,7 +88,7 @@ function M.openParticleMenu(session, handle)
   }
 
   local title = session.config.translation(handle, "options.particle.title") or "Particles"
-  session.menu.open(handle, title, 54, items, {})
+  session.menu.open(handle, title, 54, items, {}, false)
 end
 
 function M.openRemoveMenu(session, handle)
@@ -116,7 +116,7 @@ function M.openRemoveMenu(session, handle)
     actions = {},
   }
   local title = (session.config.translation(handle, "options.particle.title") or "") .. " - Remove"
-  session.menu.open(handle, title, size, items, {})
+  session.menu.open(handle, title, size, items, {}, false)
 end
 
 local function placeParticle(session, handle, effect)

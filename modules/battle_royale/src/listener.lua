@@ -19,11 +19,10 @@ end
 local function handleExplosion(session, e)
   if e.cancelled or session.phase() ~= "PLAYING" then return end
 
-  local originInside = session.isInsideBounds(e.location)
   local breakOnlyPlaced = session.config.getBoolean("block_rules.break_only_player_placed", false)
   for i = e.blockCount, 1, -1 do
     local blockLoc = e.blockLocationAt(i)
-    if blockLoc and (originInside or session.isInsideBounds(blockLoc)) then
+    if blockLoc then
       local x, y, z = math.floor(blockLoc.x), math.floor(blockLoc.y), math.floor(blockLoc.z)
       local survives = true
       if breakOnlyPlaced then

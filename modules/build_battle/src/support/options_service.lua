@@ -374,7 +374,7 @@ local function openBiomeMenu(session, handle)
     return
   end
   local title = session.config.translation(handle, "options.biome.title") or "Select Biome"
-  session.menu.open(handle, title, 18, buildBiomeMenuItems(session, handle), {})
+  session.menu.open(handle, title, 18, buildBiomeMenuItems(session, handle), {}, false)
 end
 
 local function selectBiome(session, handle, biomeName)

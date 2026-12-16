@@ -10,7 +10,7 @@
 local M = {}
 
 local function resolveStormStatus(session, handle)
-  if not session.state.stormCenter or session.state.stormRadius <= 0 then
+  if not session.state.stormCenter or session.state.stormRadius <= 0 or not session.player.isInArenaWorld(handle) then
     return session.config.translation(handle, "scoreboard.storm_status.safe")
   end
 

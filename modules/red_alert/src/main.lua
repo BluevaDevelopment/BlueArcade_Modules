@@ -10,6 +10,7 @@ local gameManager = require("game_manager")
 local listener = require("listener")
 local setup = require("setup")
 local statsService = require("support.stats_service")
+local blockService = require("support.block_service")
 
 local M = {}
 
@@ -17,6 +18,7 @@ listener.register()
 setup.register()
 
 function M.onLoad()
+  blockService.loadSettings()
   statsService.registerStats()
 
   ba.achievements.register("achievements.yml")

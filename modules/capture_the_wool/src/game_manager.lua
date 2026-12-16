@@ -7,7 +7,6 @@
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
 -- Mirrors legacy CaptureTheWoolGame.java; ArenaState.java folded into session.state. isSoloMode is dead code in legacy, not ported.
--- Reads "wools.carrier_hologram_update_ticks" (the real settings.yml key) - legacy's own read used the wrong key ("wool.") and always fell back to its default, a harmless legacy bug fixed here.
 local combatService = require("support.combat_service")
 local outcomeService = require("support.outcome_service")
 local woolService = require("support.wool_service")
@@ -253,7 +252,7 @@ end
 
 local function startGameTimer(session)
   local fallProtectionSeconds = math.max(0, session.config.getInt("spawn_protection.fall_damage_seconds", 5))
-  local hologramIntervalTicks = math.max(1, session.config.getInt("wools.carrier_hologram_update_ticks", 2))
+  local hologramIntervalTicks = math.max(1, session.config.getInt("wool.carrier_hologram_update_ticks", 2))
 
   local taskId = "arena_" .. session.arenaId .. "_capture_the_wool_timer"
   local hologramTaskId = "arena_" .. session.arenaId .. "_capture_the_wool_carrier_holograms"

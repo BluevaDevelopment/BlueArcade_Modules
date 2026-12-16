@@ -107,7 +107,7 @@ function M.openCategoriesMenu(session, handle)
     actions = { "CLOSE" },
   }
   local title = session.config.translation(handle, "options.heads.title") or "Player Heads"
-  session.menu.open(handle, title, size, items, {})
+  session.menu.open(handle, title, size, items, {}, false)
 end
 
 function M.openHeadsMenu(session, handle, categoryId)
@@ -137,7 +137,7 @@ function M.openHeadsMenu(session, handle, categoryId)
   }
   local titleTemplate = session.config.translation(handle, "options.heads.category_title") or "{category}"
   local categoryName = stripColor(category.name)
-  session.menu.open(handle, (titleTemplate:gsub("{category}", function() return categoryName end)), 54, items, {})
+  session.menu.open(handle, (titleTemplate:gsub("{category}", function() return categoryName end)), 54, items, {}, false)
 end
 
 function M.takeHead(session, handle, categoryId, index)

@@ -23,7 +23,7 @@ description:
 vote_menu:
   name: "<green>SkyWars</green>"
   lore:
-    - "<gray>Empieza dentro de una jaula de cristal sobre las islas.</gray>"
+    - "<gray>Inicio inside a glass cage above the islands.</gray>"
     - "<gray>Saquea, lucha y sobrevive a la tormenta final.</gray>"
     - ""
     - "<white>{votes}</white> <gray>votos.</gray>"
@@ -118,7 +118,7 @@ votes:
       sources:
         popular: "por votación popular"
         default: "por defecto"
-      chests: "<gray>Seleccionado</gray> <gold>{option}</gold> <gray>botín de cofres {source}.</gray>"
+      chests: "<gray>Seleccionado</gray> <gold>{option}</gold> <gray>chest loot {source}.</gray>"
       hearts: "<gray>Seleccionado</gray> <red>{option}</red> <gray>{source}.</gray>"
       time: "<gray>Seleccionado</gray> <yellow>{option}</yellow> <gray>hora {source}.</gray>"
       weather: "<gray>Seleccionado</gray> <blue>{option}</blue> <gray>clima {source}.</gray>"
@@ -194,7 +194,7 @@ scoreboard:
       - "<white>Tus bajas:</white> <red>{kills}</red>"
       - ""
       - "<white>Siguiente evento:</white> <aqua>{next_event}</aqua>"
-      - "<white>Empieza en:</white> <aqua>{next_event_time}</aqua>"
+      - "<white>Inicios In:</white> <aqua>{next_event_time}</aqua>"
       - ""
       - "<yellow>www.blueva.net</yellow>"
   solo:
@@ -208,7 +208,7 @@ scoreboard:
       - "<white>Tus bajas:</white> <red>{kills}</red>"
       - ""
       - "<white>Siguiente evento:</white> <aqua>{next_event}</aqua>"
-      - "<white>Empieza en:</white> <aqua>{next_event_time}</aqua>"
+      - "<white>Inicios In:</white> <aqua>{next_event_time}</aqua>"
       - ""
       - "<yellow>www.blueva.net</yellow>"
 

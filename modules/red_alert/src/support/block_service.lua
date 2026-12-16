@@ -29,47 +29,55 @@ local function parseKey(key)
   return tonumber(x), tonumber(y), tonumber(z)
 end
 
--- Settings cached once at match start (matching RedAlertSettings.load()) rather than re-reading
--- session.config on every block tick across a potentially large floor.
-function M.cacheSettings(session)
+local loadedSettings = nil
+
+function M.loadSettings()
+  local config = ba.config
   local stageMaterials = {}
   for i, path in ipairs(STAGE_PATHS) do
-    local name = session.config.getString(path)
+    local name = config.getString(path)
     if name == nil or not ba.material.exists(name) then name = STAGE_DEFAULTS[i] end
     stageMaterials[i] = string.upper(name)
   end
 
-  local trailHoldInterval = math.max(1, session.config.getInt("trail_mode.hold_interval_ticks", 12))
+  local trailHoldInterval = math.max(1, config.getInt("trail_mode.hold_interval_ticks", 12))
 
   local stageAdvanceTicks = {}
   for i, path in ipairs(STAGE_DELAY_PATHS) do
-    stageAdvanceTicks[i] = math.max(1, session.config.getInt(path, 12))
+    stageAdvanceTicks[i] = math.max(1, config.getInt(path, 12))
   end
   while #stageAdvanceTicks < #stageMaterials do
     local fallback = #stageAdvanceTicks == 0 and trailHoldInterval or stageAdvanceTicks[#stageAdvanceTicks]
     stageAdvanceTicks[#stageAdvanceTicks + 1] = fallback
   end
 
-  session.state.settings = {
+  loadedSettings = {
+    fallingDownwardVelocity = math.abs(config.getDouble("blocks.falling.downward_velocity", 0.3)),
+    fallingHorizontalRandomness = config.getDouble("blocks.falling.horizontal_randomness", 0.08),
     stageMaterials = stageMaterials,
     stageAdvanceTicks = stageAdvanceTicks,
-    particlesEnabled = session.config.getBoolean("blocks.particles.enabled", true),
-    decayParticle = session.config.getString("blocks.particles.type") or "FLAME",
-    particleCount = session.config.getInt("blocks.particles.count", 12),
-    particleSpread = session.config.getDouble("blocks.particles.spread", 0.35),
-    particleSpeed = session.config.getDouble("blocks.particles.speed", 0.15),
-    fallingBlocksEnabled = session.config.getBoolean("blocks.falling.enabled", true),
-    eliminationMargin = session.config.getDouble("gameplay.elimination_margin", 1.0),
-    chaosBaseChance = session.config.getDouble("random_mode.change_color_chance", 1.5),
-    chaosChanceIncrease = session.config.getDouble("random_mode.increase_chance_every_second", 1.0),
-    chaosTickRate = math.max(1, session.config.getInt("random_mode.tick_rate", 20)),
+    particlesEnabled = config.getBoolean("blocks.particles.enabled", true),
+    decayParticle = config.getString("blocks.particles.type") or "FLAME",
+    particleCount = config.getInt("blocks.particles.count", 12),
+    particleSpread = config.getDouble("blocks.particles.spread", 0.35),
+    particleSpeed = config.getDouble("blocks.particles.speed", 0.15),
+    fallingBlocksEnabled = config.getBoolean("blocks.falling.enabled", true),
+    eliminationMargin = config.getDouble("gameplay.elimination_margin", 1.0),
+    chaosBaseChance = config.getDouble("random_mode.change_color_chance", 1.5),
+    chaosChanceIncrease = config.getDouble("random_mode.increase_chance_every_second", 1.0),
+    chaosTickRate = math.max(1, config.getInt("random_mode.tick_rate", 20)),
     trailHoldInterval = trailHoldInterval,
-    criticalBreakDelayTicks = math.max(0, session.config.getInt("trail_mode.critical_break_delay_ticks", 0)),
-    detectionScanDepth = math.max(1, session.config.getInt("trail_mode.detection.scan_depth", 3)),
-    detectionAdditionalBelow = math.max(0, session.config.getInt("trail_mode.detection.additional_blocks_below", 0)),
-    detectionEdgeThreshold = math.max(0.0, session.config.getDouble("trail_mode.detection.edge_threshold", 0.25)),
-    accelerateHotBlockTouches = session.config.getBoolean("trail_mode.accelerate_hot_block_touches", true),
+    criticalBreakDelayTicks = math.max(0, config.getInt("trail_mode.critical_break_delay_ticks", 0)),
+    detectionScanDepth = math.max(1, config.getInt("trail_mode.detection.scan_depth", 3)),
+    detectionAdditionalBelow = math.max(0, config.getInt("trail_mode.detection.additional_blocks_below", 0)),
+    detectionEdgeThreshold = math.max(0.0, config.getDouble("trail_mode.detection.edge_threshold", 0.25)),
+    accelerateHotBlockTouches = config.getBoolean("trail_mode.accelerate_hot_block_touches", true),
   }
+end
+
+function M.cacheSettings(session)
+  if loadedSettings == nil then M.loadSettings() end
+  session.state.settings = loadedSettings
 end
 
 function M.cacheFloorBounds(session)

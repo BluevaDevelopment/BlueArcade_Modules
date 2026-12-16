@@ -71,8 +71,6 @@ end
 local function customPlaceholders(session, handle)
   local mode = M.winMode(session)
   local placeholders = {
-    -- Must be set here or {time} falls through to Core's lobby-countdown placeholder instead.
-    time = formatTime((session.state and session.state.timeLeft) or 0),
     alive = tostring(#session.alivePlayers()),
     spectators = tostring(#session.spectators()),
     kills = tostring(playerKills(session, handle)),
@@ -197,7 +195,9 @@ local function startGameTimer(session)
           message = string.gsub(message, "{round_max}", tostring(session.maxRounds))
           session.messages.sendActionBar(handle, message)
         end
-        session.scoreboard.update(handle, scoreboardPath(session), customPlaceholders(session, handle))
+        local placeholders = customPlaceholders(session, handle)
+        placeholders.time = formatTime(session.state.timeLeft)
+        session.scoreboard.update(handle, scoreboardPath(session), placeholders)
       end
     end
   end, 0, 20)

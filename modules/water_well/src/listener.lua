@@ -69,7 +69,7 @@ function M.register()
     if session.state.ended then return end
 
     gameManager.handleMissedLanding(session, e.player)
-  end)
+  end, { priority = "HIGHEST", ignoreCancelled = true })
 
   ba.events.on("player_interact", function(session, e)
     if session.isPlaying(e.player) then e:cancel() end

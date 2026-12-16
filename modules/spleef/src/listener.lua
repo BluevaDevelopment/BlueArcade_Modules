@@ -106,7 +106,7 @@ function M.register()
     if session.player.health(e.player) - e.finalDamage > 0 then return end
     e:cancel()
     gameManager.handlePlayerElimination(session, e.player)
-  end)
+  end, { priority = "HIGHEST", ignoreCancelled = true })
 end
 
 return M

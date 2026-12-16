@@ -29,7 +29,30 @@ local function formatTime(seconds)
   return string.format("%02d:%02d", math.floor(seconds / 60), seconds % 60)
 end
 
+local function xor16(a, b)
+  local result, bit = 0, 1
+  for _ = 1, 16 do
+    if a % 2 ~= b % 2 then result = result + bit end
+    a, b, bit = math.floor(a / 2), math.floor(b / 2), bit * 2
+  end
+  return result
+end
+
+local function uuidHash(handle)
+  local hex = string.gsub(handle, "-", "")
+  if #hex ~= 32 or string.find(hex, "%X") then return 0 end
+  local hash = 0
+  for i = 1, 32, 4 do
+    hash = xor16(hash, tonumber(string.sub(hex, i, i + 3), 16))
+  end
+  return hash
+end
+
 local function addScore(session, handle, amount)
+  if session.state.scores[handle] == nil then
+    session.state.scoreSeq = session.state.scoreSeq + 1
+    session.state.scoreOrder[handle] = session.state.scoreSeq
+  end
   session.state.scores[handle] = (session.state.scores[handle] or 0) + amount
 end
 
@@ -38,7 +61,17 @@ local function topPlayersByScore(session, limit)
   for handle, score in pairs(session.state.scores) do
     entries[#entries + 1] = { handle = handle, score = score, name = session.player.name(handle) or "???" }
   end
-  table.sort(entries, function(a, b) return a.score > b.score end)
+  local buckets = 16
+  while #entries >= buckets * 0.75 do buckets = buckets * 2 end
+  for _, entry in ipairs(entries) do
+    entry.bucket = uuidHash(entry.handle) % buckets
+    entry.order = session.state.scoreOrder[entry.handle]
+  end
+  table.sort(entries, function(a, b)
+    if a.score ~= b.score then return a.score > b.score end
+    if a.bucket ~= b.bucket then return a.bucket < b.bucket end
+    return a.order < b.order
+  end)
   if limit == nil then return entries end
   local top = {}
   for i = 1, math.min(limit, #entries) do
@@ -183,6 +216,8 @@ function M.handleStart(session)
 
   session.state = {
     scores = {},
+    scoreOrder = {},
+    scoreSeq = 0,
     changedBlocks = {},
     ended = false,
     winnerCredited = false,

@@ -39,10 +39,18 @@ local function locationKey(x, y, z)
   return x .. "," .. y .. "," .. z
 end
 
+-- Arena overrides apply module-wide until another arena replaces them.
+local sharedTimes = {}
+
+local function applyTimeOverrides(session)
+  for _, key in ipairs({ "initial_music_time", "decrease_time", "min_search_time" }) do
+    local override = session.dataAccess.getGameDataNumber("basic." .. key)
+    if override ~= nil and override > 0 then sharedTimes[key] = override end
+  end
+end
+
 local function resolveMusicTime(session)
-  local override = session.dataAccess.getGameDataNumber("basic.initial_music_time")
-  if override ~= nil and override > 0 then return override end
-  return session.config.getDouble("gameplay.initial_music_time", 3.0)
+  return sharedTimes.initial_music_time or session.config.getDouble("gameplay.initial_music_time", 3.0)
 end
 
 local function resolveSearchTime(session)
@@ -52,15 +60,11 @@ local function resolveSearchTime(session)
 end
 
 local function resolveDecreaseTime(session)
-  local override = session.dataAccess.getGameDataNumber("basic.decrease_time")
-  if override ~= nil and override > 0 then return override end
-  return session.config.getDouble("gameplay.decrease_time", 1.0)
+  return sharedTimes.decrease_time or session.config.getDouble("gameplay.decrease_time", 1.0)
 end
 
 local function resolveMinSearchTime(session)
-  local override = session.dataAccess.getGameDataNumber("basic.min_search_time")
-  if override ~= nil and override > 0 then return override end
-  return session.config.getDouble("gameplay.min_search_time", 0.5)
+  return sharedTimes.min_search_time or session.config.getDouble("gameplay.min_search_time", 0.5)
 end
 
 local function findFloorBounds(session)
@@ -86,6 +90,7 @@ local function findArenaBounds(session, fallback)
 end
 
 local function createState(session, floor)
+  applyTimeOverrides(session)
   local patternType = session.dataAccess.getGameDataString("game.pattern.type") or "static"
   local procedural = patternType:lower() == "procedural"
 
@@ -553,7 +558,7 @@ end
 function M.handleDisableCleanup(session)
   session.scheduler.cancelArenaTasks()
   fallingBlockService.cleanupAll(session)
-  powerupService.removeActivePowerups(session)
+  session.state.activePowerups = {}
 end
 
 return M

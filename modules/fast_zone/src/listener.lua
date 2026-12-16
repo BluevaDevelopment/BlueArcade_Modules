@@ -110,7 +110,7 @@ function M.register()
   ba.events.on("player_damage", function(session, e)
     if e.cause ~= "FALL" then return end
     if session.isPlaying(e.player) then e:cancel() end
-  end)
+  end, { priority = "HIGHEST", ignoreCancelled = true })
 
   ba.events.on("player_move", function(session, e)
     if not session.isPlaying(e.player) or isSpectator(session, e.player) then return end

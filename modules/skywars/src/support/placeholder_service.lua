@@ -84,7 +84,7 @@ end
 function M.getPlayersSortedByKills(session, gameManager, candidates, limit)
   local entries = {}
   for _, handle in ipairs(candidates) do
-    if session.player.name(handle) then
+    if session.player.isOnline(handle) and session.player.name(handle) then
       entries[#entries + 1] = { handle = handle, kills = gameManager.getPlayerKills(session, handle) }
     end
   end

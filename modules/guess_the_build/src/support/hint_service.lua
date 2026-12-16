@@ -8,6 +8,8 @@
 
 local M = {}
 
+local characterCountBroadcasted = false
+
 local function formatTime(totalSeconds)
   return string.format("%02d:%02d", math.floor(totalSeconds / 60), totalSeconds % 60)
 end
@@ -25,6 +27,9 @@ local function characters(text)
       j = j + 1
     end
     chars[#chars + 1] = text:sub(i, j - 1)
+    if j - i == 4 then
+      chars[#chars + 1] = ""
+    end
     i = j
   end
   return chars
@@ -59,8 +64,25 @@ function M.buildHintString(theme, revealedIndices)
   return trim(table.concat(parts))
 end
 
-function M.reset(session)
-  session.state.characterCountBroadcasted = false
+function M.equalsIgnoreCase(a, b)
+  local left, right = characters(a), characters(b)
+  if #left ~= #right then
+    return false
+  end
+  for i, c in ipairs(left) do
+    local d = right[i]
+    if c ~= d and c:lower() ~= d:lower() then
+      local upper = c:upper()
+      if upper ~= d:upper() or #characters(upper) ~= 1 then
+        return false
+      end
+    end
+  end
+  return true
+end
+
+function M.reset()
+  characterCountBroadcasted = false
 end
 
 local function revealRandomLetter(session, theme)
@@ -132,8 +154,8 @@ function M.tick(session)
     return
   end
 
-  if not session.state.characterCountBroadcasted and timeLeft <= charCountBroadcastAt then
-    session.state.characterCountBroadcasted = true
+  if not characterCountBroadcasted and timeLeft <= charCountBroadcastAt then
+    characterCountBroadcasted = true
     for _, handle in ipairs(session.players()) do
       local msg = session.config.translation(handle, "game.character_count")
       if msg then

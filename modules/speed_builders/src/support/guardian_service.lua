@@ -25,7 +25,7 @@ end
 local function findLookTarget(session, state)
   local alive = session.alivePlayers()
   if #alive > 0 then
-    local index = (math.floor(os.time() * 1000 / 1500) % #alive) + 1
+    local index = (math.floor(os.clock() * 1000 / 1500) % #alive) + 1
     local handle = alive[index]
     local area = state.playerBuildArea[handle]
     if area then

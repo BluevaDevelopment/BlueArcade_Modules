@@ -185,6 +185,9 @@ function M.handleSheepShear(session, playerHandle, sheepHandle)
   session.stats.add(playerHandle, "sheep_sheared", 1)
 
   local shearSound = session.config.getString("sounds.shear") or "ENTITY_SHEEP_SHEAR"
+  if not session.world.playSoundAt(session.player.location(playerHandle), shearSound, 0.0, 1.0) then
+    shearSound = "ENTITY_SHEEP_SHEAR"
+  end
   session.sounds.playDirect(playerHandle, shearSound, 1.0, 1.0)
 
   for _, handle in ipairs(session.players()) do

@@ -8,19 +8,22 @@
 
 local M = {}
 
+local arenaFallingBlocks = {}
+
 function M.spawnFallingShard(session, location, source)
   local handle = session.world.spawnFallingBlockFrom(location, source)
   if handle == nil then return end
 
   session.entities.setFallingBlockFlags(handle, false, false)
 
-  local horizontalRandomness = session.config.getDouble("blocks.falling.horizontal_randomness", 0.08)
-  local downwardVelocity = math.abs(session.config.getDouble("blocks.falling.downward_velocity", 0.3))
+  local horizontalRandomness = session.state.settings.fallingHorizontalRandomness
+  local downwardVelocity = session.state.settings.fallingDownwardVelocity
   local horizontalX = (math.random() * 2 - 1) * horizontalRandomness
   local horizontalZ = (math.random() * 2 - 1) * horizontalRandomness
   session.entities.setVelocity(handle, horizontalX, -downwardVelocity, horizontalZ)
 
   session.state.fallingBlocks[handle] = true
+  arenaFallingBlocks[session.arenaId] = session.state.fallingBlocks
   session.scheduler.runLater("arena_" .. session.arenaId .. "_red_alert_falling_" .. handle, function()
     if session.entities.isValid(handle) then
       session.entities.remove(handle)
@@ -29,7 +32,18 @@ function M.spawnFallingShard(session, location, source)
   end, 40)
 end
 
+function M.cleanupArena(session)
+  local stale = arenaFallingBlocks[session.arenaId]
+  arenaFallingBlocks[session.arenaId] = nil
+  for handle in pairs(stale or {}) do
+    if session.entities.isValid(handle) then
+      session.entities.remove(handle)
+    end
+  end
+end
+
 function M.cleanupAll(session)
+  arenaFallingBlocks[session.arenaId] = nil
   for handle in pairs(session.state.fallingBlocks) do
     if session.entities.isValid(handle) then
       session.entities.remove(handle)

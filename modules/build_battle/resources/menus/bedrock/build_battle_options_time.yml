@@ -1,0 +1,40 @@
+#  ____  _               _                      _
+# | __ )| |_   _  ___   / \   _ __ ___ __ _  __| | ___
+# |  _ \| | | | |/ _ \ / _ \ | '__/ __/ _` |/ _` |/ _ \
+# | |_) | | |_| |  __// ___ \| | | (_| (_| | (_| |  __/
+# |____/|_|\__,_|\___/_/   \_|_|  \___\__,_|\__,_|\___|
+#
+# [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
+
+menuName: 'Change Time'
+content:
+  - 'Select a time of day for your plot.'
+buttons:
+  day:
+    text: 'Day'
+    actions:
+      - 'MODULE;build_battle;options time day'
+  noon:
+    text: 'Noon'
+    actions:
+      - 'MODULE;build_battle;options time noon'
+  sunset:
+    text: 'Sunset'
+    actions:
+      - 'MODULE;build_battle;options time sunset'
+  night:
+    text: 'Night'
+    actions:
+      - 'MODULE;build_battle;options time night'
+  midnight:
+    text: 'Midnight'
+    actions:
+      - 'MODULE;build_battle;options time midnight'
+  sunrise:
+    text: 'Sunrise'
+    actions:
+      - 'MODULE;build_battle;options time sunrise'
+  back:
+    text: 'Back'
+    actions:
+      - 'MODULE;build_battle;options menu main'

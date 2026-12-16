@@ -46,7 +46,7 @@ function M.updateDistanceBars(session, beast)
     if not session.player.isOnline(handle) then
       goto continue
     end
-    if handle == beast then
+    if handle == beast or not session.player.sameWorld(handle, beast) then
       M.resetDistanceBar(session, handle)
     else
       local distance = distanceBetween(session.player.location(handle), beastLocation)
