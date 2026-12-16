@@ -202,26 +202,29 @@ local function updatePlanePlayersVelocity(session, target, perTickMove)
   local driftThresholdSquared = 16.0
   for _, handle in ipairs(session.players()) do
     if session.state.planePlayers[handle] then
-      local loc = session.player.location(handle)
-      local dx = target.x - loc.x
-      local dy = target.y - loc.y
-      local dz = target.z - loc.z
-      local distSquared = dx * dx + dy * dy + dz * dz
+      session.scheduler.runAtEntity(handle, function()
+        if not session.state.planePlayers[handle] then return end
+        local loc = session.player.location(handle)
+        local dx = target.x - loc.x
+        local dy = target.y - loc.y
+        local dz = target.z - loc.z
+        local distSquared = dx * dx + dy * dy + dz * dz
 
-      if not session.player.getAllowFlight(handle) then
-        session.player.setAllowFlight(handle, true)
-      end
-      session.player.setFlying(handle, true)
+        if not session.player.getAllowFlight(handle) then
+          session.player.setAllowFlight(handle, true)
+        end
+        session.player.setFlying(handle, true)
 
-      if distSquared > driftThresholdSquared then
-        session.player.teleport(handle, toLocation(target, loc.yaw, loc.pitch))
-      else
-        session.player.setVelocity(handle,
-          perTickMove.x + dx * 0.2,
-          perTickMove.y + dy * 0.2,
-          perTickMove.z + dz * 0.2)
-      end
-      session.player.setFallDistance(handle, 0.0)
+        if distSquared > driftThresholdSquared then
+          session.player.teleport(handle, toLocation(target, loc.yaw, loc.pitch))
+        else
+          session.player.setVelocity(handle,
+            perTickMove.x + dx * 0.2,
+            perTickMove.y + dy * 0.2,
+            perTickMove.z + dz * 0.2)
+        end
+        session.player.setFallDistance(handle, 0.0)
+      end)
     end
   end
 end
@@ -370,10 +373,13 @@ function M.startDrop(session)
       next = vecAdd(start, vecMultiply(direction, traveled))
     end
 
-    if session.state.dropVehicle then
-      session.entities.teleport(session.state.dropVehicle, toLocation(next, yaw))
-    end
-    teleportPlaneDisplays(session, session.state.planeDisplays, next, direction, right, yaw)
+    local vehicleNow, displaysNow = session.state.dropVehicle, session.state.planeDisplays
+    session.scheduler.runAtLocation(toLocation(next), function()
+      if vehicleNow then
+        session.entities.teleport(vehicleNow, toLocation(next, yaw))
+      end
+      teleportPlaneDisplays(session, displaysNow, next, direction, right, yaw)
+    end)
 
     if finished then
       session.scheduler.cancelTask(taskId)

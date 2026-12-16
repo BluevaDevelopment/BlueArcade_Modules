@@ -18,8 +18,8 @@ local function scanDepth(session) return math.max(1, session.config.getInt("trai
 local function additionalBelowBlocks(session) return math.max(0, session.config.getInt("trail.detection.additional_blocks_below", 1)) end
 local function edgeThresholdValue(session) return math.max(0.0, session.config.getDouble("trail.detection.edge_threshold", 0.25)) end
 
-local function parseBlockList(entries)
-  local blocks, keys = {}, {}
+local function parseBlockList(session, entries)
+  local blocks, keys, foreign = {}, {}, false
   for _, entry in ipairs(entries) do
     local parts = {}
     for part in string.gmatch(entry, "[^,]+") do parts[#parts + 1] = part end
@@ -35,6 +35,11 @@ local function parseBlockList(entries)
       if valid and material == string.upper(material) and ba.material.exists(material)
           and material ~= "AIR" and material ~= "BARRIER" then
         local endX, endY, endZ = coords[4] or coords[1], coords[5] or coords[2], coords[6] or coords[3]
+        -- blocks saved for another loaded world never match this arena
+        if session.world.isOtherWorld(parts[1]) then
+          foreign = foreign or (coords[1] <= endX and coords[2] <= endY and coords[3] <= endZ)
+          endX = coords[1] - 1
+        end
         for x = coords[1], endX do
           for y = coords[2], endY do
             for z = coords[3], endZ do
@@ -46,7 +51,7 @@ local function parseBlockList(entries)
       end
     end
   end
-  if #blocks == 0 then return nil, nil end
+  if #blocks == 0 and not foreign then return nil, nil end
   return blocks, keys
 end
 
@@ -58,7 +63,7 @@ local function loadFloor(session, basePath, floorKey, index)
   local autoRemove = session.dataAccess.getGameDataNumber(basePath .. ".auto_remove_time")
   local autoRemoveTime = autoRemove ~= nil and math.floor(autoRemove) or session.config.getInt("floors.default_auto_remove_seconds", 0)
 
-  local blocks, blockKeys = parseBlockList(session.dataAccess.getGameDataStringList(basePath .. ".blocks"))
+  local blocks, blockKeys = parseBlockList(session, session.dataAccess.getGameDataStringList(basePath .. ".blocks"))
 
   return { key = floorKey, index = index, min = min, max = max, autoRemoveTimeSeconds = autoRemoveTime,
     blocks = blocks, blockKeys = blockKeys }

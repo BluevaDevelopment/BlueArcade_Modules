@@ -119,8 +119,10 @@ function M.handleCountdownTick(session, secondsLeft)
   for _, handle in ipairs(session.players()) do
     if countdownView and not session.state.countdownPrepared[handle] then
       session.state.countdownPrepared[handle] = true
-      session.player.teleport(handle, countdownView)
-      session.player.setGameMode(handle, "SPECTATOR")
+      session.scheduler.runAtEntity(handle, function()
+        session.player.teleport(handle, countdownView)
+        session.player.setGameMode(handle, "SPECTATOR")
+      end)
     end
 
     session.sounds.play(handle, session.coreConfig.getSound("sounds.starting_game.countdown"))

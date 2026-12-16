@@ -125,7 +125,7 @@ local function createState(session, floor)
     initialPatternKey = initialPatternKey,
     proceduralPatterns = procedural,
     proceduralTemplates = proceduralTemplates,
-    matchSeed = math.random(1, 2147483646),
+    matchSeed = ba.long.random(),
     recentProceduralTemplates = {},
     round = 0,
     searchSeconds = resolveSearchTime(session),

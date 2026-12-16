@@ -31,16 +31,19 @@ local CREEPER = {
   { 0, 0, 0, 0, 0, 0, 0, 0 },
 }
 
--- LuaJ has no 64-bit ints/bitwise ops, so legacy's long-based xorshift seed mixing is replaced
--- with a Lehmer/MINSTD multiplicative hash; seed is internal RNG input only, never compared cross-impl.
-local function hashIndex(seed, a, b)
-  local h = (seed + a * 92821 + b * 68917) % 2147483647
-  h = (h * 48271) % 2147483647
-  return h
+local L = ba.long
+
+local function seedOffset(seed, bound, shift)
+  if bound <= 0 then return 0 end
+  return L.floorMod(L.toInt(L.ushr(seed, shift)), bound)
 end
 
 local function seedPhase(seed)
-  return (hashIndex(seed, 7, 13) % 1000000) / 1000000.0 * math.pi * 2.0
+  return L.floorMod(L.xor(seed, L.ushr(seed, 33)), 1000000) / 1000000.0 * math.pi * 2.0
+end
+
+local function isEven(seed)
+  return L.band(seed, 1) == "0"
 end
 
 local function centerAngle(ctx, x, z)
@@ -56,12 +59,12 @@ local function distanceFromCenter(ctx, x, z)
 end
 
 local function stripesIndex(ctx, x, z)
-  return ctx.axisX and math.floor(x / ctx.size) or math.floor(z / ctx.size)
+  return math.floor((isEven(ctx.seed) and x or z) / ctx.size)
 end
 
 local function diagonalIndex(ctx, x, z)
-  local coordinate = ctx.useSum and (x + z) or (x - z)
-  return math.floor((coordinate + ctx.offset) / ctx.size)
+  local coordinate = isEven(ctx.seed) and (x + z) or (x - z)
+  return math.floor((coordinate + ctx.diagonalOffset) / ctx.size)
 end
 
 local function checkerIndex(ctx, x, z)
@@ -69,25 +72,23 @@ local function checkerIndex(ctx, x, z)
 end
 
 local function rainbowIndex(ctx, x, z)
-  local primary, secondary
-  if ctx.rainbowDirection == 0 then
-    primary, secondary = x, z
-  elseif ctx.rainbowDirection == 1 then
-    primary, secondary = z, x
-  elseif ctx.rainbowDirection == 2 then
-    primary, secondary = x + z, z
-  else
-    primary, secondary = x - z, x
-  end
+  local direction = L.floorMod(L.toInt(ctx.seed), 4)
+  local primary
+  if direction == 0 then primary = x
+  elseif direction == 1 then primary = z
+  elseif direction == 2 then primary = x + z
+  else primary = x - z end
+  local secondary = direction % 2 == 0 and z or x
   local bend = math.sin(secondary / (ctx.size * 2) + ctx.phase) * ctx.size * 2
-  return math.floor((primary + ctx.offset + bend) / ctx.size)
+  return math.floor((primary + ctx.rainbowOffset + bend) / ctx.size)
 end
 
 local function wavesIndex(ctx, x, z)
-  local primary = ctx.swapAxes and x or z
-  local secondary = ctx.swapAxes and z or x
-  local wave = math.sin(secondary / (ctx.size * 2) + ctx.phase) * ctx.size * 2
-  return math.floor((primary + ctx.offset + wave) / ctx.size)
+  local swapAxes = not isEven(ctx.seed)
+  local primary = swapAxes and x or z
+  local secondary = swapAxes and z or x
+  local wave = math.sin(secondary / (ctx.size * 2) + ctx.wavePhase) * ctx.size * 2
+  return math.floor((primary + ctx.wavesOffset + wave) / ctx.size)
 end
 
 local function ringsIndex(ctx, x, z)
@@ -103,7 +104,8 @@ end
 
 local function spiralIndex(ctx, x, z)
   local angle = centerAngle(ctx, x, z) + ctx.phase
-  return math.floor(distanceFromCenter(ctx, x, z) / ctx.size + ctx.spiralDirection * angle / (math.pi * 2.0) * 4.0)
+  local direction = isEven(ctx.seed) and 1.0 or -1.0
+  return math.floor(distanceFromCenter(ctx, x, z) / ctx.size + direction * angle / (math.pi * 2.0) * 4.0)
 end
 
 local function nearestIsland(ctx, x, z)
@@ -136,7 +138,11 @@ end
 local function mosaicIndex(ctx, x, z)
   local cellX = math.floor(x / ctx.size)
   local cellZ = math.floor(z / ctx.size)
-  return hashIndex(ctx.seed, cellX, cellZ)
+  local value = L.xor(L.xor(ctx.seed, L.mul(cellX, "0x9E3779B97F4A7C15")), L.mul(cellZ, "0xC2B2AE3D27D4EB4F"))
+  value = L.xor(value, L.ushr(value, 33))
+  value = L.mul(value, "0xff51afd7ed558ccd")
+  value = L.xor(value, L.ushr(value, 33))
+  return L.toInt(value)
 end
 
 local function materialAt(ctx, x, z)
@@ -162,26 +168,26 @@ local function materialAt(ctx, x, z)
   return ctx.palette[i + 1]
 end
 
-local function shuffle(list)
+local function shuffle(list, random)
   for i = #list, 2, -1 do
-    local j = math.random(i)
+    local j = random.nextInt(i) + 1
     list[i], list[j] = list[j], list[i]
   end
 end
 
-local function createIslands(width, depth, size)
+local function createIslands(width, depth, size, random)
   local count = math.max(16, math.min(128, math.floor((width * depth) / math.max(16, size * size * 4))))
   local points = {}
   for i = 1, count do
-    points[i] = { x = math.random(0, width - 1), z = math.random(0, depth - 1) }
+    local x = random.nextInt(width)
+    points[i] = { x = x, z = random.nextInt(depth) }
   end
   return points
 end
 
--- floor: {min={x,y,z}, max={x,y,z}}. Returns { blocks = {{x=,y=,z=,material=}, ...}, targetMaterials = {...} }.
+-- floor: {min={x,y,z}, max={x,y,z}}, seed: ba.long string.
+-- Returns { blocks = {{x=,y=,z=,material=}, ...}, targetMaterials = {...} }.
 function M.generate(floor, template, seed, size, colorCount, minTargetBlocks)
-  math.randomseed(seed)
-
   local minX = math.min(math.floor(floor.min.x), math.floor(floor.max.x))
   local maxX = math.max(math.floor(floor.min.x), math.floor(floor.max.x))
   local minY = math.min(math.floor(floor.min.y), math.floor(floor.max.y))
@@ -192,28 +198,28 @@ function M.generate(floor, template, seed, size, colorCount, minTargetBlocks)
   local depth = maxZ - minZ + 1
   size = math.max(1, size)
 
+  local random = L.javaRandom(seed)
   local shuffled = {}
   for i, material in ipairs(CONCRETE_PALETTE) do shuffled[i] = material end
-  shuffle(shuffled)
+  shuffle(shuffled, random)
   local selectedColors = math.max(2, math.min(colorCount, #shuffled))
   local palette = {}
   for i = 1, selectedColors do palette[i] = shuffled[i] end
 
+  local bound = size * #palette
   local ctx = {
     template = template, width = width, depth = depth, size = size, seed = seed, palette = palette,
-    axisX = math.random() < 0.5,
-    useSum = math.random() < 0.5,
-    offset = math.random(0, math.max(1, size * #palette) - 1),
-    offsetX = math.random(0, math.max(1, size * #palette) - 1),
-    offsetZ = math.random(0, math.max(1, size * #palette) - 1),
-    rainbowDirection = math.random(0, 3),
-    spiralDirection = (math.random() < 0.5) and 1.0 or -1.0,
-    swapAxes = math.random() < 0.5,
+    diagonalOffset = seedOffset(seed, bound, 11),
+    offsetX = seedOffset(seed, bound, 7),
+    offsetZ = seedOffset(seed, bound, 19),
+    rainbowOffset = seedOffset(seed, bound, 17),
+    wavesOffset = seedOffset(seed, bound, 23),
     phase = seedPhase(seed),
-    shiftX = math.random(0, 7) - 3.5,
-    shiftZ = math.random(0, 7) - 3.5,
+    wavePhase = seedPhase(L.xor(seed, "0x9E3779B97F4A7C15")),
+    shiftX = tonumber(L.band(L.ushr(seed, 8), 7)) - 3.5,
+    shiftZ = tonumber(L.band(L.ushr(seed, 16), 7)) - 3.5,
+    islands = createIslands(width, depth, size, random),
   }
-  ctx.islands = template == "islands" and createIslands(width, depth, size) or {}
 
   local blocks = {}
   local counts = {}

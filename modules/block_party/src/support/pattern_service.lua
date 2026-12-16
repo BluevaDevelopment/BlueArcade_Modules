@@ -132,9 +132,11 @@ function M.selectTargetMaterial(session, pattern)
 end
 
 local function mixSeed(seed, round)
-  local h = (seed + round * 92821) % 2147483647
-  h = (h * 48271) % 2147483647
-  return h
+  local L = ba.long
+  local mixed = L.add(seed, L.mul("0x9E3779B97F4A7C15", round))
+  mixed = L.mul(L.xor(mixed, L.ushr(mixed, 30)), "0xBF58476D1CE4E5B9")
+  mixed = L.mul(L.xor(mixed, L.ushr(mixed, 27)), "0x94D049BB133111EB")
+  return L.xor(mixed, L.ushr(mixed, 31))
 end
 
 function M.createProceduralPattern(session, state)
@@ -161,8 +163,7 @@ function M.createProceduralPattern(session, state)
   if #fresh > 0 then candidates = fresh end
 
   local roundSeed = mixSeed(state.matchSeed, state.round)
-  math.randomseed(roundSeed)
-  local template = candidates[math.random(#candidates)]
+  local template = candidates[ba.long.javaRandom(roundSeed).nextInt(#candidates) + 1]
 
   local noRepeat = session.config.getInt("procedural_patterns.no_repeat", 3)
   if noRepeat > 0 then

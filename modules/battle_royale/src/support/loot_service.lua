@@ -124,7 +124,9 @@ end
 
 function M.restoreChests(session)
   for _, chest in pairs(session.state.trackedChests) do
-    session.world.setBlockType(chest.x, chest.y, chest.z, chest.material)
+    session.scheduler.runAtLocation({ x = chest.x, y = chest.y, z = chest.z }, function()
+      session.world.setBlockType(chest.x, chest.y, chest.z, chest.material)
+    end)
   end
 end
 

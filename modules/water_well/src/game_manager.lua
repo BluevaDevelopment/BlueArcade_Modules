@@ -56,21 +56,54 @@ local function addScore(session, handle, amount)
   session.state.scores[handle] = (session.state.scores[handle] or 0) + amount
 end
 
+-- Ties keep java.util.concurrent.ConcurrentHashMap iteration order, resizes included.
+local function insertionSlots(session)
+  local keys = {}
+  for handle, seq in pairs(session.state.scoreOrder) do keys[seq] = handle end
+  local size, bins = 16, {}
+  for count, handle in ipairs(keys) do
+    local index = uuidHash(handle) % size
+    bins[index] = bins[index] or {}
+    table.insert(bins[index], handle)
+    if count >= size - size / 4 then
+      local grown = {}
+      for i = 0, size - 1 do
+        local bin = bins[i]
+        if bin ~= nil then
+          local function high(h) return uuidHash(h) % (size * 2) >= size end
+          local lastRun = 1
+          for j = 2, #bin do
+            if high(bin[j]) ~= high(bin[lastRun]) then lastRun = j end
+          end
+          local lists = { [false] = {}, [true] = {} }
+          for j = lastRun, #bin do table.insert(lists[high(bin[j])], bin[j]) end
+          for j = 1, lastRun - 1 do table.insert(lists[high(bin[j])], 1, bin[j]) end
+          if #lists[false] > 0 then grown[i] = lists[false] end
+          if #lists[true] > 0 then grown[i + size] = lists[true] end
+        end
+      end
+      size, bins = size * 2, grown
+    end
+  end
+  local slots, position = {}, 0
+  for i = 0, size - 1 do
+    for _, handle in ipairs(bins[i] or {}) do
+      position = position + 1
+      slots[handle] = position
+    end
+  end
+  return slots
+end
+
 local function topPlayersByScore(session, limit)
+  local slots = insertionSlots(session)
   local entries = {}
   for handle, score in pairs(session.state.scores) do
     entries[#entries + 1] = { handle = handle, score = score, name = session.player.name(handle) or "???" }
   end
-  local buckets = 16
-  while #entries >= buckets * 0.75 do buckets = buckets * 2 end
-  for _, entry in ipairs(entries) do
-    entry.bucket = uuidHash(entry.handle) % buckets
-    entry.order = session.state.scoreOrder[entry.handle]
-  end
   table.sort(entries, function(a, b)
     if a.score ~= b.score then return a.score > b.score end
-    if a.bucket ~= b.bucket then return a.bucket < b.bucket end
-    return a.order < b.order
+    return slots[a.handle] < slots[b.handle]
   end)
   if limit == nil then return entries end
   local top = {}
