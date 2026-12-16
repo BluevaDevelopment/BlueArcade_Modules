@@ -353,7 +353,7 @@ function M.register()
     else
       handleConfiguredSpecial(session, e.player, e, special)
     end
-  end)
+  end, { priority = "HIGHEST" })
 
   ba.events.on("projectile_hit", function(session, e)
     if not session.isPlaying(e.shooter) then return end
@@ -378,7 +378,7 @@ function M.register()
       local loc = e.hitBlock or session.entities.location(e.projectile) or session.player.location(e.shooter)
       session.world.spawnEntity(loc, "SILVERFISH")
     end
-  end)
+  end, { priority = "HIGHEST" })
 end
 
 return M

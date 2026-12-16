@@ -88,7 +88,7 @@ function M.register()
     if not inside then
       e.setTo(e.from)
     end
-  end)
+  end, { priority = "HIGHEST", ignoreCancelled = true })
 
   ba.events.on("block_break", function(session, e)
     if not session.isPlaying(e.player) then
@@ -155,7 +155,7 @@ function M.register()
     e.cancel()
     breakIntoInventory(session, e.player, e.clickedBlockType, e.clickedBlockLocation)
     scheduleEvaluate(session, e.player)
-  end)
+  end, { priority = "HIGHEST" })
 
   ba.events.on("block_place", function(session, e)
     if not session.isPlaying(e.player) then
@@ -198,7 +198,7 @@ function M.register()
     if session.isPlaying(e.player) then
       e.cancel()
     end
-  end)
+  end, { priority = "HIGHEST", ignoreCancelled = true })
 end
 
 return M

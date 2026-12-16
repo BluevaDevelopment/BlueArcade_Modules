@@ -38,7 +38,7 @@ function M.register()
     if e.to.y < minY - 1 then
       gameManager.handlePlayerElimination(session, e.player)
     end
-  end)
+  end, { priority = "NORMAL" })
 
   -- Players never break blocks directly in Splegg - they shoot eggs.
   ba.events.on("block_break", function(session, e)
@@ -99,7 +99,7 @@ function M.register()
 
   ba.events.on("player_drop_item", function(session, e)
     if session.isPlaying(e.player) then e:cancel() end
-  end)
+  end, { priority = "HIGHEST" })
 
   ba.events.on("player_egg_throw", function(session, e)
     if not e.hasTag(PROJECTILE_TAG) then return end

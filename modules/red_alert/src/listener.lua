@@ -47,7 +47,7 @@ function M.register()
     if not sameBlock then
       gameManager.handlePlayerStep(session, e.player, e.to)
     end
-  end)
+  end, { priority = "NORMAL" })
 
   ba.events.on("player_damage", function(session, e)
     if not session.isPlaying(e.player) then return end

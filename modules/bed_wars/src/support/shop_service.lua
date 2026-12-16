@@ -945,7 +945,10 @@ function M.handleAction(session, handle, payload)
       end
     end
     if content and cat then
-      purchaseContent(session, handle, cat, content)
+      local purchased = purchaseContent(session, handle, cat, content)
+      if not purchased and session.menu.isBedrock(handle) then
+        return true
+      end
       if currentCategory then
         M.openCategory(session, handle, currentCategory)
       else

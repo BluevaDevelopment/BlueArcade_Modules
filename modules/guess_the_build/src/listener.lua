@@ -35,7 +35,7 @@ function M.register()
         session.respawnPlayer(e.player)
       end
     end
-  end)
+  end, { priority = "NORMAL" })
 
   ba.events.on("block_break", function(session, e)
     if not session.isPlaying(e.player) then
@@ -53,7 +53,7 @@ function M.register()
     if not insidePlot(session, e.location) then
       e:cancel()
     end
-  end)
+  end, { priority = "HIGHEST", ignoreCancelled = true })
 
   ba.events.on("block_place", function(session, e)
     if not session.isPlaying(e.player) then
@@ -83,7 +83,7 @@ function M.register()
     if session.isPlaying(e.player) then
       e:cancel()
     end
-  end)
+  end, { priority = "HIGHEST", ignoreCancelled = true })
 end
 
 return M

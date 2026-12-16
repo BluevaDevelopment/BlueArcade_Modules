@@ -51,7 +51,7 @@ function M.register()
     if isInsideFinishLine(session, e.to) then
       gameManager.handleFinishLineCross(session, e.player)
     end
-  end)
+  end, { priority = "NORMAL" })
 
   -- Mines are pressure plates: stepping on one fires player_interact with action == "PHYSICAL".
   ba.events.on("player_interact", function(session, e)
@@ -70,7 +70,7 @@ function M.register()
 
   ba.events.on("player_damage", function(session, e)
     if session.isPlaying(e.player) then e:cancel() end
-  end)
+  end, { priority = "NORMAL" })
 end
 
 return M

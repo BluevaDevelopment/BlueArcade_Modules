@@ -39,7 +39,7 @@ function M.register()
     if not sameBlock then
       gameManager.handlePlayerStep(session, e.player, e.to)
     end
-  end)
+  end, { priority = "NORMAL" })
 
   ba.events.on("player_toggle_flight", function(session, e)
     if gameManager.handleDoubleJump(session, e.player) then

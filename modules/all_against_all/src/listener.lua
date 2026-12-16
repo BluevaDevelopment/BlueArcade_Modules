@@ -53,7 +53,7 @@ function M.register()
     if blockBelowType == deathBlock then
       gameManager.handleNonCombatDeath(session, e.player)
     end
-  end)
+  end, { priority = "NORMAL" })
 
   ba.events.on("block_break", function(session, e)
     if not session.isPlaying(e.player) then return end
@@ -71,7 +71,7 @@ function M.register()
     if not session.isInsideBounds(e.location) then
       e:cancel()
     end
-  end)
+  end, { priority = "HIGHEST", ignoreCancelled = true })
 
   ba.events.on("block_place", function(session, e)
     if not session.isPlaying(e.player) then return end
@@ -89,7 +89,7 @@ function M.register()
     if not session.isInsideBounds(e.location) then
       e:cancel()
     end
-  end)
+  end, { priority = "HIGHEST", ignoreCancelled = true })
 
   ba.events.on("projectile_launch", function(session, e)
     if session.phase() ~= "PLAYING" then return end
@@ -99,7 +99,7 @@ function M.register()
         or e.projectileType == "TIPPED_ARROW" or e.projectileType == "TRIDENT" then
       gameManager.handleProjectileShot(session, e.shooter)
     end
-  end)
+  end, { priority = "NORMAL" })
 
   ba.events.on("player_damage_by_entity", function(session, e)
     if e.target == nil then return end

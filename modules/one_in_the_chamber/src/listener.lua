@@ -36,15 +36,15 @@ function M.register()
     if blockBelowType == deathBlock then
       gameManager.handleRespawn(session, e.player)
     end
-  end)
+  end, { priority = "NORMAL" })
 
   ba.events.on("block_break", function(session, e)
     if session.isPlaying(e.player) then e:cancel() end
-  end)
+  end, { priority = "HIGHEST", ignoreCancelled = true })
 
   ba.events.on("block_place", function(session, e)
     if session.isPlaying(e.player) then e:cancel() end
-  end)
+  end, { priority = "HIGHEST", ignoreCancelled = true })
 
   ba.events.on("projectile_launch", function(session, e)
     if session.phase() ~= "PLAYING" then return end
@@ -52,7 +52,7 @@ function M.register()
     if ARROW_TYPES[e.projectileType] then
       gameManager.handleProjectileShot(session, e.shooter)
     end
-  end)
+  end, { priority = "NORMAL" })
 
   ba.events.on("projectile_hit", function(session, e)
     if not ARROW_TYPES[e.projectileType] or e.hitBlock == nil then return end

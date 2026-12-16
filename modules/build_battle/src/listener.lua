@@ -65,7 +65,7 @@ function M.register()
         session.player.teleport(e.player, spawn)
       end
     end
-  end)
+  end, { priority = "NORMAL" })
 
   ba.events.on("block_break", function(session, e)
     if not session.isPlaying(e.player) then
@@ -83,7 +83,7 @@ function M.register()
     elseif not session.isInsideBounds(e.location) then
       e:cancel()
     end
-  end)
+  end, { priority = "HIGHEST", ignoreCancelled = true })
 
   ba.events.on("block_place", function(session, e)
     if not session.isPlaying(e.player) then
@@ -92,9 +92,10 @@ function M.register()
 
     if session.state.phase == "PLOT_VOTING" then
       if e.blockType ~= "AIR" then
-        local held = session.player.itemInMainHandType(e.player)
-        if not held or held == "AIR" then held = e.blockType end
-        plotVotingService.handleVoteItemClick(session, e.player, held)
+        local held = e.itemType and e.itemType() or e.blockType
+        if held ~= "AIR" then
+          plotVotingService.handleVoteItemClick(session, e.player, held)
+        end
       end
       e:cancel()
       return
@@ -140,13 +141,13 @@ function M.register()
     if session.state.phase == "PLOT_VOTING" and e.clickedInventoryType ~= "PLAYER" then
       e:cancel()
     end
-  end)
+  end, { priority = "HIGHEST", ignoreCancelled = true })
 
   ba.events.on("player_drop_item", function(session, e)
     if session.isPlaying(e.player) then
       e:cancel()
     end
-  end)
+  end, { priority = "HIGHEST", ignoreCancelled = true })
 
   ba.events.on("player_interact", function(session, e)
     if not session.isPlaying(e.player) then
@@ -169,7 +170,7 @@ function M.register()
       plotVotingService.handleVoteItemClick(session, e.player, itemType)
       e:cancel()
     end
-  end)
+  end, { priority = "LOWEST" })
 
   ba.events.on("player_quit", function(session, e)
     local arenaId = ba.playerUtil.getArena(e.player)

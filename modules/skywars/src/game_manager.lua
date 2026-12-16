@@ -116,6 +116,7 @@ local function loadTeamSpawns(session)
     return
   end
   local teams = session.teams.all()
+  local migrated = {}
   for i, spawn in ipairs(session.arena.spawns()) do
     local team = teams[i]
     local teamId = team and team.id
@@ -123,6 +124,10 @@ local function loadTeamSpawns(session)
       teamId = tostring(i)
     end
     session.state.teamSpawns[teamId:lower()] = spawn
+    migrated[teamId:lower()] = spawn
+  end
+  if next(migrated) and session.dataAccess.migrateSpawns then
+    session.dataAccess.migrateSpawns("game.play_area.team_spawns", migrated)
   end
 end
 

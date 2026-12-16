@@ -171,7 +171,7 @@ function M.register()
       session.titles.sendRaw(e.player, session.config.translation(e.player, "titles.finished.title"), subtitle, 0, 80, 20)
       gameManager.playFinishSound(session, e.player)
     end
-  end)
+  end, { priority = "NORMAL" })
 end
 
 return M

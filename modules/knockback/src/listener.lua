@@ -30,7 +30,7 @@ function M.register()
     if blockBelow == gameManager.deathBlock(session) then
       gameManager.handlePlayerFall(session, e.player)
     end
-  end)
+  end, { priority = "NORMAL" })
 
   ba.events.on("block_break", function(session, e)
     if session.isPlaying(e.player) then e:cancel() end
@@ -43,10 +43,16 @@ function M.register()
     if e.cause == "VOID" then
       e:cancel()
       gameManager.handlePlayerFall(session, e.player)
-    elseif e.cause == "FALL" then
-      e:cancel()
     end
-  end)
+  end, { priority = "HIGHEST" })
+
+  ba.events.on("player_damage", function(session, e)
+    if e.cause ~= "FALL" then return end
+    if session.phase() ~= "PLAYING" then return end
+    if not session.isPlaying(e.player) then return end
+
+    e:cancel()
+  end, { priority = "HIGHEST", ignoreCancelled = true })
 
   ba.events.on("player_damage_by_entity_final", function(session, e)
     if e.target == nil then return end

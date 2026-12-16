@@ -35,7 +35,7 @@ function M.register()
     if e.to.y < minY - 1 then
       gameManager.handlePlayerElimination(session, e.player)
     end
-  end)
+  end, { priority = "NORMAL" })
 
   ba.events.on("player_damage_by_entity", function(session, e)
     if e.target == nil then return end
@@ -64,7 +64,7 @@ function M.register()
 
     e:cancel()
     gameManager.handleSheepShear(session, e.player, e.entity)
-  end)
+  end, { priority = "HIGHEST" })
 end
 
 return M

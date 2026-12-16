@@ -11,7 +11,7 @@ local M = {}
 function M.register()
   ba.events.on("block_place", function(session, e)
     if session.isPlaying(e.player) then e:cancel() end
-  end)
+  end, { priority = "NORMAL", ignoreCancelled = true })
 
   ba.events.on("player_damage", function(session, e)
     if session.isPlaying(e.player) then e:cancel() end

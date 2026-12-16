@@ -35,7 +35,7 @@ function M.register()
     if e.to.y < minY - 1 then
       gameManager.handlePlayerElimination(session, e.player)
     end
-  end)
+  end, { priority = "NORMAL" })
 
   ba.events.on("block_place", function(session, e)
     if session.isPlaying(e.player) then e:cancel() end
@@ -47,11 +47,11 @@ function M.register()
 
   ba.events.on("craft_item", function(session, e)
     if session.isPlaying(e.player) then e:cancel() end
-  end)
+  end, { priority = "HIGHEST" })
 
   ba.events.on("player_drop_item", function(session, e)
     if session.isPlaying(e.player) then e:cancel() end
-  end)
+  end, { priority = "HIGHEST" })
 
   ba.events.on("block_break", function(session, e)
     if not session.isPlaying(e.player) then return end

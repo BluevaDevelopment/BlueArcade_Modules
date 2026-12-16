@@ -56,7 +56,7 @@ function M.register()
 
     session.player.setFallDistance(e.player, 0)
     session.respawnPlayer(e.player)
-  end)
+  end, { priority = "HIGHEST" })
 
   ba.events.on("player_damage", function(session, e)
     if e.cause ~= "FALL" then return end
@@ -73,7 +73,7 @@ function M.register()
 
   ba.events.on("player_interact", function(session, e)
     if session.isPlaying(e.player) then e:cancel() end
-  end)
+  end, { priority = "HIGHEST" })
 
   ba.events.on("block_break", function(session, e)
     if session.isPlaying(e.player) then e:cancel() end

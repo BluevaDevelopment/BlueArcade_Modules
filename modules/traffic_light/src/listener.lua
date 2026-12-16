@@ -85,19 +85,19 @@ function M.register()
       session.titles.sendRaw(e.player, title, subtitle, 0, 80, 20)
       session.sounds.play(e.player, session.coreConfig.getSound("sounds.in_game.classified"))
     end
-  end)
+  end, { priority = "NORMAL" })
 
   ba.events.on("block_break", function(session, e)
     if isParticipant(session, e.player) then e:cancel() end
-  end)
+  end, { priority = "NORMAL" })
 
   ba.events.on("block_place", function(session, e)
     if isParticipant(session, e.player) then e:cancel() end
-  end)
+  end, { priority = "NORMAL" })
 
   ba.events.on("player_drop_item", function(session, e)
     if isParticipant(session, e.player) then e:cancel() end
-  end)
+  end, { priority = "NORMAL" })
 
   ba.events.on("player_damage_by_entity", function(session, e)
     if e.target == nil or e.damager == nil or e.projectileType ~= nil then return end

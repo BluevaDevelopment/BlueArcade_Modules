@@ -35,7 +35,7 @@ function M.register()
     if not session.isInsideBounds(e.to) then
       gameManager.handleNonPlayingOutOfBounds(session, e.player)
     end
-  end)
+  end, { priority = "NORMAL" })
 
   ba.events.on("player_damage", function(session, e)
     if e.cause ~= "FALL" then return end

@@ -59,14 +59,14 @@ function M.register()
     if session.state.droppingPlayers[e.player] and session.player.isOnGround(e.player) then
       require("support.drop_service").handleLanding(session, e.player)
     end
-  end)
+  end, { priority = "NORMAL" })
 
   ba.events.on("player_toggle_sneak", function(session, e)
     session.state.sneaking[e.player] = e.sneaking
     if session.state.planePlayers[e.player] then
       require("support.drop_service").handlePlaneSneakToggle(session, e.player, e.sneaking)
     end
-  end)
+  end, { priority = "NORMAL" })
 
   ba.events.on("player_interact", function(session, e)
     if e.hand ~= "HAND" then
@@ -103,7 +103,7 @@ function M.register()
     if isInteractiveBlock(materialName) then
       return
     end
-  end)
+  end, { priority = "HIGHEST", ignoreCancelled = true })
 
   ba.events.on("block_break", function(session, e)
     if not session.isPlaying(e.player) then
@@ -134,7 +134,7 @@ function M.register()
     end
 
     lootService.untrackPlacedBlock(session, e.location.x, e.location.y, e.location.z)
-  end)
+  end, { priority = "HIGHEST", ignoreCancelled = true })
 
   ba.events.on("block_place", function(session, e)
     if not session.isPlaying(e.player) then
@@ -149,7 +149,7 @@ function M.register()
       return
     end
     lootService.trackPlacedBlock(session, e.location.x, e.location.y, e.location.z)
-  end)
+  end, { priority = "HIGHEST", ignoreCancelled = true })
 
   ba.events.on("player_damage_by_entity_final", function(session, e)
     if e.cancelled or not session.isPlaying(e.target) then
@@ -215,8 +215,8 @@ function M.register()
     gameManager.handleNonCombatDeath(session, e.player)
   end)
 
-  ba.events.on("entity_explode", handleExplosion)
-  ba.events.on("block_explode", handleExplosion)
+  ba.events.on("entity_explode", handleExplosion, { priority = "HIGHEST", ignoreCancelled = true })
+  ba.events.on("block_explode", handleExplosion, { priority = "HIGHEST", ignoreCancelled = true })
 end
 
 return M

@@ -25,7 +25,7 @@ function M.register()
     if blockBelow == gameManager.deathBlock(session) then
       gameManager.respawnOutOfBounds(session, e.player)
     end
-  end)
+  end, { priority = "NORMAL" })
 
   ba.events.on("block_break", function(session, e)
     if session.isPlaying(e.player) then e:cancel() end
@@ -40,7 +40,7 @@ function M.register()
     if e.projectileType ~= "SNOWBALL" then return end
     if session.phase() ~= "PLAYING" or not session.isPlaying(e.shooter) then return end
     gameManager.handleSnowballThrown(session, e.shooter)
-  end)
+  end, { priority = "NORMAL" })
 
   ba.events.on("projectile_hit", function(session, e)
     if e.projectileType ~= "SNOWBALL" then return end

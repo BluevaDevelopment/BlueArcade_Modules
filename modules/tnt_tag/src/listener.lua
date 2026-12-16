@@ -16,15 +16,15 @@ function M.register()
     if not session.isInsideBounds(e.to) then
       session.respawnPlayer(e.player)
     end
-  end)
+  end, { priority = "NORMAL" })
 
   ba.events.on("block_break", function(session, e)
     if session.isPlaying(e.player) then e:cancel() end
-  end)
+  end, { priority = "HIGHEST", ignoreCancelled = true })
 
   ba.events.on("block_place", function(session, e)
     if session.isPlaying(e.player) then e:cancel() end
-  end)
+  end, { priority = "HIGHEST", ignoreCancelled = true })
 
   ba.events.on("player_damage_by_entity_final", function(session, e)
     if not session.isPlaying(e.target) then return end

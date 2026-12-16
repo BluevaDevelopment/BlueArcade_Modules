@@ -67,7 +67,7 @@ function M.register()
     if not session.isInsideBounds(e.to) then
       gameManager.handleNonCombatDeath(session, e.player)
     end
-  end)
+  end, { priority = "NORMAL" })
 
   ba.events.on("player_interact", function(session, e)
     if e.hand ~= "HAND" then
@@ -86,7 +86,7 @@ function M.register()
 
     local loc = e.clickedBlockLocation
     lootService.handleChestLoot(session, e.player, math.floor(loc.x), math.floor(loc.y), math.floor(loc.z), e.clickedBlockType)
-  end)
+  end, { priority = "HIGHEST", ignoreCancelled = true })
 
   ba.events.on("block_break", function(session, e)
     if not session.isPlaying(e.player) then
@@ -117,7 +117,7 @@ function M.register()
     end
 
     gameManager.untrackPlacedBlock(session, x, y, z)
-  end)
+  end, { priority = "HIGHEST", ignoreCancelled = true })
 
   ba.events.on("block_place", function(session, e)
     if not session.isPlaying(e.player) then
@@ -132,7 +132,7 @@ function M.register()
       return
     end
     gameManager.trackPlacedBlock(session, math.floor(e.location.x), math.floor(e.location.y), math.floor(e.location.z))
-  end)
+  end, { priority = "HIGHEST", ignoreCancelled = true })
 
   ba.events.on("player_damage_by_entity_final", function(session, e)
     if e.cancelled or not session.isPlaying(e.target) then
@@ -193,8 +193,8 @@ function M.register()
     gameManager.handleNonCombatDeath(session, e.player)
   end)
 
-  ba.events.on("entity_explode", handleExplosion)
-  ba.events.on("block_explode", handleExplosion)
+  ba.events.on("entity_explode", handleExplosion, { priority = "HIGHEST", ignoreCancelled = true })
+  ba.events.on("block_explode", handleExplosion, { priority = "HIGHEST", ignoreCancelled = true })
 
   ba.events.on("player_quit", function(session, e)
     local arenaId = ba.playerUtil.getArena(e.player)

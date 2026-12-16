@@ -49,7 +49,7 @@ function M.register()
     if not session.isInsideBounds(e.to) then
       gameManager.handleNonCombatDeath(session, e.player)
     end
-  end)
+  end, { priority = "NORMAL" })
 
   ba.events.on("player_interact", function(session, e)
     if not session.isPlaying(e.player) then
@@ -67,7 +67,7 @@ function M.register()
     if armoryService.openChestClone(session, e.player, x, y, z) then
       e:cancel()
     end
-  end)
+  end, { priority = "HIGHEST" })
 
   ba.events.on("block_break", function(session, e)
     if not session.isPlaying(e.player) then
@@ -162,7 +162,7 @@ function M.register()
     if woolService.isPlayerCarryingWool(session, e.player) and woolService.isObjectiveWoolMaterial(session, e.itemType) then
       e:cancel()
     end
-  end)
+  end, { priority = "HIGHEST" })
 
   ba.events.on("player_damage_by_entity_final", function(session, e)
     if e.cancelled or not session.isPlaying(e.target) then

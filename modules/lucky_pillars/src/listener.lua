@@ -37,7 +37,7 @@ function M.register()
     if not session.isInsideBounds(e.to) then
       gameManager.handleNonCombatDeath(session, e.player)
     end
-  end)
+  end, { priority = "NORMAL" })
 
   ba.events.on("block_break", function(session, e)
     if not session.isPlaying(e.player) then
@@ -55,7 +55,7 @@ function M.register()
     if not session.isInsideBounds(e.location) then
       e:cancel()
     end
-  end)
+  end, { priority = "HIGHEST", ignoreCancelled = true })
 
   ba.events.on("block_place", function(session, e)
     if not session.isPlaying(e.player) then
@@ -73,7 +73,7 @@ function M.register()
     if not session.isInsideBounds(e.location) then
       e:cancel()
     end
-  end)
+  end, { priority = "HIGHEST", ignoreCancelled = true })
 
   ba.events.on("player_damage_by_entity_final", function(session, e)
     if e.cancelled or not session.isPlaying(e.target) then

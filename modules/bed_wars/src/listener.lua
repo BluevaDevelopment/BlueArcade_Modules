@@ -89,7 +89,7 @@ function M.register()
     if not session.isInsideBounds(e.to) then
       gameManager.handleNonCombatDeath(session, e.player)
     end
-  end)
+  end, { priority = "NORMAL" })
 
   ba.events.on("player_interact", function(session, e)
     if not session.isPlaying(e.player) then return end
@@ -108,7 +108,7 @@ function M.register()
     if armoryService.openContainer(session, e.player, x, y, z) then
       e:cancel()
     end
-  end)
+  end, { priority = "HIGHEST" })
 
   ba.events.on("player_interact_entity", function(session, e)
     if not session.isPlaying(e.player) then return end
@@ -119,7 +119,7 @@ function M.register()
       e:cancel()
       openShopMenu(session, e.player, npcDef)
     end
-  end)
+  end, { priority = "HIGHEST" })
 
   ba.events.on("player_attack_entity", function(session, e)
     if session.phase() ~= "PLAYING" then return end
@@ -351,7 +351,7 @@ function M.register()
     if e.itemPermanentId ~= nil then
       e:cancel()
     end
-  end)
+  end, { priority = "HIGHEST" })
 
   -- Armor never wears out in BedWars, whatever piece it is or wherever it came from.
   ba.events.on("player_item_damage", function(session, e)
@@ -359,7 +359,7 @@ function M.register()
     if isArmorMaterial(e.itemType) then
       e:cancel()
     end
-  end)
+  end, { priority = "HIGHEST" })
 end
 
 return M

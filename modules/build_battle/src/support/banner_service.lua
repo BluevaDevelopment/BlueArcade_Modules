@@ -113,7 +113,12 @@ function M.openLayerMenu(session, handle)
   local items = {}
   local previews = {}
   local slot = 0
-  for _, pattern in ipairs(PATTERN_NAMES) do
+  local available = {}
+  for _, name in ipairs(PATTERN_NAMES) do
+    if ba.material.bannerPatternExists(name) then available[#available + 1] = name end
+  end
+  if #available == 0 then available = PATTERN_NAMES end
+  for _, pattern in ipairs(available) do
     if slot == BACK_SLOT or slot == CREATE_SLOT then
       slot = slot + 1
     end

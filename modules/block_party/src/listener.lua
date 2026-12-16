@@ -25,7 +25,7 @@ function M.register()
     if gameManager.shouldEliminate(session, e.to) then
       gameManager.handlePlayerElimination(session, e.player)
     end
-  end)
+  end, { priority = "NORMAL" })
 
   ba.events.on("player_interact", function(session, e)
     if e.action ~= "RIGHT_CLICK_BLOCK" and e.action ~= "LEFT_CLICK_BLOCK" then return end
@@ -50,11 +50,11 @@ function M.register()
 
   ba.events.on("block_break", function(session, e)
     if session.isPlaying(e.player) then e:cancel() end
-  end)
+  end, { priority = "HIGHEST", ignoreCancelled = true })
 
   ba.events.on("block_place", function(session, e)
     if session.isPlaying(e.player) then e:cancel() end
-  end)
+  end, { priority = "HIGHEST", ignoreCancelled = true })
 end
 
 return M

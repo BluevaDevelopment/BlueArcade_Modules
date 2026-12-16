@@ -59,7 +59,7 @@ function M.register()
         break
       end
     end
-  end)
+  end, { priority = "HIGHEST", ignoreCancelled = true })
 end
 
 return M

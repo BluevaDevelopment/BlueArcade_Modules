@@ -20,7 +20,7 @@ function M.register()
     if sameBlock then return end
 
     gameManager.handlePlayerMove(session, e.player, e.from, e.to)
-  end)
+  end, { priority = "NORMAL" })
 
   ba.events.on("player_damage", function(session, e)
     if e.cause ~= "FALL" then return end

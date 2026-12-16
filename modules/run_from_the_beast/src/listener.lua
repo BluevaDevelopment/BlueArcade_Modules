@@ -25,7 +25,7 @@ function M.register()
     if session.isPlaying(e.player) then
       e:cancel()
     end
-  end)
+  end, { priority = "HIGHEST", ignoreCancelled = true })
 
   ba.events.on("player_move", function(session, e)
     if not session.isPlaying(e.player) then
@@ -54,7 +54,7 @@ function M.register()
     if below == deathBlock then
       gameManager.handleOutOfBounds(session, e.player, true)
     end
-  end)
+  end, { priority = "NORMAL" })
 
   ba.events.on("player_interact", function(session, e)
     if not session.isPlaying(e.player) then
@@ -106,7 +106,7 @@ function M.register()
     if e.itemTag("rftb_shredder") then
       gameManager.handleShredderPlaced(session, e)
     end
-  end)
+  end, { priority = "HIGHEST", ignoreCancelled = true })
 
   ba.events.on("projectile_hit", function(session, e)
     zapperService.hit(session, e)
@@ -158,7 +158,7 @@ function M.register()
 
     e:cancel()
     gameManager.handleDamage(session, e.player, nil)
-  end)
+  end, { priority = "NORMAL" })
 
   ba.events.on("entity_damage", function(session, e)
     if session.state and session.state.beastDisguiseHandle and e.entity == session.state.beastDisguiseHandle then
