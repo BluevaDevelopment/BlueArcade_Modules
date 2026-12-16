@@ -7,6 +7,7 @@ api = "^1.0"
 entry = "src/main.lua"
 authors = ["Blueva", "Whiron"]
 description = "Escape the beast, gear up from chests, and fight back together!"
+permissions = ["commands.console"]
 
 [replaces]
 legacyId = "run_from_the_beast"

@@ -8,6 +8,7 @@ entry = "src/main.lua"
 authors = ["Blueva", "Whiron"]
 description = "Protect your bed, destroy enemy beds, and be the last team standing."
 disabledRequirements = ["SPAWNS", "TIME"]
+permissions = ["commands.console", "commands.player", "economy.vault"]
 
 [replaces]
 legacyId = "bed_wars"
