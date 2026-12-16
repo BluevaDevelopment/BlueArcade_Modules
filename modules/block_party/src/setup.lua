@@ -39,6 +39,8 @@ end
 
 local function createBlockList(ctx, pos1, pos2)
   local blocks = {}
+  local worldName = ctx.world.name()
+  if worldName == nil then return blocks end
   local minX, maxX = math.min(pos1.x, pos2.x), math.max(pos1.x, pos2.x)
   local minY, maxY = math.min(pos1.y, pos2.y), math.max(pos1.y, pos2.y)
   local minZ, maxZ = math.min(pos1.z, pos2.z), math.max(pos1.z, pos2.z)
@@ -48,13 +50,22 @@ local function createBlockList(ctx, pos1, pos2)
       for z = math.floor(minZ), math.floor(maxZ) do
         local material = ctx.world.blockTypeAt(x, y, z)
         if material ~= nil and material ~= "AIR" and material ~= "BARRIER" then
-          blocks[#blocks + 1] = "world," .. x .. "," .. y .. "," .. z .. "," .. material
+          blocks[#blocks + 1] = worldName .. "," .. x .. "," .. y .. "," .. z .. "," .. material
         end
       end
     end
   end
 
   return blocks
+end
+
+local function send(ctx, key, replacements)
+  local message = ba.config.translation(ctx.player, key)
+  for placeholder, value in pairs(replacements or {}) do
+    message = (string.gsub(message, placeholder, function() return value end))
+  end
+  local prefix = ctx.coreConfig.language("prefix") or ""
+  ctx.reply((string.gsub(message, "{prefix}", function() return prefix end)))
 end
 
 local function handleFloor(ctx)
@@ -208,22 +219,22 @@ end
 
 local function handlePatternType(ctx)
   if ctx.argCount < 2 then
-    ctx.reply(ba.config.translation(ctx.player, "setup_messages.usage_pattern_type"))
+    send(ctx, "setup_messages.usage_pattern_type")
     return
   end
 
   local patternType = string.lower(ctx.args[2])
   if patternType ~= "static" and patternType ~= "procedural" then
-    ctx.reply(ba.config.translation(ctx.player, "setup_messages.usage_pattern_type"))
+    send(ctx, "setup_messages.usage_pattern_type")
     return
   end
 
   ctx.data.setString("game.pattern.type", patternType)
   ctx.data.save()
   if patternType == "procedural" then
-    ctx.reply(ba.config.translation(ctx.player, "setup_messages.pattern_type_set_procedural"))
+    send(ctx, "setup_messages.pattern_type_set_procedural")
   else
-    ctx.reply(ba.config.translation(ctx.player, "setup_messages.pattern_type_set_static"))
+    send(ctx, "setup_messages.pattern_type_set_static")
   end
 end
 
@@ -233,14 +244,12 @@ local function handlePatternStatus(ctx)
   local templates = ctx.data.getString("game.pattern.templates")
   if templates == nil or templates == "" then templates = "all" end
 
-  local message = string.gsub(ba.config.translation(ctx.player, "setup_messages.pattern_type_status"), "{type}", patternType)
-  message = string.gsub(message, "{templates}", templates)
-  ctx.reply(message)
+  send(ctx, "setup_messages.pattern_type_status", { ["{type}"] = patternType, ["{templates}"] = templates })
 end
 
 local function handlePatternTemplates(ctx)
   if ctx.argCount < 2 then
-    ctx.reply(ba.config.translation(ctx.player, "setup_messages.usage_pattern_templates"))
+    send(ctx, "setup_messages.usage_pattern_templates")
     return
   end
 
@@ -265,18 +274,18 @@ local function handlePatternTemplates(ctx)
   if useAll then
     ctx.data.remove("game.pattern.templates")
     ctx.data.save()
-    ctx.reply(string.gsub(ba.config.translation(ctx.player, "setup_messages.pattern_templates_updated"), "{templates}", "all"))
+    send(ctx, "setup_messages.pattern_templates_updated", { ["{templates}"] = "all" })
     return
   end
 
   if #templates == 0 then
-    ctx.reply(ba.config.translation(ctx.player, "setup_messages.pattern_templates_invalid"))
+    send(ctx, "setup_messages.pattern_templates_invalid")
     return
   end
 
   ctx.data.setString("game.pattern.templates", table.concat(templates, ","))
   ctx.data.save()
-  ctx.reply(string.gsub(ba.config.translation(ctx.player, "setup_messages.pattern_templates_updated"), "{templates}", table.concat(templates, ", ")))
+  send(ctx, "setup_messages.pattern_templates_updated", { ["{templates}"] = table.concat(templates, ", ") })
 end
 
 local function handlePattern(ctx)
@@ -317,7 +326,53 @@ local function handleTime(ctx, path, usageKey)
   ctx.reply(message)
 end
 
+local function completePattern(ctx)
+  if ctx.index == 0 then
+    return { "add", "remove", "list", "initial", "type", "status", "templates" }
+  end
+  local action = ctx.args[1] or ""
+  if ctx.index == 1 and action == "type" then return { "static", "procedural" } end
+  if ctx.index >= 1 and action:lower() == "templates" then
+    local values = { "all" }
+    for _, template in ipairs(generator.TEMPLATE_TYPES) do values[#values + 1] = template end
+    return values
+  end
+  return {}
+end
+
+local function validate(ctx)
+  local hasFloor = ctx.data.has("game.floor.bounds.min.x") and ctx.data.has("game.floor.bounds.max.x")
+  local hasPatterns = #parseIndex(ctx.data.getString("game.patterns.index")) > 0
+  local patternType = ctx.data.getString("game.pattern.type")
+  if (patternType == nil or patternType:match("^%s*$")) and hasPatterns then
+    patternType = "static"
+  end
+  local hasType = patternType ~= nil and not patternType:match("^%s*$")
+  local isProcedural = patternType ~= nil and patternType:lower() == "procedural"
+  local valid = hasFloor and hasType and (isProcedural or hasPatterns)
+  if not valid and ctx.player ~= nil then
+    ctx.reply((string.gsub(ba.config.translation(ctx.player, "setup_messages.not_configured"), "{arena_id}", tostring(ctx.arenaId))))
+  end
+  return valid
+end
+
 function M.register()
+  ba.setup.validate(validate)
+  ba.setup.fallback(function(ctx)
+    ctx.reply(ctx.coreConfig.language("admin_commands.errors.unknown_subcommand"))
+  end)
+  ba.setup.tabComplete("pattern", completePattern)
+  ba.setup.tabComplete("floor", function(ctx)
+    if ctx.index == 0 then return { "set" } end
+    return {}
+  end)
+  for _, name in ipairs({ "musictime", "searchtime", "decreasetime", "mintime" }) do
+    ba.setup.tabComplete(name, function(ctx)
+      if ctx.index == 0 then return { "<seconds>" } end
+      return {}
+    end)
+  end
+
   ba.setup.on("floor", handleFloor)
   ba.setup.on("pattern", handlePattern)
   ba.setup.on("musictime", function(ctx) handleTime(ctx, "basic.initial_music_time", "setup_messages.usage_music_time") end)
@@ -327,7 +382,7 @@ function M.register()
 
   ba.setup.status("floor", function(ctx)
     return ctx.data.has("game.floor.bounds.min.x") and ctx.data.has("game.floor.bounds.max.x")
-  end)
+  end, "Select the floor region.")
   ba.setup.status("pattern", function(ctx)
     local patternType = ctx.data.getString("game.pattern.type")
     local hasPatterns = #parseIndex(ctx.data.getString("game.patterns.index")) > 0
@@ -336,19 +391,19 @@ function M.register()
     end
     local isProcedural = patternType:lower() == "procedural"
     return isProcedural or hasPatterns
-  end)
+  end, "Set the pattern type and save at least one pattern when using static patterns.")
   ba.setup.status("musictime", function(ctx)
     return ctx.data.getDouble("basic.initial_music_time", 0.0) > 0.0
-  end)
+  end, "Set the music time.")
   ba.setup.status("searchtime", function(ctx)
     return ctx.data.getDouble("basic.search_time", 0.0) > 0.0
-  end)
+  end, "Set the search time.")
   ba.setup.status("decreasetime", function(ctx)
     return ctx.data.getDouble("basic.decrease_time", 0.0) > 0.0
-  end)
+  end, "Set the decrease time.")
   ba.setup.status("mintime", function(ctx)
     return ctx.data.getDouble("basic.min_search_time", 0.0) > 0.0
-  end)
+  end, "Set the minimum time.")
 end
 
 return M

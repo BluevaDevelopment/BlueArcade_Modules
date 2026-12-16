@@ -49,9 +49,25 @@ function M.register()
     ctx.reply(message)
   end)
 
-  ba.setup.status("floor", function(ctx)
-    return ctx.data.has("game.floor.bounds.min.x") and ctx.data.has("game.floor.bounds.max.x")
+  ba.setup.tabComplete("floor", function(ctx)
+    if ctx.index == 0 then return { "set" } end
+    return {}
   end)
+
+  local function hasFloor(ctx)
+    return ctx.data.has("game.floor.bounds.min.x") and ctx.data.has("game.floor.bounds.max.x")
+  end
+
+  ba.setup.validate(function(ctx)
+    local configured = hasFloor(ctx)
+    if not configured and ctx.player ~= nil then
+      local message = string.gsub(ba.config.translation(ctx.player, "setup_messages.not_configured"), "{arena_id}", tostring(ctx.arenaId))
+      ctx.reply(message)
+    end
+    return configured
+  end)
+
+  ba.setup.status("floor", hasFloor, "Select the floor region.")
 end
 
 return M

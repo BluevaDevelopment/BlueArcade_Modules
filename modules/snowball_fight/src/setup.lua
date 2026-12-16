@@ -30,9 +30,22 @@ function M.register()
     ctx.reply(message)
   end)
 
+  ba.setup.tabComplete("setmode", function(ctx)
+    if ctx.index == 0 then return { "last_standing", "most_kills" } end
+    return {}
+  end)
+
+  ba.setup.validate(function(ctx)
+    if not ctx.data.has("basic.win_mode") then
+      ctx.data.setString("basic.win_mode", "last_standing")
+      ctx.data.save()
+    end
+    return true
+  end)
+
   ba.setup.status("setmode", function(ctx)
     return ctx.data.has("basic.win_mode") or ctx.data.has("basic.mode")
-  end)
+  end, "Set the game mode.")
 end
 
 return M

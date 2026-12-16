@@ -6,7 +6,6 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- Mirrors legacy LuckyPillarsSetup.java.
 local M = {}
 
 local function setupMessage(ctx, key)
@@ -275,18 +274,33 @@ local function handleRegion(ctx)
     :gsub("{z}", tostring(z)))
 end
 
+local function completeTeam(ctx)
+  if ctx.index == 0 then
+    return { "count", "size", "spawn" }
+  end
+  if ctx.index == 1 and ctx.args[1] and ctx.args[1]:lower() == "spawn" then
+    return { "add", "set", "remove" }
+  end
+  return {}
+end
+
 function M.register()
   ba.setup.on("team", handleTeam)
   ba.setup.on("region", handleRegion)
 
+  ba.setup.tabComplete("team", completeTeam)
+  ba.setup.tabComplete("region", function(ctx)
+    return ctx.index == 0 and { "set", "clear" } or {}
+  end)
+
   ba.setup.status("team", function(ctx)
     return ctx.data.getInt("teams.count", 0) > 0 and ctx.data.getInt("teams.size", 0) > 0
-  end)
+  end, "Set team count and team size.")
 
   ba.setup.status("region", function(ctx)
     return (ctx.data.has("game.play_area.bounds.min.x") and ctx.data.has("game.play_area.bounds.max.x"))
       or (ctx.data.has("game.region.bounds.min.x") and ctx.data.has("game.region.bounds.max.x"))
-  end)
+  end, "Select the play area region.")
 end
 
 return M

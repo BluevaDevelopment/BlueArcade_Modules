@@ -72,21 +72,44 @@ local function handleBeastZone(ctx)
     :gsub("{x}", tostring(x))
     :gsub("{y}", tostring(y))
     :gsub("{z}", tostring(z))
-  ctx.reply(message)
+  ctx.reply((message))
   return true
 end
 
+local function validate(ctx)
+  local valid = ctx.data.has("game.beast.spawn.x") and ctx.data.has("game.beast_cage.bounds.min.x")
+  if not valid and ctx.player ~= nil then
+    ctx.reply((msg(ctx, "not_configured"):gsub("{arena_id}", tostring(ctx.arenaId))))
+  end
+  return valid
+end
+
+local function completeSet()
+  return { "set" }
+end
+
 function M.register()
+  ba.setup.validate(validate)
+  ba.setup.fallback(function(ctx)
+    if ctx.argCount < 1 then
+      ctx.reply(msg(ctx, "usage"))
+    else
+      ctx.reply(ctx.coreConfig.language("admin_commands.errors.unknown_subcommand"))
+    end
+  end)
+  ba.setup.tabComplete("beastspawn", completeSet)
+  ba.setup.tabComplete("beastzone", completeSet)
+
   ba.setup.on("beastspawn", handleBeastSpawn)
   ba.setup.on("beastzone", handleBeastZone)
 
   ba.setup.status("beastspawn", function(ctx)
     return ctx.data.has("game.beast.spawn.x")
-  end)
+  end, "Set the beast spawn location.")
 
   ba.setup.status("beastzone", function(ctx)
     return ctx.data.has("game.beast_cage.bounds.min.x") and ctx.data.has("game.beast_cage.bounds.max.x")
-  end)
+  end, "Select the beast cage region.")
 end
 
 return M

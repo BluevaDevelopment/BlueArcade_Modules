@@ -6,7 +6,6 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- Mirrors legacy BuildBattleSetup.java.
 local M = {}
 
 local function msg(ctx, key)
@@ -281,6 +280,15 @@ function M.register()
 
   ba.setup.status("plot", function(ctx)
     return ctx.data.getInt("game.plots.total", 0) > 0 or ctx.data.has("game.plot.bounds.min.x")
+  end, "Create at least one plot.")
+  ba.setup.tabComplete("plot", function(ctx)
+    if ctx.index == 0 then
+      return { "add", "set", "remove", "spawn" }
+    end
+    if ctx.index == 1 and (ctx.args[1] or ""):lower() == "spawn" then
+      return { "set" }
+    end
+    return {}
   end)
 end
 

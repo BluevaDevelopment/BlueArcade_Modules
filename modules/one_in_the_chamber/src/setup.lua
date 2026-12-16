@@ -53,14 +53,26 @@ function M.register()
     ctx.reply(message)
   end)
 
-  -- Checks both keys to match legacy exactly; "basic.mode" is never actually written, only "basic.win_mode".
+  ba.setup.tabComplete("setmode", function(ctx)
+    if ctx.index == 0 then return { "last_standing", "most_kills" } end
+    return {}
+  end)
+
+  ba.setup.validate(function(ctx)
+    if not ctx.data.has("basic.win_mode") then
+      ctx.data.setString("basic.win_mode", "last_standing")
+    end
+    ctx.data.save()
+    return true
+  end)
+
   ba.setup.status("setmode", function(ctx)
     return ctx.data.has("basic.win_mode") or ctx.data.has("basic.mode")
-  end)
+  end, "Set the game mode.")
 
   ba.setup.status("setregion", function(ctx)
     return ctx.data.has("game.play_area.bounds.min.x") and ctx.data.has("game.play_area.bounds.max.x")
-  end)
+  end, "Select the play area region.")
 end
 
 return M

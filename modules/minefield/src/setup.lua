@@ -57,12 +57,31 @@ function M.register()
     handleRegionSet(ctx, "game.floor.bounds", "setup_messages.usage_floor", "setup_messages.set_success_floor")
   end)
 
-  ba.setup.status("finishline", function(ctx)
+  local function hasFinishLine(ctx)
     return ctx.data.has("game.finish_line.bounds.min.x") and ctx.data.has("game.finish_line.bounds.max.x")
-  end)
+  end
 
-  ba.setup.status("floor", function(ctx)
+  local function hasFloor(ctx)
     return ctx.data.has("game.floor.bounds.min.x") and ctx.data.has("game.floor.bounds.max.x")
+  end
+
+  ba.setup.status("finishline", hasFinishLine, "Select the finish line region.")
+  ba.setup.status("floor", hasFloor, "Select the floor region.")
+
+  local function completeSet(ctx)
+    if ctx.index == 0 then return { "set" } end
+    return {}
+  end
+  ba.setup.tabComplete("finishline", completeSet)
+  ba.setup.tabComplete("floor", completeSet)
+
+  ba.setup.validate(function(ctx)
+    local valid = hasFinishLine(ctx) and hasFloor(ctx)
+    if not valid and ctx.player ~= nil then
+      local message = string.gsub(ba.config.translation(ctx.player, "setup_messages.not_configured"), "{arena_id}", tostring(ctx.arenaId))
+      ctx.reply(message)
+    end
+    return valid
   end)
 end
 

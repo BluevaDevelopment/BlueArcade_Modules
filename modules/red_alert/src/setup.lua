@@ -68,15 +68,36 @@ function M.register()
     ctx.reply(message)
   end)
 
-  ba.setup.status("floor", function(ctx)
-    return ctx.data.has("game.floor.bounds.min.x") and ctx.data.has("game.floor.bounds.max.x")
+  ba.setup.tabComplete("setmode", function(ctx)
+    if ctx.index == 0 then return { "chaos", "trail" } end
+    return {}
   end)
 
-  -- Checks both keys, matching legacy's getSetupMetadata - "basic.win_mode" is never actually
-  -- written by setmode, but legacy still ORs it in.
+  ba.setup.tabComplete("floor", function(ctx)
+    if ctx.index == 0 then return { "set" } end
+    return {}
+  end)
+
+  ba.setup.validate(function(ctx)
+    local hasFloor = ctx.data.has("game.floor.bounds.min.x") and ctx.data.has("game.floor.bounds.max.x")
+    if not ctx.data.has("basic.mode") then
+      ctx.data.setString("basic.mode", "chaos")
+      ctx.data.save()
+    end
+    if not hasFloor and ctx.player ~= nil then
+      local message = string.gsub(ba.config.translation(ctx.player, "setup_messages.not_configured"), "{arena_id}", tostring(ctx.arenaId))
+      ctx.reply(message)
+    end
+    return hasFloor
+  end)
+
+  ba.setup.status("floor", function(ctx)
+    return ctx.data.has("game.floor.bounds.min.x") and ctx.data.has("game.floor.bounds.max.x")
+  end, "Select the floor region.")
+
   ba.setup.status("setmode", function(ctx)
     return ctx.data.has("basic.win_mode") or ctx.data.has("basic.mode")
-  end)
+  end, "Set the game mode.")
 end
 
 return M

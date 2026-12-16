@@ -44,18 +44,26 @@ function M.register()
     handleTime(ctx, "basic.sit_time_reduction", "setup_messages.usage_sit_reduction")
   end)
 
-  ba.setup.status("musictime", function(ctx)
-    return ctx.data.getDouble("basic.initial_music_time", 0) > 0
-  end)
-  ba.setup.status("sittime", function(ctx)
-    return ctx.data.getDouble("basic.initial_sit_time", 0) > 0
-  end)
   ba.setup.status("musicreduction", function(ctx)
     return ctx.data.getDouble("basic.music_time_reduction", 0) > 0
-  end)
+  end, "Set the music reduction value.")
+  ba.setup.status("musictime", function(ctx)
+    return ctx.data.getDouble("basic.initial_music_time", 0) > 0
+  end, "Set the music time.")
   ba.setup.status("sitreduction", function(ctx)
     return ctx.data.getDouble("basic.sit_time_reduction", 0) > 0
-  end)
+  end, "Set the sit reduction value.")
+  ba.setup.status("sittime", function(ctx)
+    return ctx.data.getDouble("basic.initial_sit_time", 0) > 0
+  end, "Set the sit time.")
+
+  local function completeSeconds(ctx)
+    if ctx.index == 0 then return { "<seconds>" } end
+    return {}
+  end
+  for _, name in ipairs({ "musictime", "sittime", "musicreduction", "sitreduction" }) do
+    ba.setup.tabComplete(name, completeSeconds)
+  end
 end
 
 return M

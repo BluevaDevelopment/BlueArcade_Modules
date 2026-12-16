@@ -49,12 +49,31 @@ function M.register()
     ctx.reply(message)
   end)
 
-  -- Matches legacy: also checks "game.play_area.bounds" even though this module's own region
-  -- handler never writes it.
+  ba.setup.fallback(function(ctx)
+    if ctx.argCount < 1 then
+      ctx.reply(ba.config.translation(ctx.player, "setup_messages.usage_region"))
+      return
+    end
+    ctx.reply(ctx.coreConfig.language("admin_commands.errors.unknown_subcommand"))
+  end)
+
+  ba.setup.tabComplete("region", function(ctx)
+    if ctx.index == 0 then return { "set" } end
+    return {}
+  end)
+
+  ba.setup.validate(function(ctx)
+    local hasRegion = ctx.data.has("game.region.bounds.min.x") and ctx.data.has("game.region.bounds.max.x")
+    if not hasRegion and ctx.player ~= nil then
+      ctx.reply((string.gsub(ba.config.translation(ctx.player, "setup_messages.not_configured"), "{arena_id}", tostring(ctx.arenaId))))
+    end
+    return hasRegion
+  end)
+
   ba.setup.status("region", function(ctx)
     return (ctx.data.has("game.play_area.bounds.min.x") and ctx.data.has("game.play_area.bounds.max.x"))
         or (ctx.data.has("game.region.bounds.min.x") and ctx.data.has("game.region.bounds.max.x"))
-  end)
+  end, "Select the play area region.")
 end
 
 return M

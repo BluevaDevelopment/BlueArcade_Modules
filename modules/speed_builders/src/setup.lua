@@ -6,7 +6,6 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- Mirrors legacy SpeedBuildersSetup.java + SpeedBuildersPlotSetup.java + SpeedBuildersShowcaseSetup.java.
 local RECOMMENDED_WIDTH = 7
 local RECOMMENDED_HEIGHT = 10
 local RECOMMENDED_LENGTH = 7
@@ -546,17 +545,38 @@ function M.register()
 
   ba.setup.status("build_area", function(ctx)
     return ctx.data.getInt("game.build_areas.total", 0) > 0
-  end)
+  end, "Create at least one build area.")
   ba.setup.status("plot", function(ctx)
     return ctx.data.getInt("game.plots.total", 0) > 0 or ctx.data.has("game.plot.bounds.min.x")
-  end)
+  end, "Create at least one plot.")
   ba.setup.status("showcase", function(ctx)
     return ctx.data.has("game.showcase_plot.bounds.min.x") and ctx.data.has("game.showcase_plot.bounds.max.x")
-  end)
-  -- Deliberate improvement over legacy: satisfied as soon as the ~350 bundled default structures
-  -- extract, not just admin-saved ones (legacy's own check ignored the bundled defaults).
+  end, "Set the showcase plot.")
   ba.setup.status("structure", function(ctx)
     return #ctx.data.listStructureTemplateIds() > 0
+  end, "Save at least one structure.")
+
+  ba.setup.tabComplete("plot", function(ctx)
+    if ctx.index == 0 then
+      return { "add", "set", "remove", "spawn", "build_area" }
+    end
+    local action = lowerArg(ctx.args[1])
+    if ctx.index == 1 and action == "spawn" then
+      return { "set" }
+    end
+    if ctx.index == 1 and action == "build_area" then
+      return { "set", "remove" }
+    end
+    return {}
+  end)
+  ba.setup.tabComplete("build_area", function(ctx)
+    return ctx.index == 0 and { "add", "set", "remove" } or {}
+  end)
+  ba.setup.tabComplete("showcase", function(ctx)
+    return ctx.index == 0 and { "set", "remove" } or {}
+  end)
+  ba.setup.tabComplete("structure", function(ctx)
+    return ctx.index == 0 and { "create", "remove", "list" } or {}
   end)
 end
 

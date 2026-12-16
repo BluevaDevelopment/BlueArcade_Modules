@@ -43,7 +43,7 @@ local function parseInt(text)
 end
 
 local function formatDouble(value)
-  if value == math.floor(value) then return string.format("%.1f", value) end
+  if math.tointeger(value) then return math.tointeger(value) .. ".0" end
   return tostring(value)
 end
 
@@ -295,13 +295,34 @@ function M.register()
     end
   end)
 
-  ba.setup.status("floor", function(ctx)
-    return resolveFloorTotal(ctx.data) > 0
+  ba.setup.tabComplete("floor", function(ctx)
+    if ctx.index == 0 then return { "add", "remove", "list", "delay", "removal" } end
+    if ctx.index == 1 and string.lower(ctx.previous or "") == "removal" then return { "1", "2", "3" } end
+    return {}
   end)
+
+  ba.setup.tabComplete("doublejump", function(ctx)
+    if ctx.index == 0 then return { "set", "setboost" } end
+    if ctx.index == 1 and string.lower(ctx.previous or "") == "setboost" then return { "vertical", "horizontal" } end
+    return {}
+  end)
+
+  ba.setup.validate(function(ctx)
+    local hasFloor = resolveFloorTotal(ctx.data) > 0
+    if not hasFloor and ctx.player ~= nil then
+      local message = string.gsub(ba.config.translation(ctx.player, "setup_messages.not_configured"), "{arena_id}", tostring(ctx.arenaId))
+      ctx.reply(message)
+    end
+    return hasFloor
+  end)
+
+  ba.setup.status("floor", function(ctx)
+    return ctx.data.getInt("game.floors.total", 0) > 0
+  end, "Add at least one floor region.")
 
   ba.setup.status("doublejump", function(ctx)
     return ctx.data.getInt("basic.double_jump_uses", -1) >= 0
-  end)
+  end, "Set the double-jump uses.")
 end
 
 return M

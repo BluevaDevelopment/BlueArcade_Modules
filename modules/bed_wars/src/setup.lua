@@ -6,13 +6,15 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- Mirrors legacy BedWarsSetup.java + SetupSupport.java + BedWarsSpawnerSetupHandler.java +
--- BedWarsNpcSetupHandler.java (bed/spawner/npc/region/team subcommands).
 local M = {}
 
-local function setupMessage(key)
-  local msg = ba.config.translation(nil, "setup_messages." .. key)
+local function setupMessage(ctx, key)
+  local msg = ba.config.translation(ctx.player, "setup_messages." .. key)
   return msg or ""
+end
+
+local function literal(value)
+  return ((value or ""):gsub("%%", "%%%%"))
 end
 
 local function isNumber(value)
@@ -53,7 +55,7 @@ end
 local function sendTeamIdRangeMessage(ctx)
   local teamCount = ctx.data.getInt("teams.count", 0)
   local max = teamCount > 0 and tostring(teamCount) or "N"
-  ctx.reply(setupMessage("team.numeric_ids_only"):gsub("{min}", "1"):gsub("{max}", max))
+  ctx.reply(setupMessage(ctx, "team.numeric_ids_only"):gsub("{min}", "1"):gsub("{max}", max))
 end
 
 local function parseRegistry(raw)
@@ -75,33 +77,33 @@ end
 
 local function handleTeamConfig(ctx)
   if ctx.argCount < 2 then
-    ctx.reply(setupMessage("team.usage"))
+    ctx.reply(setupMessage(ctx, "team.usage"))
     return
   end
 
   local setting = ctx.args[1]
   if setting == nil or (setting:lower() ~= "count" and setting:lower() ~= "size") then
-    ctx.reply(setupMessage("team.usage"))
+    ctx.reply(setupMessage(ctx, "team.usage"))
     return
   end
 
   local valueRaw = ctx.args[2]
   if not isNumber(valueRaw) then
-    ctx.reply(ctx.coreConfig.language("admin_commands.errors.invalid_number"):gsub("{value}", valueRaw or ""))
+    ctx.reply(ctx.coreConfig.language("admin_commands.errors.invalid_number"):gsub("{value}", literal(valueRaw)))
     return
   end
 
   local value = tonumber(valueRaw)
   if value <= 0 then
-    ctx.reply(setupMessage("team.invalid_value"):gsub("{setting}", setting))
+    ctx.reply(setupMessage(ctx, "team.invalid_value"):gsub("{setting}", literal(setting)))
     return
   end
   if setting:lower() == "count" and value < 2 then
-    ctx.reply(setupMessage("team.invalid_count"))
+    ctx.reply(setupMessage(ctx, "team.invalid_count"))
     return
   end
   if setting:lower() == "size" and value < 1 then
-    ctx.reply(setupMessage("team.invalid_size"))
+    ctx.reply(setupMessage(ctx, "team.invalid_size"))
     return
   end
 
@@ -115,14 +117,14 @@ local function handleTeamConfig(ctx)
 
   local maxPlayers = ctx.data.getArenaInt("arena.basic.max_players", 0)
   if teamCount > 0 and teamSize > 0 and maxPlayers > 0 and teamCount * teamSize > maxPlayers then
-    ctx.reply(setupMessage("team.invalid_limit"):gsub("{max_players}", tostring(maxPlayers)))
+    ctx.reply(setupMessage(ctx, "team.invalid_limit"):gsub("{max_players}", tostring(maxPlayers)))
     return
   end
 
   ctx.data.setTeamConfig(teamCount, teamSize)
   ctx.data.save()
 
-  ctx.reply(setupMessage("team.success")
+  ctx.reply(setupMessage(ctx, "team.success")
     :gsub("{game}", ctx.gameId)
     :gsub("{arena_id}", tostring(ctx.arenaId))
     :gsub("{setting}", setting:lower())
@@ -131,13 +133,13 @@ end
 
 local function handleTeamSpawn(ctx)
   if ctx.argCount < 2 then
-    ctx.reply(setupMessage("team_spawn.usage"))
+    ctx.reply(setupMessage(ctx, "team_spawn.usage"))
     return
   end
 
   local teamId = normalizeTeamId(ctx.args[2])
   if not teamId then
-    ctx.reply(setupMessage("team_spawn.usage"))
+    ctx.reply(setupMessage(ctx, "team_spawn.usage"))
     sendTeamIdRangeMessage(ctx)
     return
   end
@@ -152,7 +154,7 @@ local function handleTeamSpawn(ctx)
   ctx.data.setLocation("game.play_area.team_spawns." .. teamId, ctx.playerLocation)
   ctx.data.save()
 
-  ctx.reply(setupMessage("team_spawn.set"):gsub("{team}", teamId))
+  ctx.reply(setupMessage(ctx, "team_spawn.set"):gsub("{team}", teamId))
 end
 
 local function handleTeam(ctx)
@@ -167,18 +169,18 @@ end
 
 local function handleBed(ctx)
   if ctx.argCount < 1 then
-    ctx.reply(setupMessage("bed.usage"))
+    ctx.reply(setupMessage(ctx, "bed.usage"))
     return
   end
 
   local action = ctx.args[1]
   if action:lower() ~= "set" then
-    ctx.reply(setupMessage("bed.usage"))
+    ctx.reply(setupMessage(ctx, "bed.usage"))
     return
   end
 
   if ctx.argCount < 2 then
-    ctx.reply(setupMessage("bed.set_usage"))
+    ctx.reply(setupMessage(ctx, "bed.set_usage"))
     return
   end
 
@@ -197,21 +199,21 @@ local function handleBed(ctx)
 
   local targetBlock = ctx.playerTargetBlock(5)
   if not targetBlock then
-    ctx.reply(setupMessage("bed.must_look_at_block"))
+    ctx.reply(setupMessage(ctx, "bed.must_look_at_block"))
     return
   end
 
   ctx.data.setLocation("game.play_area.beds." .. teamId, targetBlock)
   ctx.data.save()
 
-  ctx.reply(setupMessage("bed.set"):gsub("{team}", teamId))
+  ctx.reply(setupMessage(ctx, "bed.set"):gsub("{team}", teamId))
 end
 
 -- region --
 
 local function handleRegion(ctx)
   if ctx.argCount < 1 then
-    ctx.reply(setupMessage("region.usage"))
+    ctx.reply(setupMessage(ctx, "region.usage"))
     return
   end
 
@@ -220,12 +222,12 @@ local function handleRegion(ctx)
     ctx.data.remove("game.play_area")
     ctx.data.remove("regeneration.regions")
     ctx.data.save()
-    ctx.reply(setupMessage("region.cleared"))
+    ctx.reply(setupMessage(ctx, "region.cleared"))
     return
   end
 
   if action ~= "set" then
-    ctx.reply(setupMessage("region.usage"))
+    ctx.reply(setupMessage(ctx, "region.usage"))
     return
   end
 
@@ -233,7 +235,7 @@ local function handleRegion(ctx)
     return
   end
   if not ctx.selection.hasCompleteSelection() then
-    ctx.reply(setupMessage("region.must_use_stick"))
+    ctx.reply(setupMessage(ctx, "region.must_use_stick"))
     return
   end
 
@@ -243,12 +245,12 @@ local function handleRegion(ctx)
   ctx.data.registerRegenerationRegion("game.play_area", pos1, pos2)
   ctx.data.save()
 
-  local x = math.abs(pos2.x - pos1.x) + 1
-  local y = math.abs(pos2.y - pos1.y) + 1
-  local z = math.abs(pos2.z - pos1.z) + 1
+  local x = math.floor(math.abs(pos2.x - pos1.x)) + 1
+  local y = math.floor(math.abs(pos2.y - pos1.y)) + 1
+  local z = math.floor(math.abs(pos2.z - pos1.z)) + 1
   local blocks = x * y * z
 
-  ctx.reply(setupMessage("region.set")
+  ctx.reply(setupMessage(ctx, "region.set")
     :gsub("{blocks}", tostring(blocks))
     :gsub("{x}", tostring(x))
     :gsub("{y}", tostring(y))
@@ -259,19 +261,19 @@ end
 
 local function handleSpawnerAdd(ctx)
   if ctx.argCount < 3 then
-    ctx.reply(setupMessage("spawner.add_usage"))
+    ctx.reply(setupMessage(ctx, "spawner.add_usage"))
     return
   end
 
   local typeUpper = ctx.args[2] and ctx.args[2]:upper() or ""
   if typeUpper ~= "IRON" and typeUpper ~= "GOLD" and typeUpper ~= "DIAMOND" and typeUpper ~= "EMERALD" then
-    ctx.reply(setupMessage("spawner.invalid_type"):gsub("{type}", ctx.args[2] or ""))
+    ctx.reply(setupMessage(ctx, "spawner.invalid_type"):gsub("{type}", literal(ctx.args[2])))
     return
   end
 
   local hologramRaw = ctx.args[3]
   if not hologramRaw or (hologramRaw:lower() ~= "true" and hologramRaw:lower() ~= "false") then
-    ctx.reply(setupMessage("spawner.invalid_hologram"):gsub("{value}", hologramRaw or ""))
+    ctx.reply(setupMessage(ctx, "spawner.invalid_hologram"):gsub("{value}", literal(hologramRaw)))
     return
   end
   local hologram = hologramRaw:lower() == "true"
@@ -282,7 +284,7 @@ local function handleSpawnerAdd(ctx)
 
   local targetBlock = ctx.playerTargetBlock(5)
   if not targetBlock then
-    ctx.reply(setupMessage("spawner.must_look_at_block"))
+    ctx.reply(setupMessage(ctx, "spawner.must_look_at_block"))
     return
   end
 
@@ -299,7 +301,7 @@ local function handleSpawnerAdd(ctx)
   ctx.data.setString("game.play_area.spawner_registry", table.concat(registry, ","))
   ctx.data.save()
 
-  ctx.reply(setupMessage("spawner.added")
+  ctx.reply(setupMessage(ctx, "spawner.added")
     :gsub("{id}", spawnerId)
     :gsub("{type}", typeUpper)
     :gsub("{hologram}", tostring(hologram)))
@@ -312,17 +314,17 @@ local function handleSpawnerList(ctx)
   end
   local entries = parseRegistry(registryRaw)
   if #entries == 0 then
-    ctx.reply(setupMessage("spawner.list_empty"))
+    ctx.reply(setupMessage(ctx, "spawner.list_empty"))
     return
   end
 
-  ctx.reply(setupMessage("spawner.list_header"))
+  ctx.reply(setupMessage(ctx, "spawner.list_header"))
   for _, spawnerId in ipairs(entries) do
     local basePath = "game.play_area.spawners." .. spawnerId
     local spawnerType = ctx.data.getString(basePath .. ".type")
     if spawnerType and spawnerType ~= "" then
       local hologram = ctx.data.getString(basePath .. ".hologram")
-      ctx.reply(setupMessage("spawner.list_line")
+      ctx.reply(setupMessage(ctx, "spawner.list_line")
         :gsub("{id}", spawnerId)
         :gsub("{type}", spawnerType)
         :gsub("{hologram}", hologram or "-"))
@@ -344,13 +346,13 @@ local function handleSpawnerRemove(ctx)
 
   local targetBlock = ctx.playerTargetBlock(5)
   if not targetBlock then
-    ctx.reply(setupMessage("spawner.must_look_at_block"))
+    ctx.reply(setupMessage(ctx, "spawner.must_look_at_block"))
     return
   end
 
   local registryRaw = ctx.data.getString("game.play_area.spawner_registry")
   if not registryRaw or registryRaw == "" then
-    ctx.reply(setupMessage("spawner.not_found"))
+    ctx.reply(setupMessage(ctx, "spawner.not_found"))
     return
   end
 
@@ -365,7 +367,7 @@ local function handleSpawnerRemove(ctx)
   end
 
   if not foundId then
-    ctx.reply(setupMessage("spawner.not_found"))
+    ctx.reply(setupMessage(ctx, "spawner.not_found"))
     return
   end
 
@@ -379,12 +381,12 @@ local function handleSpawnerRemove(ctx)
   ctx.data.setString("game.play_area.spawner_registry", table.concat(remaining, ","))
   ctx.data.save()
 
-  ctx.reply(setupMessage("spawner.removed"):gsub("{id}", foundId))
+  ctx.reply(setupMessage(ctx, "spawner.removed"):gsub("{id}", foundId))
 end
 
 local function handleSpawner(ctx)
   if ctx.argCount < 1 then
-    ctx.reply(setupMessage("spawner.usage"))
+    ctx.reply(setupMessage(ctx, "spawner.usage"))
     return
   end
 
@@ -396,7 +398,7 @@ local function handleSpawner(ctx)
   elseif action == "add" then
     handleSpawnerAdd(ctx)
   else
-    ctx.reply(setupMessage("spawner.usage"))
+    ctx.reply(setupMessage(ctx, "spawner.usage"))
   end
 end
 
@@ -404,13 +406,13 @@ end
 
 local function handleNpcAdd(ctx)
   if ctx.argCount < 2 then
-    ctx.reply(setupMessage("npc.add_usage"))
+    ctx.reply(setupMessage(ctx, "npc.add_usage"))
     return
   end
 
   local typeUpper = ctx.args[2] and ctx.args[2]:upper() or ""
   if typeUpper ~= "STORE" and typeUpper ~= "UPGRADE" then
-    ctx.reply(setupMessage("npc.invalid_type"):gsub("{type}", ctx.args[2] or ""))
+    ctx.reply(setupMessage(ctx, "npc.invalid_type"):gsub("{type}", literal(ctx.args[2])))
     return
   end
 
@@ -430,7 +432,7 @@ local function handleNpcAdd(ctx)
   ctx.data.setString("game.play_area.npc_registry", table.concat(registry, ","))
   ctx.data.save()
 
-  ctx.reply(setupMessage("npc.added"):gsub("{id}", npcId):gsub("{type}", typeUpper))
+  ctx.reply(setupMessage(ctx, "npc.added"):gsub("{id}", npcId):gsub("{type}", typeUpper))
 end
 
 local function handleNpcList(ctx)
@@ -440,22 +442,22 @@ local function handleNpcList(ctx)
   end
   local entries = parseRegistry(registryRaw)
   if #entries == 0 then
-    ctx.reply(setupMessage("npc.list_empty"))
+    ctx.reply(setupMessage(ctx, "npc.list_empty"))
     return
   end
 
-  ctx.reply(setupMessage("npc.list_header"))
+  ctx.reply(setupMessage(ctx, "npc.list_header"))
   for _, npcId in ipairs(entries) do
     local npcType = ctx.data.getString("game.play_area.npcs." .. npcId .. ".type")
     if npcType and npcType ~= "" then
-      ctx.reply(setupMessage("npc.list_line"):gsub("{id}", npcId):gsub("{type}", npcType))
+      ctx.reply(setupMessage(ctx, "npc.list_line"):gsub("{id}", npcId):gsub("{type}", npcType))
     end
   end
 end
 
 local function handleNpcRemove(ctx)
   if ctx.argCount < 2 then
-    ctx.reply(setupMessage("npc.remove_usage"))
+    ctx.reply(setupMessage(ctx, "npc.remove_usage"))
     return
   end
 
@@ -470,7 +472,7 @@ local function handleNpcRemove(ctx)
     end
   end
   if not exists then
-    ctx.reply(setupMessage("npc.not_found"):gsub("{id}", npcId))
+    ctx.reply(setupMessage(ctx, "npc.not_found"):gsub("{id}", npcId))
     return
   end
 
@@ -484,12 +486,12 @@ local function handleNpcRemove(ctx)
   ctx.data.setString("game.play_area.npc_registry", table.concat(remaining, ","))
   ctx.data.save()
 
-  ctx.reply(setupMessage("npc.removed"):gsub("{id}", npcId))
+  ctx.reply(setupMessage(ctx, "npc.removed"):gsub("{id}", npcId))
 end
 
 local function handleNpc(ctx)
   if ctx.argCount < 1 then
-    ctx.reply(setupMessage("npc.usage"))
+    ctx.reply(setupMessage(ctx, "npc.usage"))
     return
   end
 
@@ -501,8 +503,25 @@ local function handleNpc(ctx)
   elseif action == "add" then
     handleNpcAdd(ctx)
   else
-    ctx.reply(setupMessage("npc.usage"))
+    ctx.reply(setupMessage(ctx, "npc.usage"))
   end
+end
+
+local function completeAt(ctx, firstLevel, addOptions, addFlags)
+  if ctx.index == 0 then
+    return firstLevel
+  end
+  local action = (ctx.args[1] or ""):lower()
+  if action ~= "add" then
+    return {}
+  end
+  if ctx.index == 1 and addOptions then
+    return addOptions
+  end
+  if ctx.index == 2 and addFlags then
+    return addFlags
+  end
+  return {}
 end
 
 function M.register()
@@ -512,26 +531,42 @@ function M.register()
   ba.setup.on("spawner", handleSpawner)
   ba.setup.on("npc", handleNpc)
 
+  ba.setup.tabComplete("team", function(ctx)
+    return completeAt(ctx, { "count", "size", "spawn" })
+  end)
+  ba.setup.tabComplete("region", function(ctx)
+    return completeAt(ctx, { "set", "clear" })
+  end)
+  ba.setup.tabComplete("bed", function(ctx)
+    return completeAt(ctx, { "set" })
+  end)
+  ba.setup.tabComplete("spawner", function(ctx)
+    return completeAt(ctx, { "add", "list", "remove" }, { "iron", "gold", "diamond", "emerald" }, { "true", "false" })
+  end)
+  ba.setup.tabComplete("npc", function(ctx)
+    return completeAt(ctx, { "add", "list", "remove" }, { "store", "upgrade" })
+  end)
+
   ba.setup.status("team", function(ctx)
     return ctx.data.getInt("teams.count", 0) > 0 and ctx.data.getInt("teams.size", 0) > 0
-  end)
+  end, "Set team count and team size.")
 
   ba.setup.status("bed", function(ctx)
     return ctx.data.has("game.play_area.beds")
-  end)
+  end, "Set at least one team bed.")
 
   ba.setup.status("region", function(ctx)
     return (ctx.data.has("game.play_area.bounds.min.x") and ctx.data.has("game.play_area.bounds.max.x"))
       or (ctx.data.has("game.region.bounds.min.x") and ctx.data.has("game.region.bounds.max.x"))
-  end)
+  end, "Select the play area region.")
 
   ba.setup.status("spawner", function(ctx)
     return ctx.data.has("game.play_area.spawner_registry") or ctx.data.has("game.spawner_registry")
-  end)
+  end, "Add at least one resource spawner.")
 
   ba.setup.status("npc", function(ctx)
     return ctx.data.has("game.play_area.npc_registry") or ctx.data.has("game.npc_registry")
-  end)
+  end, "Add at least one shop NPC.")
 end
 
 return M

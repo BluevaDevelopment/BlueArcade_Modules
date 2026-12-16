@@ -6,12 +6,12 @@
 --
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 
--- Mirrors legacy CaptureTheWoolSetup.java. Unlike legacy, admin-typed material names aren't
--- validated here (no Lua binding checks Material.valueOf) - an invalid one is stored as-is and just never resolves later.
 local M = {}
 
+local currentPlayer = nil
+
 local function setupMessage(key)
-  local msg = ba.config.translation(nil, "setup_messages." .. key)
+  local msg = ba.config.translation(currentPlayer, "setup_messages." .. key)
   return msg or ""
 end
 
@@ -378,7 +378,10 @@ local function handleWoolList(ctx)
       ownerTeam = ctx.data.getString(basePath .. ".owner_team")
     end
     if ownerTeam and ownerTeam ~= "" then
-      local captureTeam = ctx.data.getString(basePath .. ".capture_teams") or ctx.data.getString(basePath .. ".capture_team")
+      local captureTeam = ctx.data.getString(basePath .. ".capture_teams")
+      if not captureTeam or not captureTeam:find("%S") then
+        captureTeam = ctx.data.getString(basePath .. ".capture_team")
+      end
       local material = ctx.data.getString(basePath .. ".material")
       ctx.reply(setupMessage("wool.list_line")
         :gsub("{team}", ownerTeam)
@@ -406,6 +409,10 @@ local function handleWoolCreate(ctx)
   end
   if not isExistingTeam(ctx, ownerTeam) then
     sendTeamIdRangeMessage(ctx)
+    return
+  end
+  if not ba.material.exists(materialName) then
+    ctx.reply((setupMessage("wool.invalid_material"):gsub("{material}", function() return materialName end)))
     return
   end
   if not ctx.isPlayer then
@@ -562,23 +569,53 @@ local function handleWool(ctx)
   end
 end
 
+local function handler(fn)
+  return function(ctx)
+    currentPlayer = ctx.player
+    fn(ctx)
+    currentPlayer = nil
+  end
+end
+
+local function completeTeam(ctx)
+  if ctx.index == 0 then
+    return { "count", "size", "spawn", "zone" }
+  end
+  local sub = ctx.args[1] and ctx.args[1]:lower() or ""
+  if ctx.index == 1 and sub == "spawn" then
+    return { "remove" }
+  end
+  if ctx.index == 1 and sub == "zone" then
+    return { "create", "list", "delete" }
+  end
+  return {}
+end
+
 function M.register()
-  ba.setup.on("team", handleTeam)
-  ba.setup.on("region", handleRegion)
-  ba.setup.on("wool", handleWool)
+  ba.setup.on("team", handler(handleTeam))
+  ba.setup.on("region", handler(handleRegion))
+  ba.setup.on("wool", handler(handleWool))
+
+  ba.setup.tabComplete("team", completeTeam)
+  ba.setup.tabComplete("region", function(ctx)
+    return ctx.index == 0 and { "set", "clear" } or {}
+  end)
+  ba.setup.tabComplete("wool", function(ctx)
+    return ctx.index == 0 and { "create", "capture", "list", "clearcapture" } or {}
+  end)
 
   ba.setup.status("team", function(ctx)
     return ctx.data.getInt("teams.count", 0) > 0 and ctx.data.getInt("teams.size", 0) > 0
-  end)
+  end, "Set team count and team size.")
 
   ba.setup.status("region", function(ctx)
     return (ctx.data.has("game.play_area.bounds.min.x") and ctx.data.has("game.play_area.bounds.max.x"))
       or (ctx.data.has("game.region.bounds.min.x") and ctx.data.has("game.region.bounds.max.x"))
-  end)
+  end, "Select the play area region.")
 
   ba.setup.status("wool", function(ctx)
     return ctx.data.has("game.play_area.wool_registry")
-  end)
+  end, "Create at least one wool objective.")
 end
 
 return M
