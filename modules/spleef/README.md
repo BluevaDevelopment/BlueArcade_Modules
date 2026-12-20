@@ -33,14 +33,17 @@ Use these steps to register the arena and attach the module:
 - `/baa arena <id> minplayers <amount>` — Define the minimum players required to start.
 - `/baa arena <id> maxplayers <amount>` — Define the maximum players allowed.
 - `/baa game <id> add micro spleef` — Attach this microgame module to the arena.
+
+While editing the game, or after selecting it with `/baa game select spleef`, the short forms below apply. The long form `/baa game <id> spleef ...` still works; there `time` is in minutes.
+
 - `/baa stick` — Get the setup tool to select regions.
-- `/baa game <id> spleef bounds set` — Save the game bounds for this arena.
-- `/baa game <id> spleef spawn add` — Add spawn points for players.
-- `/baa game <id> spleef time <minutes>` — Set the match duration.
+- `/baa game bounds set` — Save the game bounds for this arena.
+- `/baa game spawn add` — Add spawn points for players.
+- `/baa game time <seconds>` — Set the match duration.
 
 ### Module-specific steps
 Finish the setup with the commands below:
-- `/baa game <id> spleef floor set` — Select and save the floor region.
+- `/baa game floor set` — Select and save the floor region.
 
 ## Technical details
 - **Microgame ID:** `spleef`

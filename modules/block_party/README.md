@@ -33,38 +33,41 @@ Use these steps to register the arena and attach the module:
 - `/baa arena <id> minplayers <amount>` — Define the minimum players required to start.
 - `/baa arena <id> maxplayers <amount>` — Define the maximum players allowed.
 - `/baa game <id> add mini block_party` — Attach this minigame module to the arena.
+
+While editing the game, or after selecting it with `/baa game select block_party`, the short forms below apply. The long form `/baa game <id> block_party ...` still works; there `time` is in minutes.
+
 - `/baa stick` — Get the setup tool to select regions.
-- `/baa game <id> block_party bounds set` — Save the game bounds for this arena.
-- `/baa game <id> block_party spawn add` — Add spawn points for players.
-- `/baa game <id> block_party time <minutes>` — Set the match duration.
+- `/baa game bounds set` — Save the game bounds for this arena.
+- `/baa game spawn add` — Add spawn points for players.
+- `/baa game time <seconds>` — Set the match duration.
 
 ### Module-specific steps
 Finish the setup with the commands below:
 
 #### 1. Configure the floor
-- `/baa game <id> block_party floor` — Configure the module-specific floor setup data. Selects and saves the floor area.
+- `/baa game floor` — Configure the module-specific floor setup data. Selects and saves the floor area.
 
 #### 2. Choose the pattern mode (required)
 Every arena must choose how the floor pattern is generated:
 
-- `/baa game <id> block_party pattern type static` — Use manually saved patterns.
-- `/baa game <id> block_party pattern type procedural` — Generate a fresh pattern automatically for each round.
+- `/baa game pattern type static` — Use manually saved patterns.
+- `/baa game pattern type procedural` — Generate a fresh pattern automatically for each round.
 
-Check the current mode at any time with `/baa game <id> block_party pattern status`.
+Check the current mode at any time with `/baa game pattern status`.
 
 ##### Saved patterns (static)
 Create one or more patterns manually. At least one saved pattern is required in this mode.
 
-- `/baa game <id> block_party pattern add <name>` — Create a new color pattern.
-- `/baa game <id> block_party pattern remove <name>` — Remove a pattern.
-- `/baa game <id> block_party pattern list` — List existing patterns.
-- `/baa game <id> block_party pattern initial <name>` — Set the first pattern.
+- `/baa game pattern add <name>` — Create a new color pattern.
+- `/baa game pattern remove <name>` — Remove a pattern.
+- `/baa game pattern list` — List existing patterns.
+- `/baa game pattern initial <name>` — Set the first pattern.
 
 ##### Procedural patterns (dynamic)
 Let the module generate a fresh pattern automatically for each round. Saved patterns are optional in this mode and remain untouched.
 
-- `/baa game <id> block_party pattern templates all` — Use every built-in template.
-- `/baa game <id> block_party pattern templates <type...>` — Use only specific templates.
+- `/baa game pattern templates all` — Use every built-in template.
+- `/baa game pattern templates <type...>` — Use only specific templates.
 
 Available templates: `stripes`, `diagonal`, `rainbow`, `checker`, `rings`, `sectors`, `islands`, `waves`, `spiral`, `creeper`, `mosaic`.
 
@@ -77,10 +80,10 @@ Procedural settings are configured under `procedural_patterns` in the module `se
 By default, every procedural arena uses all built-in templates. Use `pattern templates <type...>` to restrict which templates an arena can use.
 
 #### 3. Configure timing (optional)
-- `/baa game <id> block_party musictime` — Configure the module-specific musictime setup data. Sets the music phase length, in seconds.
-- `/baa game <id> block_party searchtime` — Configure the module-specific searchtime setup data. Sets the time to find the color, in seconds.
-- `/baa game <id> block_party decreasetime` — Configure the module-specific decreasetime setup data. Decreases the search time per round, in seconds.
-- `/baa game <id> block_party mintime` — Configure the module-specific mintime setup data. Sets the minimum search time, in seconds.
+- `/baa game musictime` — Configure the module-specific musictime setup data. Sets the music phase length, in seconds.
+- `/baa game searchtime` — Configure the module-specific searchtime setup data. Sets the time to find the color, in seconds.
+- `/baa game decreasetime` — Configure the module-specific decreasetime setup data. Decreases the search time per round, in seconds.
+- `/baa game mintime` — Configure the module-specific mintime setup data. Sets the minimum search time, in seconds.
 
 ## Music
 Bundled songs are installed into the module's `music/` folder only on the very first server start. After that, the module never touches the folder again, so songs you delete will not reappear on restart.

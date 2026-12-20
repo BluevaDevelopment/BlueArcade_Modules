@@ -43,7 +43,7 @@ gameplay:
   game_mode: "SURVIVAL"
 
 # Runtime-generated floor patterns. Enable this per arena with:
-# /baa game <id> block_party pattern type procedural
+# /baa game pattern type procedural
 procedural_patterns:
   # Avoid selecting one of the most recently used template types.
   no_repeat: 3

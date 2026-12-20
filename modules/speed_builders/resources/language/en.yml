@@ -119,41 +119,41 @@ scoreboard:
 
 setup_messages:
   structure:
-    usage: "{prefix} <red>Usage:</red> <yellow>/baa game <id> speed_builders structure <create|remove|list></yellow>"
+    usage: "{prefix} <red>Usage:</red> <yellow>/baa game structure <create|remove|list></yellow>"
     create:
-      usage: "{prefix} <red>Usage:</red> <yellow>/baa game <id> speed_builders structure create <id></yellow>"
+      usage: "{prefix} <red>Usage:</red> <yellow>/baa game structure create <id></yellow>"
       must_use_stick: "{prefix} <red>Select two corners with the setup tool first.</red>"
       saved: "{prefix} <green>Structure '{id}' saved with {voxels} voxels.</green>"
     remove:
-      usage: "{prefix} <red>Usage:</red> <yellow>/baa game <id> speed_builders structure remove <id></yellow>"
+      usage: "{prefix} <red>Usage:</red> <yellow>/baa game structure remove <id></yellow>"
       not_found: "{prefix} <red>That structure does not exist.</red>"
       success: "{prefix} <green>Structure '{id}' has been removed.</green>"
     list:
       empty: "{prefix} <gray>No structures found.</gray>"
       header: "{prefix} <green>Available structures:</green>"
   plot:
-    usage: "{prefix} <red>Usage:</red> <yellow>/baa game <id> speed_builders plot <add|set|remove|spawn|build_area></yellow>"
+    usage: "{prefix} <red>Usage:</red> <yellow>/baa game plot <add|set|remove|spawn|build_area></yellow>"
     invalid_id: "{prefix} <red>Invalid plot ID.</red>"
     not_found: "{prefix} <red>That plot does not exist.</red>"
     add:
       must_use_stick: "{prefix} <red>Select two corners with the setup tool first.</red>"
       set: "{prefix} <green>Plot {index} region saved.</green> <gray>Blocks:</gray> <white>{blocks}</white> <gray>({x}x{y}x{z})</gray>"
-      spawn_set: "{prefix} <gray>Plot spawn set to your current location. Change it with</gray> <yellow>/baa game <id> speed_builders plot spawn set {index}</yellow>"
+      spawn_set: "{prefix} <gray>Plot spawn set to your current location. Change it with</gray> <yellow>/baa game plot spawn set {index}</yellow>"
     set:
-      usage: "{prefix} <red>Usage:</red> <yellow>/baa game <id> speed_builders plot set <plot_id></yellow>"
+      usage: "{prefix} <red>Usage:</red> <yellow>/baa game plot set <plot_id></yellow>"
       success: "{prefix} <green>Plot {index} region updated.</green> <gray>Blocks:</gray> <white>{blocks}</white> <gray>({x}x{y}x{z})</gray>"
     remove:
-      usage: "{prefix} <red>Usage:</red> <yellow>/baa game <id> speed_builders plot remove <plot_id></yellow>"
+      usage: "{prefix} <red>Usage:</red> <yellow>/baa game plot remove <plot_id></yellow>"
       success: "{prefix} <green>Plot {index} has been removed.</green>"
     spawn:
-      usage: "{prefix} <red>Usage:</red> <yellow>/baa game <id> speed_builders plot spawn set <plot_id></yellow>"
+      usage: "{prefix} <red>Usage:</red> <yellow>/baa game plot spawn set <plot_id></yellow>"
       set: "{prefix} <green>Plot {index} spawn updated to your current location.</green>"
     build_area:
-      usage: "{prefix} <red>Usage:</red> <yellow>/baa game <id> speed_builders plot build_area <set|remove> <plot_id></yellow>"
+      usage: "{prefix} <red>Usage:</red> <yellow>/baa game plot build_area <set|remove> <plot_id></yellow>"
       set: "{prefix} <green>Build area for plot {index} saved.</green> <gray>Blocks:</gray> <white>{blocks}</white> <gray>({x}x{y}x{z})</gray> <gray>Floor:</gray> <yellow>{floor}</yellow>"
       remove: "{prefix} <green>Build area for plot {index} has been removed.</green>"
   build_area:
-    usage: "{prefix} <red>Usage:</red> <yellow>/baa game <id> speed_builders build_area <add|set|remove></yellow>"
+    usage: "{prefix} <red>Usage:</red> <yellow>/baa game build_area <add|set|remove></yellow>"
     invalid_id: "{prefix} <red>Invalid build area ID.</red>"
     not_found: "{prefix} <red>That build area does not exist.</red>"
     add:
@@ -166,13 +166,13 @@ setup_messages:
       requires_plot_first: "{prefix} <red>You must add a plot first before adding a build area.</red>"
       outside_plot: "{prefix} <red>Build area must be fully inside its corresponding plot.</red>"
     set:
-      usage: "{prefix} <red>Usage:</red> <yellow>/baa game <id> speed_builders build_area set <area_id></yellow>"
+      usage: "{prefix} <red>Usage:</red> <yellow>/baa game build_area set <area_id></yellow>"
       success: "{prefix} <green>Build area {index} updated.</green> <gray>Blocks:</gray> <white>{blocks}</white> <gray>({x}x{y}x{z})</gray> <gray>Floor:</gray> <yellow>{floor}</yellow>"
     remove:
-      usage: "{prefix} <red>Usage:</red> <yellow>/baa game <id> speed_builders build_area remove <area_id></yellow>"
+      usage: "{prefix} <red>Usage:</red> <yellow>/baa game build_area remove <area_id></yellow>"
       success: "{prefix} <green>Build area {index} has been removed.</green>"
   showcase:
-    usage: "{prefix} <red>Usage:</red> <yellow>/baa game <id> speed_builders showcase <set|remove></yellow>"
+    usage: "{prefix} <red>Usage:</red> <yellow>/baa game showcase <set|remove></yellow>"
     set:
       must_use_stick: "{prefix} <red>Select two corners with the setup tool first.</red>"
       too_shallow: "{prefix} <red>Showcase is too shallow. The selection must be at least 10 blocks high.</red>"

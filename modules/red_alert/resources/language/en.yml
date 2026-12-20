@@ -79,7 +79,7 @@ scoreboard:
 setup_messages:
   set_success: "{prefix} <green>Floor area set: {blocks} blocks ({x}×{y}×{z})</green>"
   must_use_stick: "{prefix} <red>Use the Magic Stick to select the floor region first.</red>"
-  not_configured: "{prefix} <red>Floor is not configured! Use /baa game {arena_id} red_alert floor set</red>"
-  usage_floor: "{prefix} <yellow>Usage: /baa game <id> <minigame> floor set</yellow>"
-  usage_setmode: "{prefix} <yellow>Usage: /baa game <id> red_alert setmode <chaos|trail></yellow>"
+  not_configured: "{prefix} <red>Floor is not configured! Use /baa game floor set</red>"
+  usage_floor: "{prefix} <yellow>Usage: /baa game floor set</yellow>"
+  usage_setmode: "{prefix} <yellow>Usage: /baa game setmode <chaos|trail></yellow>"
   mode_set: "{prefix} <green>Mode set to</green> <yellow>{mode}</yellow><green>.</green>"

@@ -16,11 +16,11 @@ id = "region"
 required = true
 displayName = "Configure Region"
 description = "Configure the module-specific region setup data."
-commandExamples = ["/baa game <arena> exploding_sheep region"]
+commandExamples = ["/baa game region"]
 expectedInput = "selection region"
 
 [[setup.commands]]
 name = "region"
-usage = "/baa game <arena> exploding_sheep region"
+usage = "/baa game region"
 description = "Configure region setup data."
 requiredHint = true

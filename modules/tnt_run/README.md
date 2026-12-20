@@ -33,20 +33,23 @@ Use these steps to register the arena and attach the module:
 - `/baa arena <id> minplayers <amount>` — Define the minimum players required to start.
 - `/baa arena <id> maxplayers <amount>` — Define the maximum players allowed.
 - `/baa game <id> add mini tnt_run` — Attach this minigame module to the arena.
+
+While editing the game, or after selecting it with `/baa game select tnt_run`, the short forms below apply. The long form `/baa game <id> tnt_run ...` still works; there `time` is in minutes.
+
 - `/baa stick` — Get the setup tool to select regions.
-- `/baa game <id> tnt_run bounds set` — Save the game bounds for this arena.
-- `/baa game <id> tnt_run spawn add` — Add spawn points for players.
-- `/baa game <id> tnt_run time <minutes>` — Set the match duration.
+- `/baa game bounds set` — Save the game bounds for this arena.
+- `/baa game spawn add` — Add spawn points for players.
+- `/baa game time <seconds>` — Set the match duration.
 
 ### Module-specific steps
 Finish the setup with the commands below:
-- `/baa game <id> tnt_run floor add` — Add a new floor using your selection.
-- `/baa game <id> tnt_run floor remove <number>` — Remove a configured floor.
-- `/baa game <id> tnt_run floor list` — List configured floors.
-- `/baa game <id> tnt_run floor delay <ticks>` — Set the block removal delay.
-- `/baa game <id> tnt_run floor removal <floor_num> <seconds>` — Set removal time per floor.
-- `/baa game <id> tnt_run doublejump set <amount>` — Set the available double jumps.
-- `/baa game <id> tnt_run doublejump setboost <vertical|horizontal> <value>` — Tune double jump boost.
+- `/baa game floor add` — Add a new floor using your selection.
+- `/baa game floor remove <number>` — Remove a configured floor.
+- `/baa game floor list` — List configured floors.
+- `/baa game floor delay <ticks>` — Set the block removal delay.
+- `/baa game floor removal <floor_num> <seconds>` — Set removal time per floor.
+- `/baa game doublejump set <amount>` — Set the available double jumps.
+- `/baa game doublejump setboost <vertical|horizontal> <value>` — Tune double jump boost.
 
 ## Technical details
 - **Minigame ID:** `tnt_run`

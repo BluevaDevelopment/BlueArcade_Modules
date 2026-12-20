@@ -21,14 +21,14 @@ description:
 
 setup_messages:
   plot:
-    usage: "{prefix} <red>Usage:</red> <yellow>/baa game <id> guess_the_build plot <set|spawn></yellow>"
+    usage: "{prefix} <red>Usage:</red> <yellow>/baa game plot <set|spawn></yellow>"
     set:
       must_use_stick: "{prefix} <red>Select two corners with the setup tool first.</red>"
       too_shallow: "{prefix} <red>Plot is too shallow. The selection must be at least 3 blocks high (1 floor + 2 air).</red>"
       no_floor: "{prefix} <red>No floor detected. The lowest layer of the selection must contain blocks.</red>"
       too_many_floor_layers: "{prefix} <red>Too many floor layers detected. The floor must be 1-2 block layers thick. Clear excess blocks above the floor.</red>"
       success: "{prefix} <green>Plot set.</green> <gray>Blocks:</gray> <white>{blocks}</white> <gray>({x}x{y}x{z})</gray> <gray>Floor:</gray> <yellow>{floor}</yellow>"
-      spawn_set: "{prefix} <gray>Plot spawn set to your current location. You can change it anytime with</gray> <yellow>/baa game <id> guess_the_build plot spawn</yellow>"
+      spawn_set: "{prefix} <gray>Plot spawn set to your current location. You can change it anytime with</gray> <yellow>/baa game plot spawn</yellow>"
     spawn:
       set: "{prefix} <green>Plot spawn updated to your current location.</green>"
 

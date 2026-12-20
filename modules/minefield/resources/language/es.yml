@@ -88,10 +88,10 @@ scoreboard:
     - "<yellow>www.blueva.net</yellow>"
 
 setup_messages:
-  usage: "{prefix} <yellow>Uso: /baa game <id> minefield <finishline|floor> set</yellow>"
+  usage: "{prefix} <yellow>Uso: /baa game <finishline|floor> set</yellow>"
   set_success: "{prefix} <green>Meta establecida: {blocks} bloques ({x}×{y}×{z})</green>"
   set_success_floor: "{prefix} <green>Suelo establecido: {blocks} bloques ({x}×{y}×{z})</green>"
   must_use_stick: "{prefix} <red>Usa la Vara Mágica para seleccionar primero un área.</red>"
-  not_configured: "{prefix} <red>¡Minefield no está completamente configurado! Usa /baa game {arena_id} minefield finishline|floor set</red>"
-  usage_finish_line: "{prefix} <yellow>Uso: /baa game <id> minefield finishline set</yellow>"
-  usage_floor: "{prefix} <yellow>Uso: /baa game <id> minefield floor set</yellow>"
+  not_configured: "{prefix} <red>¡Minefield no está completamente configurado! Usa /baa game finishline|floor set</red>"
+  usage_finish_line: "{prefix} <yellow>Uso: /baa game finishline set</yellow>"
+  usage_floor: "{prefix} <yellow>Uso: /baa game floor set</yellow>"

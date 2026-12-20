@@ -33,14 +33,17 @@ Use these steps to register the arena and attach the module:
 - `/baa arena <id> minplayers <amount>` — Define the minimum players required to start.
 - `/baa arena <id> maxplayers <amount>` — Define the maximum players allowed.
 - `/baa game <id> add micro exploding_sheep` — Attach this microgame module to the arena.
+
+While editing the game, or after selecting it with `/baa game select exploding_sheep`, the short forms below apply. The long form `/baa game <id> exploding_sheep ...` still works; there `time` is in minutes.
+
 - `/baa stick` — Get the setup tool to select regions.
-- `/baa game <id> exploding_sheep bounds set` — Save the game bounds for this arena.
-- `/baa game <id> exploding_sheep spawn add` — Add spawn points for players.
-- `/baa game <id> exploding_sheep time <minutes>` — Set the match duration.
+- `/baa game bounds set` — Save the game bounds for this arena.
+- `/baa game spawn add` — Add spawn points for players.
+- `/baa game time <seconds>` — Set the match duration.
 
 ### Module-specific steps
 Finish the setup with the command below:
-- `/baa game <id> exploding_sheep region set` — Select and save the gameplay region.
+- `/baa game region set` — Select and save the gameplay region.
 
 ## Technical details
 - **Microgame ID:** `exploding_sheep`

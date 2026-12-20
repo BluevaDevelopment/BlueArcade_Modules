@@ -108,4 +108,4 @@ scoreboard:
 
 setup_messages:
   mode_set: "{prefix} <green>Knockback mode establecido en {mode}.</green>"
-  usage_setmode: "{prefix} <yellow>Uso: /baa game <id> <minigame> setmode <last_standing|most_kills></yellow>"
+  usage_setmode: "{prefix} <yellow>Uso: /baa game setmode <last_standing|most_kills></yellow>"

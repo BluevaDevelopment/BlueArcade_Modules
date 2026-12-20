@@ -33,15 +33,18 @@ Use these steps to register the arena and attach the module:
 - `/baa arena <id> minplayers <amount>` — Define the minimum players required to start.
 - `/baa arena <id> maxplayers <amount>` — Define the maximum players allowed.
 - `/baa game <id> add micro red_alert` — Attach this module to the arena.
+
+While editing the game, or after selecting it with `/baa game select red_alert`, the short forms below apply. The long form `/baa game <id> red_alert ...` still works; there `time` is in minutes.
+
 - `/baa stick` — Get the setup tool to select regions.
-- `/baa game <id> red_alert bounds set` — Save the game bounds for this arena.
-- `/baa game <id> red_alert spawn add` — Add spawn points for players.
-- `/baa game <id> red_alert time <minutes>` — Set the match duration.
+- `/baa game bounds set` — Save the game bounds for this arena.
+- `/baa game spawn add` — Add spawn points for players.
+- `/baa game time <seconds>` — Set the match duration.
 
 ### Module-specific steps
 Finish the setup with the commands below:
-- `/baa game <id> red_alert floor set` — Select and save the floor region.
-- `/baa game <id> red_alert setmode <chaos|trail>` — Choose the gameplay mode.
+- `/baa game floor set` — Select and save the floor region.
+- `/baa game setmode <chaos|trail>` — Choose the gameplay mode.
 
 ## Technical details
 - **Microgame ID:** `red_alert`

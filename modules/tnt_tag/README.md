@@ -32,10 +32,13 @@ Use these steps to register the arena and attach the module:
 - `/baa arena <id> minplayers <amount>` — Define the minimum players required to start.
 - `/baa arena <id> maxplayers <amount>` — Define the maximum players allowed.
 - `/baa game <id> add mini tnt_tag` — Attach this minigame module to the arena.
+
+While editing the game, or after selecting it with `/baa game select tnt_tag`, the short forms below apply. The long form `/baa game <id> tnt_tag ...` still works; there `time` is in minutes.
+
 - `/baa stick` — Get the setup tool to select regions.
-- `/baa game <id> tnt_tag bounds set` — Save the game bounds for this arena.
-- `/baa game <id> tnt_tag spawn add` — Add spawn points for players.
-- `/baa game <id> tnt_tag time <minutes>` — Set the match duration.
+- `/baa game bounds set` — Save the game bounds for this arena.
+- `/baa game spawn add` — Add spawn points for players.
+- `/baa game time <seconds>` — Set the match duration.
 
 No module-specific setup step is required beyond this: once the bounds and spawn points are set, TNT Tag is ready to play.
 

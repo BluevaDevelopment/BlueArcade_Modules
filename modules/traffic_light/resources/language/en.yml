@@ -85,5 +85,5 @@ scoreboard:
 setup_messages:
   set_success: "{prefix} <green>Finish line set: {blocks} blocks ({x}×{y}×{z})</green>"
   must_use_stick: "{prefix} <red>Use the Magic Stick to select the finish line area first.</red>"
-  not_configured: "{prefix} <red>Finish line is not configured! Use /baa game {arena_id} traffic_light finishline set</red>"
-  usage_finish_line: "{prefix} <yellow>Usage: /baa game <id> <minigame> finishline set</yellow>"
+  not_configured: "{prefix} <red>Finish line is not configured! Use /baa game finishline set</red>"
+  usage_finish_line: "{prefix} <yellow>Usage: /baa game finishline set</yellow>"

@@ -79,5 +79,5 @@ scoreboard:
 setup_messages:
   set_success: "{prefix} <green>Meta establecida: {blocks} bloques ({x}×{y}×{z})</green>"
   must_use_stick: "{prefix} <red>Usa la Vara Mágica para seleccionar primero el área de meta.</red>"
-  not_configured: "{prefix} <red>¡La meta no está configurada! Usa /baa game {arena_id} bridge_race finishline set</red>"
-  usage_finish_line: "{prefix} <yellow>Uso: /baa game <id> <minigame> finishline set</yellow>"
+  not_configured: "{prefix} <red>¡La meta no está configurada! Usa /baa game finishline set</red>"
+  usage_finish_line: "{prefix} <yellow>Uso: /baa game finishline set</yellow>"

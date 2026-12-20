@@ -36,28 +36,31 @@ Use these steps to register the arena and attach the module:
 - `/baa arena <id> minplayers <amount>` — Define the minimum players required to start.
 - `/baa arena <id> maxplayers <amount>` — Define the maximum players allowed.
 - `/baa game <id> add mini capture_the_wool` — Attach this minigame module to the arena.
+
+While editing the game, or after selecting it with `/baa game select capture_the_wool`, the short forms below apply. The long form `/baa game <id> capture_the_wool ...` still works; there `time` is in minutes.
+
 - `/baa stick` — Get the setup tool to select regions.
-- `/baa game <id> capture_the_wool bounds set` — Save the game bounds for this arena.
-- ~~`/baa game <id> capture_the_wool spawn add`~~ — Not used in Capture The Wool.
-  Use **`/baa game <id> capture_the_wool team spawn <team_id>`** to configure team spawns.
-- ~~`/baa game <id> capture_the_wool time <minutes>`~~ — Not used in Capture The Wool.
+- `/baa game bounds set` — Save the game bounds for this arena.
+- ~~`/baa game spawn add`~~ — Not used in Capture The Wool.
+  Use **`/baa game team spawn <team_id>`** to configure team spawns.
+- ~~`/baa game time <seconds>`~~ — Not used in Capture The Wool.
   Capture The Wool has no time limit. The match ends when a team captures all enemy wool objectives.
 
 ### Module-specific steps
 Finish the setup with the command families below:
-- `/baa game <id> capture_the_wool team count <value>` — Set the number of teams (minimum 2).
-- `/baa game <id> capture_the_wool team size <value>` — Set the players per team (minimum 2).
-- `/baa game <id> capture_the_wool team spawn <team_id>` — Set the spawn point for a team at your current location.
-- `/baa game <id> capture_the_wool team spawn remove <team_id>` — Remove the spawn point for a specific team.
-- `/baa game <id> capture_the_wool team zone <team_id>` — Add a restricted zone for a team (select region with the setup tool).
-- `/baa game <id> capture_the_wool team zone list` — List every restricted zone configured for every team.
-- `/baa game <id> capture_the_wool team zone delete <team_id> <index>` — Remove a specific restricted zone from a team.
-- `/baa game <id> capture_the_wool wool create <wool_id> <MATERIAL> <owner_team>` — Create a wool objective with shared ID, material, owner team, and spawn point (select exactly one block with the setup tool).
-- `/baa game <id> capture_the_wool wool capture <wool_id> <capture_team>` — Set capture point and stealing team for that wool (select exactly one block with the setup tool). The owner team is rejected as capture team.
-- `/baa game <id> capture_the_wool wool clearcapture <wool_id>` — Clear the configured capture point and stealing team for a wool.
-- `/baa game <id> capture_the_wool wool list` — Show all configured wool objectives by owner team.
-- `/baa game <id> capture_the_wool region set` — Select and save the regeneration region.
-- `/baa game <id> capture_the_wool region clear` — Clear the regeneration region if needed.
+- `/baa game team count <value>` — Set the number of teams (minimum 2).
+- `/baa game team size <value>` — Set the players per team (minimum 2).
+- `/baa game team spawn <team_id>` — Set the spawn point for a team at your current location.
+- `/baa game team spawn remove <team_id>` — Remove the spawn point for a specific team.
+- `/baa game team zone <team_id>` — Add a restricted zone for a team (select region with the setup tool).
+- `/baa game team zone list` — List every restricted zone configured for every team.
+- `/baa game team zone delete <team_id> <index>` — Remove a specific restricted zone from a team.
+- `/baa game wool create <wool_id> <MATERIAL> <owner_team>` — Create a wool objective with shared ID, material, owner team, and spawn point (select exactly one block with the setup tool).
+- `/baa game wool capture <wool_id> <capture_team>` — Set capture point and stealing team for that wool (select exactly one block with the setup tool). The owner team is rejected as capture team.
+- `/baa game wool clearcapture <wool_id>` — Clear the configured capture point and stealing team for a wool.
+- `/baa game wool list` — Show all configured wool objectives by owner team.
+- `/baa game region set` — Select and save the regeneration region.
+- `/baa game region clear` — Clear the regeneration region if needed.
 
 > **Important:** `team_id` and `wool_id` are numeric-only values (`1`, `2`, `3`, ...). Also, `team_id` must be between `1` and your configured `team count`.
 

@@ -35,20 +35,23 @@ Use these steps to register the arena and attach the module:
 - `/baa arena <id> minplayers <amount>` — Define the minimum players required to start.
 - `/baa arena <id> maxplayers <amount>` — Define the maximum players allowed.
 - `/baa game <id> add mini skywars` — Attach this module to the arena.
+
+While editing the game, or after selecting it with `/baa game select skywars`, the short forms below apply. The long form `/baa game <id> skywars ...` still works; there `time` is in minutes.
+
 - `/baa stick` — Get the setup tool to select regions.
-- `/baa game <id> skywars bounds set` — Save the game bounds for this arena.
-- ~~`/baa game <id> skywars spawn add`~~ — Not used in SkyWars.
-  Use **`/baa game <id> skywars team spawn add`** and **`/baa game <id> skywars team spawn set <team_id>`** to configure team spawns.
-- `/baa game <id> skywars time <minutes>` — Set the match duration.
+- `/baa game bounds set` — Save the game bounds for this arena.
+- ~~`/baa game spawn add`~~ — Not used in SkyWars.
+  Use **`/baa game team spawn add`** and **`/baa game team spawn set <team_id>`** to configure team spawns.
+- `/baa game time <seconds>` — Set the match duration.
 
 ### Module-specific steps
 Finish the setup with the commands below:
-- `/baa game <id> skywars team count <value>` — Set the number of teams.
-- `/baa game <id> skywars team size <value>` — Set the players per team.
-- `/baa game <id> skywars team spawn add` — Add a spawn point to the next free slot (run once per team).
-- `/baa game <id> skywars team spawn set <team_id>` — Overwrite the spawn point for a specific team (1, 2, ..., N).
-- `/baa game <id> skywars team spawn remove <team_id>` — Remove the spawn point for a specific team (1, 2, ..., N).
-- `/baa game <id> skywars region set` — Select and save the regeneration region.
+- `/baa game team count <value>` — Set the number of teams.
+- `/baa game team size <value>` — Set the players per team.
+- `/baa game team spawn add` — Add a spawn point to the next free slot (run once per team).
+- `/baa game team spawn set <team_id>` — Overwrite the spawn point for a specific team (1, 2, ..., N).
+- `/baa game team spawn remove <team_id>` — Remove the spawn point for a specific team (1, 2, ..., N).
+- `/baa game region set` — Select and save the regeneration region.
 
 ## Vote permissions
 Voting requires permissions for each category and option. Use the following format:

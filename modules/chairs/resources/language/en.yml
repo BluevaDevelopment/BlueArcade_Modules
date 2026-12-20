@@ -55,8 +55,8 @@ action_bar:
   sit: "<aqua>Round:</aqua> <white>{chairs_round}</white> <gray>|</gray> <aqua>Sit in:</aqua> <white>{chairs_time}s</white>"
 
 setup_messages:
-  usage_music_time: "{prefix} <yellow>Usage: /baa game <id> chairs musictime <seconds></yellow>"
-  usage_sit_time: "{prefix} <yellow>Usage: /baa game <id> chairs sittime <seconds></yellow>"
-  usage_music_reduction: "{prefix} <yellow>Usage: /baa game <id> chairs musicreduction <seconds></yellow>"
-  usage_sit_reduction: "{prefix} <yellow>Usage: /baa game <id> chairs sitreduction <seconds></yellow>"
+  usage_music_time: "{prefix} <yellow>Usage: /baa game musictime <seconds></yellow>"
+  usage_sit_time: "{prefix} <yellow>Usage: /baa game sittime <seconds></yellow>"
+  usage_music_reduction: "{prefix} <yellow>Usage: /baa game musicreduction <seconds></yellow>"
+  usage_sit_reduction: "{prefix} <yellow>Usage: /baa game sitreduction <seconds></yellow>"
   time_updated: "{prefix} <green>Updated <yellow>{key}</yellow> to <yellow>{value}</yellow>.</green>"

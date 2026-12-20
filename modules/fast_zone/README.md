@@ -33,14 +33,17 @@ Use these steps to register the arena and attach the module:
 - `/baa arena <id> minplayers <amount>` — Define the minimum players required to start.
 - `/baa arena <id> maxplayers <amount>` — Define the maximum players allowed.
 - `/baa game <id> add micro fast_zone` — Attach this microgame module to the arena.
+
+While editing the game, or after selecting it with `/baa game select fast_zone`, the short forms below apply. The long form `/baa game <id> fast_zone ...` still works; there `time` is in minutes.
+
 - `/baa stick` — Get the setup tool to select regions.
-- `/baa game <id> fast_zone bounds set` — Save the game bounds for this arena.
-- `/baa game <id> fast_zone spawn add` — Add spawn points for players.
-- `/baa game <id> fast_zone time <minutes>` — Set the match duration.
+- `/baa game bounds set` — Save the game bounds for this arena.
+- `/baa game spawn add` — Add spawn points for players.
+- `/baa game time <seconds>` — Set the match duration.
 
 ### Module-specific steps
 Finish the setup with the command below:
-- `/baa game <id> fast_zone finishline set` — Select and save the finish line region.
+- `/baa game finishline set` — Select and save the finish line region.
 
 ## Technical details
 - **Microgame ID:** `fast_zone`

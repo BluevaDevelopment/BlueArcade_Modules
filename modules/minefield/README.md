@@ -33,15 +33,18 @@ Use these steps to register the arena and attach the module:
 - `/baa arena <id> minplayers <amount>` — Define the minimum players required to start.
 - `/baa arena <id> maxplayers <amount>` — Define the maximum players allowed.
 - `/baa game <id> add micro minefield` — Attach this microgame module to the arena.
+
+While editing the game, or after selecting it with `/baa game select minefield`, the short forms below apply. The long form `/baa game <id> minefield ...` still works; there `time` is in minutes.
+
 - `/baa stick` — Get the setup tool to select regions.
-- `/baa game <id> minefield bounds set` — Save the game bounds for this arena.
-- `/baa game <id> minefield spawn add` — Add spawn points for players.
-- `/baa game <id> minefield time <minutes>` — Set the match duration.
+- `/baa game bounds set` — Save the game bounds for this arena.
+- `/baa game spawn add` — Add spawn points for players.
+- `/baa game time <seconds>` — Set the match duration.
 
 ### Module-specific steps
 Finish the setup with the commands below:
-- `/baa game <id> minefield finishline set` — Select and save the finish line region.
-- `/baa game <id> minefield floor set` — Select and save the minefield floor region.
+- `/baa game finishline set` — Select and save the finish line region.
+- `/baa game floor set` — Select and save the minefield floor region.
 
 ## Technical details
 - **Microgame ID:** `minefield`

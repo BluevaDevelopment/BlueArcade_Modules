@@ -33,14 +33,17 @@ Use these steps to register the arena and attach the module:
 - `/baa arena <id> minplayers <amount>` — Define the minimum players required to start.
 - `/baa arena <id> maxplayers <amount>` — Define the maximum players allowed.
 - `/baa game <id> add micro race` — Attach this module to the arena.
+
+While editing the game, or after selecting it with `/baa game select race`, the short forms below apply. The long form `/baa game <id> race ...` still works; there `time` is in minutes.
+
 - `/baa stick` — Get the setup tool to select regions.
-- `/baa game <id> race bounds set` — Save the game bounds for this arena.
-- `/baa game <id> race spawn add` — Add spawn points for players.
-- `/baa game <id> race time <minutes>` — Set the match duration.
+- `/baa game bounds set` — Save the game bounds for this arena.
+- `/baa game spawn add` — Add spawn points for players.
+- `/baa game time <seconds>` — Set the match duration.
 
 ### Module-specific steps
 Finish the setup with the commands below:
-- `/baa game <id> race finishline set` — Select and save the finish line region.
+- `/baa game finishline set` — Select and save the finish line region.
 
 ## Technical details
 - **Microgame ID:** `race`

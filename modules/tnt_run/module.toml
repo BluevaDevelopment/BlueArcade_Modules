@@ -16,7 +16,7 @@ id = "doublejump"
 required = true
 displayName = "Configure Doublejump"
 description = "Configure the module-specific doublejump setup data."
-commandExamples = ["/baa game <arena> tnt_run doublejump"]
+commandExamples = ["/baa game doublejump"]
 expectedInput = "number of uses"
 
 [[setup.steps]]
@@ -24,17 +24,17 @@ id = "floor"
 required = true
 displayName = "Configure Floor"
 description = "Configure the module-specific floor setup data."
-commandExamples = ["/baa game <arena> tnt_run floor"]
+commandExamples = ["/baa game floor"]
 expectedInput = "selection region"
 
 [[setup.commands]]
 name = "doublejump"
-usage = "/baa game <arena> tnt_run doublejump"
+usage = "/baa game doublejump"
 description = "Configure doublejump setup data."
 requiredHint = true
 
 [[setup.commands]]
 name = "floor"
-usage = "/baa game <arena> tnt_run floor"
+usage = "/baa game floor"
 description = "Configure floor setup data."
 requiredHint = true

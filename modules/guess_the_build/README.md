@@ -39,17 +39,20 @@ Use these steps to register the arena and attach the module:
 - `/baa arena <id> minplayers <amount>` — Define the minimum players required to start.
 - `/baa arena <id> maxplayers <amount>` — Define the maximum players allowed.
 - `/baa game <id> add mini guess_the_build` — Attach this minigame module to the arena.
+
+While editing the game, or after selecting it with `/baa game select guess_the_build`, the short forms below apply. The long form `/baa game <id> guess_the_build ...` still works; there `time` is in minutes.
+
 - `/baa stick` — Get the setup tool to select regions.
-- `/baa game <id> guess_the_build bounds set` — Save the game bounds for this arena.
-- ~~`/baa game <id> guess_the_build spawn add`~~ — Not used in Guess The Build.
-  Use **`/baa game <id> guess_the_build plot set`** to configure plot-based spawns.
-- `/baa game <id> guess_the_build time <minutes>` — Set the build duration.
+- `/baa game bounds set` — Save the game bounds for this arena.
+- ~~`/baa game spawn add`~~ — Not used in Guess The Build.
+  Use **`/baa game plot set`** to configure plot-based spawns.
+- `/baa game time <seconds>` — Set the build duration.
 
 ### Module-specific steps
 Guess The Build requires **a single shared plot** where all players gather and the current builder constructs.
 
-- `/baa game <id> guess_the_build plot set` — Define the shared build area using the stick selection (select 2 corners first). Your current location is saved as the plot spawn.
-- `/baa game <id> guess_the_build plot spawn` — Update the spawn point of the plot to your current location.
+- `/baa game plot set` — Define the shared build area using the stick selection (select 2 corners first). Your current location is saved as the plot spawn.
+- `/baa game plot spawn` — Update the spawn point of the plot to your current location.
 
 The floor material is detected **automatically** from the lowest block layer of your selection.
 
@@ -60,8 +63,8 @@ The floor material is detected **automatically** from the lowest block layer of 
 **Example workflow:**
 1. `/baa stick` — Get the selection tool.
 2. Select corner 1 and corner 2 of the build area (make sure it is at least 3 blocks high).
-3. `/baa game 1 guess_the_build plot set` — Save the plot. The floor is auto-detected and your current location is set as the spawn.
-4. (Optional) `/baa game 1 guess_the_build plot spawn` — Adjust the spawn point if needed.
+3. `/baa game plot set` — Save the plot. The floor is auto-detected and your current location is set as the spawn.
+4. (Optional) `/baa game plot spawn` — Adjust the spawn point if needed.
 
 ## Technical details
 - **Minigame ID:** `guess_the_build`

@@ -17,7 +17,7 @@ id = "region"
 required = true
 displayName = "Configure Region"
 description = "Configure the module-specific region setup data."
-commandExamples = ["/baa game <arena> skywars region"]
+commandExamples = ["/baa game region"]
 expectedInput = "selection region"
 
 [[setup.steps]]
@@ -25,17 +25,17 @@ id = "team"
 required = true
 displayName = "Configure Team"
 description = "Configure the module-specific team setup data."
-commandExamples = ["/baa game <arena> skywars team"]
+commandExamples = ["/baa game team"]
 expectedInput = "team count and team size"
 
 [[setup.commands]]
 name = "region"
-usage = "/baa game <arena> skywars region"
+usage = "/baa game region"
 description = "Configure region setup data."
 requiredHint = true
 
 [[setup.commands]]
 name = "team"
-usage = "/baa game <arena> skywars team"
+usage = "/baa game team"
 description = "Configure team setup data."
 requiredHint = true

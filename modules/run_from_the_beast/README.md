@@ -33,15 +33,18 @@ Use these steps to register the arena and attach the module:
 - `/baa arena <id> minplayers <amount>` — Define the minimum players required to start.
 - `/baa arena <id> maxplayers <amount>` — Define the maximum players allowed.
 - `/baa game <id> add mini run_from_the_beast` — Attach this module to the arena.
+
+While editing the game, or after selecting it with `/baa game select run_from_the_beast`, the short forms below apply. The long form `/baa game <id> run_from_the_beast ...` still works; there `time` is in minutes.
+
 - `/baa stick` — Get the setup tool to select regions.
-- `/baa game <id> run_from_the_beast bounds set` — Save the game bounds for this arena.
-- `/baa game <id> run_from_the_beast spawn add` — Add spawn points for players.
-- `/baa game <id> run_from_the_beast time <minutes>` — Set the match duration.
+- `/baa game bounds set` — Save the game bounds for this arena.
+- `/baa game spawn add` — Add spawn points for players.
+- `/baa game time <seconds>` — Set the match duration.
 
 ### Module-specific steps
 Finish the setup with the commands below:
-- `/baa game <id> run_from_the_beast beastspawn set` — Set the Beast spawn point.
-- `/baa game <id> run_from_the_beast beastzone set` — Select and save the Beast zone.
+- `/baa game beastspawn set` — Set the Beast spawn point.
+- `/baa game beastzone set` — Select and save the Beast zone.
 
 ## Technical details
 - **Minigame ID:** `run_from_the_beast`

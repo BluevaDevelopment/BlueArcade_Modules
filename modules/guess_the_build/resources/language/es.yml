@@ -23,14 +23,14 @@ description:
 
 setup_messages:
   plot:
-    usage: "{prefix} <red>Uso:</red> <yellow>/baa game <id> guess_the_build plot <set|spawn></yellow>"
+    usage: "{prefix} <red>Uso:</red> <yellow>/baa game plot <set|spawn></yellow>"
     set:
       must_use_stick: "{prefix} <red>Selecciona primero dos esquinas con la herramienta de setup.</red>"
       too_shallow: "{prefix} <red>La parcela es demasiado baja. La selección debe tener al menos 3 bloques de altura (1 de suelo + 2 de aire).</red>"
       no_floor: "{prefix} <red>No se detectó suelo. La capa más baja de la selección debe contener bloques.</red>"
       too_many_floor_layers: "{prefix} <red>Se detectaron demasiadas capas de suelo. El suelo debe tener 1-2 capas de bloques. Elimina los bloques sobrantes sobre el suelo.</red>"
       success: "{prefix} <green>Parcela establecida.</green> <gray>Bloques:</gray> <white>{blocks}</white> <gray>({x}x{y}x{z})</gray> <gray>Suelo:</gray> <yellow>{floor}</yellow>"
-      spawn_set: "{prefix} <gray>Aparición de la parcela establecida en tu ubicación actual. Puedes cambiarla cuando quieras con</gray> <yellow>/baa game <id> guess_the_build plot spawn</yellow>"
+      spawn_set: "{prefix} <gray>Aparición de la parcela establecida en tu ubicación actual. Puedes cambiarla cuando quieras con</gray> <yellow>/baa game plot spawn</yellow>"
     spawn:
       set: "{prefix} <green>Aparición de la parcela actualizada a tu ubicación actual.</green>"
 

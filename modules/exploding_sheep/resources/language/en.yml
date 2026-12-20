@@ -72,5 +72,5 @@ scoreboard:
 setup_messages:
   set_success: "{prefix} <green>Explosive region set: {blocks} blocks ({x}×{y}×{z})</green>"
   must_use_stick: "{prefix} <red>Use the Magic Stick to select the explosive region first.</red>"
-  not_configured: "{prefix} <red>Region is not configured! Use /baa game {arena_id} exploding_sheep region set</red>"
-  usage_region: "{prefix} <yellow>Usage: /baa game <id> exploding_sheep region set</yellow>"
+  not_configured: "{prefix} <red>Region is not configured! Use /baa game region set</red>"
+  usage_region: "{prefix} <yellow>Usage: /baa game region set</yellow>"

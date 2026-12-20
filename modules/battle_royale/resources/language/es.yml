@@ -111,13 +111,13 @@ scoreboard:
 
 setup_messages:
   team:
-    usage: "{prefix} <red>Uso:</red> <yellow>/baa game <id> battle_royale team <count|size> <value></yellow>"
+    usage: "{prefix} <red>Uso:</red> <yellow>/baa game team <count|size> <value></yellow>"
     success: "{prefix} <green>Equipo {setting} establecido en {value} para {game} en la arena {arena_id}.</green>"
     invalid_limit: "{prefix} <red>La configuración de equipos supera el máximo de jugadores de la arena ({max_players}).</red>"
     invalid_value: "{prefix} <red>Equipo {setting} debe ser mayor que 0.</red>"
     invalid_count: "{prefix} <red>El número de equipos debe ser al menos 2.</red>"
   region:
-    usage: "{prefix} <red>Uso:</red> <yellow>/baa game <id> battle_royale region <set|clear></yellow>"
+    usage: "{prefix} <red>Uso:</red> <yellow>/baa game region <set|clear></yellow>"
     must_use_stick: "{prefix} <red>Selecciona primero dos esquinas con la herramienta de setup.</red>"
     set: "{prefix} <green>Región de regeneración guardada.</green> <gray>Bloques:</gray> <white>{blocks}</white> <gray>({x}x{y}x{z})</gray>"
     cleared: "{prefix} <yellow>Región de regeneración borrada.</yellow> <gray>Nota: Sin una región, colocar y romper bloques estará desactivado.</gray>"

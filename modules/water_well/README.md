@@ -35,10 +35,13 @@ Use these steps to register the arena and attach the module:
 - `/baa arena <id> minplayers <amount>` — Define the minimum players required to start.
 - `/baa arena <id> maxplayers <amount>` — Define the maximum players allowed.
 - `/baa game <id> add micro water_well` — Attach this microgame module to the arena.
+
+While editing the game, or after selecting it with `/baa game select water_well`, the short forms below apply. The long form `/baa game <id> water_well ...` still works; there `time` is in minutes.
+
 - `/baa stick` — Get the setup tool to select regions.
-- `/baa game <id> water_well bounds set` — Save the game bounds for this arena.
-- `/baa game <id> water_well spawn add` — Add spawn points for players.
-- `/baa game <id> water_well time <minutes>` — Set the match duration.
+- `/baa game bounds set` — Save the game bounds for this arena.
+- `/baa game spawn add` — Add spawn points for players.
+- `/baa game time <seconds>` — Set the match duration.
 
 ### Module-specific steps
 No additional setup is required beyond common steps. Ensure spawn points are elevated above the water well.

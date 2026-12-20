@@ -39,11 +39,14 @@ Use these steps to register the arena and attach the module:
 - `/baa arena <id> minplayers <amount>` — Define the minimum players required to start.
 - `/baa arena <id> maxplayers <amount>` — Define the maximum players allowed.
 - `/baa game <id> add mini speed_builders` — Attach this minigame module to the arena.
+
+While editing the game, or after selecting it with `/baa game select speed_builders`, the short forms below apply. The long form `/baa game <id> speed_builders ...` still works; there `time` is in minutes.
+
 - `/baa stick` — Get the setup tool to select regions.
-- `/baa game <id> speed_builders bounds set` — Save the game bounds for this arena.
-- ~~`/baa game <id> speed_builders spawn add`~~ — Not used in Speed Builders.
-  Use **`/baa game <id> speed_builders plot add`** to configure plot-based spawns.
-- `/baa game <id> speed_builders time <minutes>` — Set the showcase + build duration.
+- `/baa game bounds set` — Save the game bounds for this arena.
+- ~~`/baa game spawn add`~~ — Not used in Speed Builders.
+  Use **`/baa game plot add`** to configure plot-based spawns.
+- `/baa game time <seconds>` — Set the showcase + build duration.
 
 ### Module-specific steps
 Speed Builders requires **one plot per player**, a separate **build area** per player, and one **showcase plot** (central reference plot).
@@ -51,12 +54,12 @@ Speed Builders requires **one plot per player**, a separate **build area** per p
 #### 1. Configure plots
 Each plot is a cuboid region defined with the setup stick. The plot is the full island/player bounds, not the exact building surface.
 
-- `/baa game <id> speed_builders plot add` — Save a plot/island region using the stick selection (select 2 corners first). Your current location is saved as the plot spawn.
-- `/baa game <id> speed_builders plot set [plot_id]` — Redefine an existing plot's region and spawn using the current stick selection and your location.
-- `/baa game <id> speed_builders plot remove [plot_id]` — Remove a plot. Remaining plots are re-indexed automatically.
-- `/baa game <id> speed_builders plot spawn set [plot_id]` — Update the spawn point of an existing plot to your current location.
+- `/baa game plot add` — Save a plot/island region using the stick selection (select 2 corners first). Your current location is saved as the plot spawn.
+- `/baa game plot set [plot_id]` — Redefine an existing plot's region and spawn using the current stick selection and your location.
+- `/baa game plot remove [plot_id]` — Remove a plot. Remaining plots are re-indexed automatically.
+- `/baa game plot spawn set [plot_id]` — Update the spawn point of an existing plot to your current location.
 
-Run `/baa game <id> speed_builders plot add` once per player island/slot. The first plot is index 1, the second is index 2, etc.
+Run `/baa game plot add` once per player island/slot. The first plot is index 1, the second is index 2, etc.
 
 #### 2. Configure each plot's build area
 Build areas define where players can actually place and break blocks. Configure them from the `plot` command so the plot ID is always explicit. Each build area must be fully inside its plot. The center of the build area's lowest layer is used as the structure origin for reference placement, cleanup, and scoring.
@@ -69,28 +72,28 @@ The floor material is detected **automatically** from the lowest block layer of 
 - If a build area is smaller than **7×10×7**, the setup command saves it but warns you. At runtime, oversized structures are skipped; this is useful if you provide your own smaller structures.
 - The **floor must be 1-2 block layers thick**. If more than 2 lower layers contain blocks, the selection is rejected.
 
-- `/baa game <id> speed_builders plot build_area set [plot_id]` — Save or redefine the build area for that exact plot.
-- `/baa game <id> speed_builders plot build_area remove [plot_id]` — Remove the build area assigned to that plot.
+- `/baa game plot build_area set [plot_id]` — Save or redefine the build area for that exact plot.
+- `/baa game plot build_area remove [plot_id]` — Remove the build area assigned to that plot.
 
 **Example workflow:**
 1. `/baa stick` — Get the selection tool.
 2. Select corner 1 and corner 2 of the first plot/island.
-3. `/baa game 1 speed_builders plot add` — Save plot 1. Your current location is set as the plot spawn.
+3. `/baa game plot add` — Save plot 1. Your current location is set as the plot spawn.
 4. Select corner 1 and corner 2 of the first build area (must be inside the plot and include the floor plus build height).
-5. `/baa game 1 speed_builders plot build_area set 1` — Save the build area for plot 1.
+5. `/baa game plot build_area set 1` — Save the build area for plot 1.
 6. Repeat for each additional player slot, using the matching plot ID.
-7. (Optional) `/baa game 1 speed_builders plot spawn set 1` — Adjust the spawn of plot 1 if needed.
+7. (Optional) `/baa game plot spawn set 1` — Adjust the spawn of plot 1 if needed.
 
 #### 3. Configure the showcase reference
 The showcase is the central reference build shown after build time ends, during judging, so players can compare their build with the correct answer. It is not kept visible while players are building. Select the showcase region with the setup stick, stand where the reference origin should be, then run:
 
-- `/baa game <id> speed_builders showcase set` — Save or redefine the central showcase reference plot.
-- `/baa game <id> speed_builders showcase remove` — Remove the showcase reference plot.
+- `/baa game showcase set` — Save or redefine the central showcase reference plot.
+- `/baa game showcase remove` — Remove the showcase reference plot.
 
 #### 4. Add structures
-- `/baa game <id> speed_builders structure create <id>` — Save the current stick selection as a structure.
-- `/baa game <id> speed_builders structure remove <id>` — Delete a structure.
-- `/baa game <id> speed_builders structure list` — List all loaded structures.
+- `/baa game structure create <id>` — Save the current stick selection as a structure.
+- `/baa game structure remove <id>` — Delete a structure.
+- `/baa game structure list` — List all loaded structures.
 
 ## Technical details
 - **Minigame ID:** `speed_builders`

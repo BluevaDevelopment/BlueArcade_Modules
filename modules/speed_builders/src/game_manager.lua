@@ -79,7 +79,7 @@ function M.startGame(session)
   plotService.loadPlots(session, session.state)
   if #session.state.buildAreas == 0 then
     for _, handle in ipairs(session.players()) do
-      session.messages.sendRaw(handle, "<red>Speed Builders requires at least one build area per plot. Use /baa game <arena> speed_builders build_area add</red>")
+      session.messages.sendRaw(handle, "<red>Speed Builders requires at least one build area per plot. Use /baa game build_area add</red>")
     end
     session.endGame()
     return

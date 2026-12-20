@@ -17,11 +17,11 @@ id = "plot"
 required = true
 displayName = "Configure Plot"
 description = "Configure the module-specific plot setup data."
-commandExamples = ["/baa game <arena> build_battle plot"]
+commandExamples = ["/baa game plot"]
 expectedInput = "plot region and spawn"
 
 [[setup.commands]]
 name = "plot"
-usage = "/baa game <arena> build_battle plot"
+usage = "/baa game plot"
 description = "Configure plot setup data."
 requiredHint = true

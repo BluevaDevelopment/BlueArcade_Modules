@@ -65,4 +65,4 @@ scoreboard:
     - "<yellow>www.blueva.net</yellow>"
 
 setup_messages:
-  not_configured: "{prefix} <red>Bounds are not configured! Use /baa game {arena_id} water_well bounds set</red>"
+  not_configured: "{prefix} <red>Bounds are not configured! Use /baa game bounds set</red>"

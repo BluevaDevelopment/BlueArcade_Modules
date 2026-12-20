@@ -33,15 +33,18 @@ Use these steps to register the arena and attach the module:
 - `/baa arena <id> minplayers <amount>` — Define the minimum players required to start.
 - `/baa arena <id> maxplayers <amount>` — Define the maximum players allowed.
 - `/baa game <id> add micro all_against_all` — Attach this microgame module to the arena.
+
+While editing the game, or after selecting it with `/baa game select all_against_all`, the short forms below apply. The long form `/baa game <id> all_against_all ...` still works; there `time` is in minutes.
+
 - `/baa stick` — Get the setup tool to select regions.
-- `/baa game <id> all_against_all bounds set` — Save the game bounds for this arena.
-- `/baa game <id> all_against_all spawn add` — Add spawn points for players.
-- `/baa game <id> all_against_all time <minutes>` — Set the match duration.
+- `/baa game bounds set` — Save the game bounds for this arena.
+- `/baa game spawn add` — Add spawn points for players.
+- `/baa game time <seconds>` — Set the match duration.
 
 ### Module-specific steps
 Finish the setup with the commands below:
-- `/baa game <id> all_against_all setmode` — Configure the module-specific setmode setup data.
-- `/baa game <id> all_against_all setregion` — Configure the module-specific setregion setup data.
+- `/baa game setmode` — Configure the module-specific setmode setup data.
+- `/baa game setregion` — Configure the module-specific setregion setup data.
 
 ## Technical details
 - **Microgame ID:** `all_against_all`

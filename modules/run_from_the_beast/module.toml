@@ -17,7 +17,7 @@ id = "beastspawn"
 required = true
 displayName = "Configure Beastspawn"
 description = "Configure the module-specific beastspawn setup data."
-commandExamples = ["/baa game <arena> run_from_the_beast beastspawn"]
+commandExamples = ["/baa game beastspawn"]
 expectedInput = "beast spawn location"
 
 [[setup.steps]]
@@ -25,17 +25,17 @@ id = "beastzone"
 required = true
 displayName = "Configure Beastzone"
 description = "Configure the module-specific beastzone setup data."
-commandExamples = ["/baa game <arena> run_from_the_beast beastzone"]
+commandExamples = ["/baa game beastzone"]
 expectedInput = "selection region"
 
 [[setup.commands]]
 name = "beastspawn"
-usage = "/baa game <arena> run_from_the_beast beastspawn"
+usage = "/baa game beastspawn"
 description = "Configure beastspawn setup data."
 requiredHint = true
 
 [[setup.commands]]
 name = "beastzone"
-usage = "/baa game <arena> run_from_the_beast beastzone"
+usage = "/baa game beastzone"
 description = "Configure beastzone setup data."
 requiredHint = true

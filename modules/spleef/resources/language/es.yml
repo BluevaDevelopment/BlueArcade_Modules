@@ -64,5 +64,5 @@ scoreboard:
 setup_messages:
   set_success: "{prefix} <green>Área del suelo establecida: {blocks} bloques ({x}×{y}×{z})</green>"
   must_use_stick: "{prefix} <red>Usa la Vara Mágica para seleccionar primero la región del suelo.</red>"
-  not_configured: "{prefix} <red>¡El suelo no está configurado! Usa /baa game {arena_id} spleef floor set</red>"
-  usage_floor: "{prefix} <yellow>Uso: /baa game <id> <minigame> floor set</yellow>"
+  not_configured: "{prefix} <red>¡El suelo no está configurado! Usa /baa game floor set</red>"
+  usage_floor: "{prefix} <yellow>Uso: /baa game floor set</yellow>"

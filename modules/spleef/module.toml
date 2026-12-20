@@ -16,11 +16,11 @@ id = "floor"
 required = true
 displayName = "Configure Floor"
 description = "Configure the module-specific floor setup data."
-commandExamples = ["/baa game <arena> spleef floor"]
+commandExamples = ["/baa game floor"]
 expectedInput = "selection region"
 
 [[setup.commands]]
 name = "floor"
-usage = "/baa game <arena> spleef floor"
+usage = "/baa game floor"
 description = "Configure floor setup data."
 requiredHint = true

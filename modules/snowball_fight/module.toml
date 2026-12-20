@@ -16,11 +16,11 @@ id = "setmode"
 required = true
 displayName = "Configure Setmode"
 description = "Configure the module-specific setmode setup data."
-commandExamples = ["/baa game <arena> snowball_fight setmode"]
+commandExamples = ["/baa game setmode"]
 expectedInput = "mode"
 
 [[setup.commands]]
 name = "setmode"
-usage = "/baa game <arena> snowball_fight setmode"
+usage = "/baa game setmode"
 description = "Configure setmode setup data."
 requiredHint = true

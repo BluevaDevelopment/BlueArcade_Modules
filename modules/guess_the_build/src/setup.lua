@@ -127,7 +127,7 @@ local function handlePlot(ctx)
     handlePlotSpawnSet(ctx)
     return
   end
-  ctx.reply(setupMessage(ctx, "plot.usage", "<red>Usage:</red> <yellow>/baa game <id> guess_the_build plot <set|spawn></yellow>"))
+  ctx.reply(setupMessage(ctx, "plot.usage", "<red>Usage:</red> <yellow>/baa game plot <set|spawn></yellow>"))
 end
 
 function M.register()

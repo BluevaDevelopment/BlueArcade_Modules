@@ -35,14 +35,17 @@ Use these steps to register the arena and attach the module:
 - `/baa arena <id> minplayers <amount>` — Define the minimum players required to start.
 - `/baa arena <id> maxplayers <amount>` — Define the maximum players allowed.
 - `/baa game <id> add micro bridge_race` — Attach this microgame module to the arena.
+
+While editing the game, or after selecting it with `/baa game select bridge_race`, the short forms below apply. The long form `/baa game <id> bridge_race ...` still works; there `time` is in minutes.
+
 - `/baa stick` — Get the setup tool to select regions.
-- `/baa game <id> bridge_race bounds set` — Save the game bounds for this arena.
-- `/baa game <id> bridge_race spawn add` — Add spawn points for players.
-- `/baa game <id> bridge_race time <minutes>` — Set the match duration.
+- `/baa game bounds set` — Save the game bounds for this arena.
+- `/baa game spawn add` — Add spawn points for players.
+- `/baa game time <seconds>` — Set the match duration.
 
 ### Module-specific steps
 Finish the setup with the commands below:
-- `/baa game <id> bridge_race finishline` — Configure the module-specific finishline setup data.
+- `/baa game finishline` — Configure the module-specific finishline setup data.
 
 ## Technical details
 - **Microgame ID:** `bridge_race`

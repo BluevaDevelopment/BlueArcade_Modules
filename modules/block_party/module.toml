@@ -16,7 +16,7 @@ id = "decreasetime"
 required = true
 displayName = "Configure Decreasetime"
 description = "Configure the module-specific decreasetime setup data."
-commandExamples = ["/baa game <arena> block_party decreasetime"]
+commandExamples = ["/baa game decreasetime"]
 expectedInput = "seconds"
 
 [[setup.steps]]
@@ -24,7 +24,7 @@ id = "floor"
 required = true
 displayName = "Configure Floor"
 description = "Configure the module-specific floor setup data."
-commandExamples = ["/baa game <arena> block_party floor"]
+commandExamples = ["/baa game floor"]
 expectedInput = "selection region"
 
 [[setup.steps]]
@@ -32,7 +32,7 @@ id = "mintime"
 required = true
 displayName = "Configure Mintime"
 description = "Configure the module-specific mintime setup data."
-commandExamples = ["/baa game <arena> block_party mintime"]
+commandExamples = ["/baa game mintime"]
 expectedInput = "seconds"
 
 [[setup.steps]]
@@ -40,7 +40,7 @@ id = "musictime"
 required = true
 displayName = "Configure Musictime"
 description = "Configure the module-specific musictime setup data."
-commandExamples = ["/baa game <arena> block_party musictime"]
+commandExamples = ["/baa game musictime"]
 expectedInput = "seconds"
 
 [[setup.steps]]
@@ -48,7 +48,7 @@ id = "pattern"
 required = true
 displayName = "Configure Pattern"
 description = "Configure the module-specific pattern setup data."
-commandExamples = ["/baa game <arena> block_party pattern"]
+commandExamples = ["/baa game pattern"]
 expectedInput = "pattern type and saved patterns"
 
 [[setup.steps]]
@@ -56,41 +56,41 @@ id = "searchtime"
 required = true
 displayName = "Configure Searchtime"
 description = "Configure the module-specific searchtime setup data."
-commandExamples = ["/baa game <arena> block_party searchtime"]
+commandExamples = ["/baa game searchtime"]
 expectedInput = "seconds"
 
 [[setup.commands]]
 name = "decreasetime"
-usage = "/baa game <arena> block_party decreasetime"
+usage = "/baa game decreasetime"
 description = "Configure decreasetime setup data."
 requiredHint = true
 
 [[setup.commands]]
 name = "floor"
-usage = "/baa game <arena> block_party floor"
+usage = "/baa game floor"
 description = "Configure floor setup data."
 requiredHint = true
 
 [[setup.commands]]
 name = "mintime"
-usage = "/baa game <arena> block_party mintime"
+usage = "/baa game mintime"
 description = "Configure mintime setup data."
 requiredHint = true
 
 [[setup.commands]]
 name = "musictime"
-usage = "/baa game <arena> block_party musictime"
+usage = "/baa game musictime"
 description = "Configure musictime setup data."
 requiredHint = true
 
 [[setup.commands]]
 name = "pattern"
-usage = "/baa game <arena> block_party pattern"
+usage = "/baa game pattern"
 description = "Configure pattern setup data."
 requiredHint = true
 
 [[setup.commands]]
 name = "searchtime"
-usage = "/baa game <arena> block_party searchtime"
+usage = "/baa game searchtime"
 description = "Configure searchtime setup data."
 requiredHint = true

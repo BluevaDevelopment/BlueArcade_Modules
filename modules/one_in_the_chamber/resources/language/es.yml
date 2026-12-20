@@ -106,8 +106,8 @@ scoreboard:
       - "<yellow>www.blueva.net</yellow>"
 
 setup_messages:
-  usage: "{prefix} <yellow>Uso: /baa game <id> one_in_the_chamber <setmode|setregion> [...args]</yellow>"
+  usage: "{prefix} <yellow>Uso: /baa game <setmode|setregion> [...args]</yellow>"
   mode_set: "{prefix} <green>Modo de Una en la recámara establecido en {mode}.</green>"
-  usage_setmode: "{prefix} <yellow>Uso: /baa game <id> <minigame> setmode <last_standing|most_kills></yellow>"
+  usage_setmode: "{prefix} <yellow>Uso: /baa game setmode <last_standing|most_kills></yellow>"
   must_use_stick: "{prefix} <yellow>Selecciona primero dos esquinas con la herramienta de setup.</yellow>"
   region_set: "{prefix} <green>Play area guardado.</green> <gray>Bloques:</gray> <white>{blocks}</white> <gray>({x}x{y}x{z})</gray>"

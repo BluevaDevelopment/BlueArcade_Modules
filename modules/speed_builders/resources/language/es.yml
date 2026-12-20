@@ -121,41 +121,41 @@ scoreboard:
 
 setup_messages:
   structure:
-    usage: "{prefix} <red>Uso:</red> <yellow>/baa game <id> speed_builders structure <create|remove|list></yellow>"
+    usage: "{prefix} <red>Uso:</red> <yellow>/baa game structure <create|remove|list></yellow>"
     create:
-      usage: "{prefix} <red>Uso:</red> <yellow>/baa game <id> speed_builders structure create <id></yellow>"
+      usage: "{prefix} <red>Uso:</red> <yellow>/baa game structure create <id></yellow>"
       must_use_stick: "{prefix} <red>Selecciona primero dos esquinas con la herramienta de setup.</red>"
       saved: "{prefix} <green>Estructura '{id}' guardada con {voxels} vóxeles.</green>"
     remove:
-      usage: "{prefix} <red>Uso:</red> <yellow>/baa game <id> speed_builders structure remove <id></yellow>"
+      usage: "{prefix} <red>Uso:</red> <yellow>/baa game structure remove <id></yellow>"
       not_found: "{prefix} <red>That structure no existe.</red>"
       success: "{prefix} <green>Structure '{id}' has been eliminado.</green>"
     list:
       empty: "{prefix} <gray>No se encontraron estructuras.</gray>"
       header: "{prefix} <green>Estructuras disponibles:</green>"
   plot:
-    usage: "{prefix} <red>Uso:</red> <yellow>/baa game <id> speed_builders plot <add|set|remove|spawn|build_area></yellow>"
+    usage: "{prefix} <red>Uso:</red> <yellow>/baa game plot <add|set|remove|spawn|build_area></yellow>"
     invalid_id: "{prefix} <red>ID de parcela no válido.</red>"
     not_found: "{prefix} <red>Esa parcela no existe.</red>"
     add:
       must_use_stick: "{prefix} <red>Selecciona primero dos esquinas con la herramienta de setup.</red>"
       set: "{prefix} <green>Región de la parcela {index} guardada.</green> <gray>Bloques:</gray> <white>{blocks}</white> <gray>({x}x{y}x{z})</gray>"
-      spawn_set: "{prefix} <gray>Aparición de la parcela establecida en tu ubicación actual. Cámbiala con</gray> <yellow>/baa game <id> speed_builders plot spawn set {index}</yellow>"
+      spawn_set: "{prefix} <gray>Aparición de la parcela establecida en tu ubicación actual. Cámbiala con</gray> <yellow>/baa game plot spawn set {index}</yellow>"
     set:
-      usage: "{prefix} <red>Uso:</red> <yellow>/baa game <id> speed_builders plot set <plot_id></yellow>"
+      usage: "{prefix} <red>Uso:</red> <yellow>/baa game plot set <plot_id></yellow>"
       success: "{prefix} <green>Región de la parcela {index} actualizada.</green> <gray>Bloques:</gray> <white>{blocks}</white> <gray>({x}x{y}x{z})</gray>"
     remove:
-      usage: "{prefix} <red>Uso:</red> <yellow>/baa game <id> speed_builders plot remove <plot_id></yellow>"
+      usage: "{prefix} <red>Uso:</red> <yellow>/baa game plot remove <plot_id></yellow>"
       success: "{prefix} <green>Plot {index} has been eliminado.</green>"
     spawn:
-      usage: "{prefix} <red>Uso:</red> <yellow>/baa game <id> speed_builders plot spawn set <plot_id></yellow>"
+      usage: "{prefix} <red>Uso:</red> <yellow>/baa game plot spawn set <plot_id></yellow>"
       set: "{prefix} <green>Aparición de la parcela {index} actualizada a tu ubicación actual.</green>"
     build_area:
-      usage: "{prefix} <red>Uso:</red> <yellow>/baa game <id> speed_builders plot build_area <set|remove> <plot_id></yellow>"
+      usage: "{prefix} <red>Uso:</red> <yellow>/baa game plot build_area <set|remove> <plot_id></yellow>"
       set: "{prefix} <green>Build area for plot {index} guardado.</green> <gray>Bloques:</gray> <white>{blocks}</white> <gray>({x}x{y}x{z})</gray> <gray>Suelo:</gray> <yellow>{floor}</yellow>"
       remove: "{prefix} <green>Build area for plot {index} has been eliminado.</green>"
   build_area:
-    usage: "{prefix} <red>Uso:</red> <yellow>/baa game <id> speed_builders build_area <add|set|remove></yellow>"
+    usage: "{prefix} <red>Uso:</red> <yellow>/baa game build_area <add|set|remove></yellow>"
     invalid_id: "{prefix} <red>No válido build area ID.</red>"
     not_found: "{prefix} <red>That build area no existe.</red>"
     add:
@@ -168,13 +168,13 @@ setup_messages:
       requires_plot_first: "{prefix} <red>Debes añadir una parcela antes de añadir una zona de construcción.</red>"
       outside_plot: "{prefix} <red>Build area debe ser fully inside its corresponding plot.</red>"
     set:
-      usage: "{prefix} <red>Uso:</red> <yellow>/baa game <id> speed_builders build_area set <area_id></yellow>"
+      usage: "{prefix} <red>Uso:</red> <yellow>/baa game build_area set <area_id></yellow>"
       success: "{prefix} <green>Área de construcción {index} actualizada.</green> <gray>Bloques:</gray> <white>{blocks}</white> <gray>({x}x{y}x{z})</gray> <gray>Suelo:</gray> <yellow>{floor}</yellow>"
     remove:
-      usage: "{prefix} <red>Uso:</red> <yellow>/baa game <id> speed_builders build_area remove <area_id></yellow>"
+      usage: "{prefix} <red>Uso:</red> <yellow>/baa game build_area remove <area_id></yellow>"
       success: "{prefix} <green>Build area {index} has been eliminado.</green>"
   showcase:
-    usage: "{prefix} <red>Uso:</red> <yellow>/baa game <id> speed_builders showcase <set|remove></yellow>"
+    usage: "{prefix} <red>Uso:</red> <yellow>/baa game showcase <set|remove></yellow>"
     set:
       must_use_stick: "{prefix} <red>Selecciona primero dos esquinas con la herramienta de setup.</red>"
       too_shallow: "{prefix} <red>La zona de muestra es demasiado baja. La selección debe tener al menos 10 bloques de altura.</red>"

@@ -174,7 +174,7 @@ options:
 
 setup_messages:
   plot:
-    usage: "{prefix} <red>Usage:</red> <yellow>/baa game <id> build_battle plot <add|set|remove|spawn></yellow>"
+    usage: "{prefix} <red>Usage:</red> <yellow>/baa game plot <add|set|remove|spawn></yellow>"
     invalid_id: "{prefix} <red>Invalid plot ID.</red>"
     not_found: "{prefix} <red>That plot does not exist.</red>"
     add:
@@ -183,13 +183,13 @@ setup_messages:
       no_floor: "{prefix} <red>No floor detected. The lowest layer of the selection must contain blocks.</red>"
       too_many_floor_layers: "{prefix} <red>Too many floor layers detected. The floor must be 1-2 block layers thick. Clear excess blocks above the floor.</red>"
       set: "{prefix} <green>Plot {index} region saved.</green> <gray>Blocks:</gray> <white>{blocks}</white> <gray>({x}x{y}x{z})</gray> <gray>Floor:</gray> <yellow>{floor}</yellow>"
-      spawn_set: "{prefix} <gray>Plot spawn set to your current location. You can change it anytime with</gray> <yellow>/baa game <id> build_battle plot spawn set {index}</yellow>"
+      spawn_set: "{prefix} <gray>Plot spawn set to your current location. You can change it anytime with</gray> <yellow>/baa game plot spawn set {index}</yellow>"
     set:
-      usage: "{prefix} <red>Usage:</red> <yellow>/baa game <id> build_battle plot set <plot_id></yellow>"
+      usage: "{prefix} <red>Usage:</red> <yellow>/baa game plot set <plot_id></yellow>"
       success: "{prefix} <green>Plot {index} region updated.</green> <gray>Blocks:</gray> <white>{blocks}</white> <gray>({x}x{y}x{z})</gray> <gray>Floor:</gray> <yellow>{floor}</yellow>"
     remove:
-      usage: "{prefix} <red>Usage:</red> <yellow>/baa game <id> build_battle plot remove <plot_id></yellow>"
+      usage: "{prefix} <red>Usage:</red> <yellow>/baa game plot remove <plot_id></yellow>"
       success: "{prefix} <green>Plot {index} has been removed.</green>"
     spawn:
-      usage: "{prefix} <red>Usage:</red> <yellow>/baa game <id> build_battle plot spawn set <plot_id></yellow>"
+      usage: "{prefix} <red>Usage:</red> <yellow>/baa game plot spawn set <plot_id></yellow>"
       set: "{prefix} <green>Plot {index} spawn updated to your current location.</green>"

@@ -139,9 +139,9 @@ titles:
       subtitle: "<white>The runners have defeated the beast</white>"
 
 setup_messages:
-  usage: "{prefix} <yellow>Usage: /baa game [arena_id] run_from_the_beast <beastspawn|beastzone> set</yellow>"
-  usage_beast_spawn: "{prefix} <yellow>Usage: /baa game [arena_id] run_from_the_beast beastspawn set</yellow>"
-  usage_beast_zone: "{prefix} <yellow>Usage: /baa game [arena_id] run_from_the_beast beastzone set</yellow>"
+  usage: "{prefix} <yellow>Usage: /baa game <beastspawn|beastzone> set</yellow>"
+  usage_beast_spawn: "{prefix} <yellow>Usage: /baa game beastspawn set</yellow>"
+  usage_beast_zone: "{prefix} <yellow>Usage: /baa game beastzone set</yellow>"
   must_use_stick: "{prefix} <red>Use the Magic Stick to select the area first.</red>"
   not_configured: "{prefix} <red>Run From The Beast still needs a beast spawn and beast zone in arena {arena_id}.</red>"
   beast_zone_set: "{prefix} <green>Beast zone saved: {blocks} blocks ({x}×{y}×{z})</green>"

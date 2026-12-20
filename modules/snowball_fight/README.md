@@ -33,14 +33,17 @@ Use these steps to register the arena and attach the module:
 - `/baa arena <id> minplayers <amount>` — Define the minimum players required to start.
 - `/baa arena <id> maxplayers <amount>` — Define the maximum players allowed.
 - `/baa game <id> add micro snowball_fight` — Attach this module to the arena.
+
+While editing the game, or after selecting it with `/baa game select snowball_fight`, the short forms below apply. The long form `/baa game <id> snowball_fight ...` still works; there `time` is in minutes.
+
 - `/baa stick` — Get the setup tool to select regions.
-- `/baa game <id> snowball_fight bounds set` — Save the game bounds for this arena.
-- `/baa game <id> snowball_fight spawn add` — Add spawn points for players.
-- `/baa game <id> snowball_fight time <minutes>` — Set the match duration.
+- `/baa game bounds set` — Save the game bounds for this arena.
+- `/baa game spawn add` — Add spawn points for players.
+- `/baa game time <seconds>` — Set the match duration.
 
 ### Module-specific steps
 Finish the setup with the commands below:
-- `/baa game <id> snowball_fight setmode <last_standing|most_kills>` — Choose the win condition.
+- `/baa game setmode <last_standing|most_kills>` — Choose the win condition.
 
 ## Technical details
 - **Microgame ID:** `snowball_fight`
