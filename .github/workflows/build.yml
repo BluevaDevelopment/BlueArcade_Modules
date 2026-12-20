@@ -48,8 +48,42 @@ jobs:
           echo "modules=$JSON" >> "$GITHUB_OUTPUT"
           echo "Changed modules: $JSON"
 
-  build:
+  bacli:
     needs: detect
+    if: needs.detect.outputs.modules != '[]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout bacli
+        uses: actions/checkout@v5
+        with:
+          repository: BluevaDevelopment/BlueArcade_CLI
+          path: bacli-src
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Build bacli
+        working-directory: bacli-src
+        run: ./gradlew build
+
+      - name: Upload bacli
+        uses: actions/upload-artifact@v7
+        with:
+          name: bacli
+          path: bacli-src/build/dist/bacli-*.jar
+          if-no-files-found: error
+          retention-days: 1
+
+  build:
+    needs: [detect, bacli]
     if: needs.detect.outputs.modules != '[]'
     runs-on: ubuntu-latest
     permissions:
@@ -75,37 +109,25 @@ jobs:
       - name: Stamp module version
         run: sed -i "s/^version = .*/version = \"${{ steps.version.outputs.value }}\"/" modules/${{ matrix.module }}/module.toml
 
-      - name: Checkout bacli
-        uses: actions/checkout@v5
-        with:
-          repository: BluevaDevelopment/BlueArcade_CLI
-          path: bacli-src
-
       - name: Set up Java
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
-          cache: gradle
 
-      - name: Build bacli
-        working-directory: bacli-src
-        run: ./gradlew build
-
-      - name: Locate bacli jar
-        id: bacli
-        shell: bash
-        run: |
-          JAR=$(find bacli-src/build/dist -maxdepth 1 -type f -name "bacli-*.jar" | head -n 1)
-          echo "jar=$JAR" >> "$GITHUB_OUTPUT"
+      - name: Download bacli
+        uses: actions/download-artifact@v8
+        with:
+          name: bacli
+          path: bacli
 
       - name: Check module
-        run: java -jar ${{ steps.bacli.outputs.jar }} check modules/${{ matrix.module }}
+        run: java -jar bacli/bacli-*.jar check modules/${{ matrix.module }}
 
       - name: Run module tests
-        run: java -jar ${{ steps.bacli.outputs.jar }} test modules/${{ matrix.module }}
+        run: java -jar bacli/bacli-*.jar test modules/${{ matrix.module }}
 
       - name: Build module
-        run: java -jar ${{ steps.bacli.outputs.jar }} build modules/${{ matrix.module }}
+        run: java -jar bacli/bacli-*.jar build modules/${{ matrix.module }}
 
       # TODO: curl the built .bamodule to the store update API once modules are actually ready to ship this way
