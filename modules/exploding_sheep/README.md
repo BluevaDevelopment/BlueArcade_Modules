@@ -27,23 +27,23 @@ This is a **Microgame**: it is designed for party game rotations, but it can als
 ### Common steps
 Use these steps to register the arena and attach the module:
 
-- `/baa create <id> <standalone|party>` — Create a new arena in standalone or party mode.
-- `/baa arena <id> setname <name>` — Give the arena a friendly display name.
-- `/baa arena <id> setlobby` — Set the lobby spawn for the arena.
-- `/baa arena <id> minplayers <amount>` — Define the minimum players required to start.
-- `/baa arena <id> maxplayers <amount>` — Define the maximum players allowed.
-- `/baa game <id> add micro exploding_sheep` — Attach this microgame module to the arena.
+- `/baa create <id> <standalone|party>`: Create a new arena in standalone or party mode.
+- `/baa arena <id> setname <name>`: Give the arena a friendly display name.
+- `/baa arena <id> setlobby`: Set the lobby spawn for the arena.
+- `/baa arena <id> minplayers <amount>`: Define the minimum players required to start.
+- `/baa arena <id> maxplayers <amount>`: Define the maximum players allowed.
+- `/baa game <id> add micro exploding_sheep`: Attach this microgame module to the arena.
 
 While editing the game, or after selecting it with `/baa game select exploding_sheep`, the short forms below apply. The long form `/baa game <id> exploding_sheep ...` still works; there `time` is in minutes.
 
-- `/baa stick` — Get the setup tool to select regions.
-- `/baa game bounds set` — Save the game bounds for this arena.
-- `/baa game spawn add` — Add spawn points for players.
-- `/baa game time <seconds>` — Set the match duration.
+- `/baa stick`: Get the setup tool to select regions.
+- `/baa game bounds set`: Save the game bounds for this arena.
+- `/baa game spawn add`: Add spawn points for players.
+- `/baa game time <seconds>`: Set the match duration.
 
 ### Module-specific steps
 Finish the setup with the command below:
-- `/baa game region set` — Select and save the gameplay region.
+- `/baa game region set`: Select and save the gameplay region.
 
 ## Technical details
 - **Microgame ID:** `exploding_sheep`

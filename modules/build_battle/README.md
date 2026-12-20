@@ -30,28 +30,28 @@ This is a **Minigame**: it is designed for standalone arenas, but it can also be
 ### Common steps
 Use these steps to register the arena and attach the module:
 
-- `/baa create <id> <standalone|party>` — Create a new arena in standalone or party mode.
-- `/baa arena <id> setname <name>` — Give the arena a friendly display name.
-- `/baa arena <id> setlobby` — Set the lobby spawn for the arena.
-- `/baa arena <id> minplayers <amount>` — Define the minimum players required to start.
-- `/baa arena <id> maxplayers <amount>` — Define the maximum players allowed.
-- `/baa game <id> add mini build_battle` — Attach this minigame module to the arena.
+- `/baa create <id> <standalone|party>`: Create a new arena in standalone or party mode.
+- `/baa arena <id> setname <name>`: Give the arena a friendly display name.
+- `/baa arena <id> setlobby`: Set the lobby spawn for the arena.
+- `/baa arena <id> minplayers <amount>`: Define the minimum players required to start.
+- `/baa arena <id> maxplayers <amount>`: Define the maximum players allowed.
+- `/baa game <id> add mini build_battle`: Attach this minigame module to the arena.
 
 While editing the game, or after selecting it with `/baa game select build_battle`, the short forms below apply. The long form `/baa game <id> build_battle ...` still works; there `time` is in minutes.
 
-- `/baa stick` — Get the setup tool to select regions.
-- `/baa game bounds set` — Save the game bounds for this arena.
-- ~~`/baa game spawn add`~~ — Not used in Build Battle.
+- `/baa stick`: Get the setup tool to select regions.
+- `/baa game bounds set`: Save the game bounds for this arena.
+- ~~`/baa game spawn add`~~: Not used in Build Battle.
   Use **`/baa game plot add`** to configure plot-based spawns.
-- `/baa game time <seconds>` — Set the build duration.
+- `/baa game time <seconds>`: Set the build duration.
 
 ### Module-specific steps
 Build Battle requires **one plot per player**. Each plot is a cuboid region defined with the setup stick.
 
-- `/baa game plot add` — Save a plot region using the stick selection (select 2 corners first). Your current location is saved as the plot spawn.
-- `/baa game plot set <plot_id>` — Redefine an existing plot's region, floor, and spawn using the current stick selection and your location.
-- `/baa game plot remove <plot_id>` — Remove a plot. Remaining plots are re-indexed automatically.
-- `/baa game plot spawn set <plot_id>` — Update the spawn point of an existing plot to your current location.
+- `/baa game plot add`: Save a plot region using the stick selection (select 2 corners first). Your current location is saved as the plot spawn.
+- `/baa game plot set <plot_id>`: Redefine an existing plot's region, floor, and spawn using the current stick selection and your location.
+- `/baa game plot remove <plot_id>`: Remove a plot. Remaining plots are re-indexed automatically.
+- `/baa game plot spawn set <plot_id>`: Update the spawn point of an existing plot to your current location.
 
 The floor material is detected **automatically** from the lowest block layer of your selection.
 
@@ -62,11 +62,11 @@ The floor material is detected **automatically** from the lowest block layer of 
 Run `/baa game plot add` once per plot. The first plot is index 1, the second is index 2, etc.
 
 **Example workflow:**
-1. `/baa stick` — Get the selection tool.
+1. `/baa stick`: Get the selection tool.
 2. Select corner 1 and corner 2 of the first plot (make sure it is at least 3 blocks high).
-3. `/baa game plot add` — Save plot 1. The floor is auto-detected and your current location is set as the plot spawn.
+3. `/baa game plot add`: Save plot 1. The floor is auto-detected and your current location is set as the plot spawn.
 4. Repeat for each additional plot.
-5. (Optional) `/baa game plot spawn set 1` — Adjust the spawn of plot 1 if needed.
+5. (Optional) `/baa game plot spawn set 1`: Adjust the spawn of plot 1 if needed.
 
 ## Vote permissions
 Build Battle supports **theme voting**. Each theme defined in `settings.yml` gets its own permission node.

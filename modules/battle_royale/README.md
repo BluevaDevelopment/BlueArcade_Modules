@@ -27,25 +27,25 @@ This is a **Minigame**: it is designed for standalone arenas, but it can also be
 ### Common steps
 Use these steps to register the arena and attach the module:
 
-- `/baa create <id> <standalone|party>` — Create a new arena in standalone or party mode.
-- `/baa arena <id> setname <name>` — Give the arena a friendly display name.
-- `/baa arena <id> setlobby` — Set the lobby spawn for the arena.
-- `/baa arena <id> minplayers <amount>` — Define the minimum players required to start.
-- `/baa arena <id> maxplayers <amount>` — Define the maximum players allowed.
-- `/baa game <id> add mini battle_royale` — Attach this minigame module to the arena.
+- `/baa create <id> <standalone|party>`: Create a new arena in standalone or party mode.
+- `/baa arena <id> setname <name>`: Give the arena a friendly display name.
+- `/baa arena <id> setlobby`: Set the lobby spawn for the arena.
+- `/baa arena <id> minplayers <amount>`: Define the minimum players required to start.
+- `/baa arena <id> maxplayers <amount>`: Define the maximum players allowed.
+- `/baa game <id> add mini battle_royale`: Attach this minigame module to the arena.
 
 While editing the game, or after selecting it with `/baa game select battle_royale`, the short forms below apply. The long form `/baa game <id> battle_royale ...` still works; there `time` is in minutes.
 
-- `/baa stick` — Get the setup tool to select regions.
-- `/baa game bounds set` — Save the game bounds for this arena.
-- ~~`/baa game spawn add`~~ — Not used in Battle Royale.
+- `/baa stick`: Get the setup tool to select regions.
+- `/baa game bounds set`: Save the game bounds for this arena.
+- ~~`/baa game spawn add`~~: Not used in Battle Royale.
   Players are deployed via the drop mechanic at match start.
-- `/baa game time <seconds>` — Optional. Set a match time limit; leave unset for no limit, in which case the match ends only when a single team or player remains.
+- `/baa game time <seconds>`: Optional. Set a match time limit; leave unset for no limit, in which case the match ends only when a single team or player remains.
 
 ### Module-specific steps
 Finish the setup with the commands below:
-- `/baa game region` — Configure the module-specific region setup data.
-- `/baa game team` — Configure the module-specific team setup data.
+- `/baa game region`: Configure the module-specific region setup data.
+- `/baa game team`: Configure the module-specific team setup data.
 
 ## Technical details
 - **Minigame ID:** `battle_royale`

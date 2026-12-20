@@ -30,29 +30,29 @@ This is a **Minigame**: it is designed for standalone arenas, but it can also be
 ### Common steps
 Use these steps to register the arena and attach the module:
 
-- `/baa create <id> <standalone|party>` — Create a new arena in standalone or party mode.
-- `/baa arena <id> setname <name>` — Give the arena a friendly display name.
-- `/baa arena <id> setlobby` — Set the lobby spawn for the arena.
-- `/baa arena <id> minplayers <amount>` — Define the minimum players required to start.
-- `/baa arena <id> maxplayers <amount>` — Define the maximum players allowed.
-- `/baa game <id> add mini lucky_pillars` — Attach this minigame module to the arena.
+- `/baa create <id> <standalone|party>`: Create a new arena in standalone or party mode.
+- `/baa arena <id> setname <name>`: Give the arena a friendly display name.
+- `/baa arena <id> setlobby`: Set the lobby spawn for the arena.
+- `/baa arena <id> minplayers <amount>`: Define the minimum players required to start.
+- `/baa arena <id> maxplayers <amount>`: Define the maximum players allowed.
+- `/baa game <id> add mini lucky_pillars`: Attach this minigame module to the arena.
 
 While editing the game, or after selecting it with `/baa game select lucky_pillars`, the short forms below apply. The long form `/baa game <id> lucky_pillars ...` still works; there `time` is in minutes.
 
-- `/baa stick` — Get the setup tool to select regions.
-- `/baa game bounds set` — Save the game bounds for this arena.
-- ~~`/baa game spawn add`~~ — Not used in Lucky Pillars.
+- `/baa stick`: Get the setup tool to select regions.
+- `/baa game bounds set`: Save the game bounds for this arena.
+- ~~`/baa game spawn add`~~: Not used in Lucky Pillars.
   Use **`/baa game team spawn add`** and **`/baa game team spawn set <team_id>`** to configure team spawns.
-- `/baa game time <seconds>` — Set the match duration.
+- `/baa game time <seconds>`: Set the match duration.
 
 ### Module-specific steps
 Finish the setup with the commands below:
-- `/baa game team count <value>` — Set the number of teams.
-- `/baa game team size <value>` — Set the players per team.
-- `/baa game team spawn add` — Add a spawn point to the next free slot (run once per team).
-- `/baa game team spawn set <team_id>` — Overwrite the spawn point for a specific team (1, 2, ..., N).
-- `/baa game team spawn remove <team_id>` — Remove the spawn point for a specific team (1, 2, ..., N).
-- `/baa game region set` — Select and save the regeneration region.
+- `/baa game team count <value>`: Set the number of teams.
+- `/baa game team size <value>`: Set the players per team.
+- `/baa game team spawn add`: Add a spawn point to the next free slot (run once per team).
+- `/baa game team spawn set <team_id>`: Overwrite the spawn point for a specific team (1, 2, ..., N).
+- `/baa game team spawn remove <team_id>`: Remove the spawn point for a specific team (1, 2, ..., N).
+- `/baa game region set`: Select and save the regeneration region.
 
 ## Vote permissions
 Lucky Pillars only supports **modifier voting**. Use the following format:
