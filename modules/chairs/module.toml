@@ -4,6 +4,7 @@ name = "Chairs"
 version = "dev"
 type = "MICROGAME"
 api = "^1.1"
+permissions = ["network.access"]
 entry = "src/main.lua"
 authors = ["Blueva", "Whiron"]
 description = "Find a seat before the timer ends."

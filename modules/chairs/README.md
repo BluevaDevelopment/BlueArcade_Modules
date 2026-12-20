@@ -58,6 +58,11 @@ Finish the setup with the commands below:
 - `/baa game musicreduction <seconds>`: Set how much music time is reduced each round (optional).
 - `/baa game sitreduction <seconds>`: Set how much sit time is reduced each round (optional).
 
+## Music
+The module ships no songs. While its `music/` folder is empty, it downloads a pack of `.nbs` files from `music.download_url` in `settings.yml`. This needs the `network.access` permission, which official modules get automatically. Set the URL to `""` to disable the download.
+
+You can also add your own `.nbs` files to the `music/` folder; they are picked up on the next match. If the folder is empty, rounds run without music.
+
 ## Technical details
 - **Microgame ID:** `chairs`
 - **Module Type:** `MICROGAME`

@@ -4,6 +4,7 @@ name = "Block Party"
 version = "dev"
 type = "MINIGAME"
 api = "^1.1"
+permissions = ["network.access"]
 entry = "src/main.lua"
 authors = ["Blueva", "Whiron"]
 description = "Match the color before the floor disappears."

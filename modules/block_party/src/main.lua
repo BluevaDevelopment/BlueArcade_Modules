@@ -11,12 +11,16 @@ local listener = require("listener")
 local setup = require("setup")
 local statsService = require("support.stats_service")
 
+local music = require("support.music")
+
 local M = {}
 
 listener.register()
 setup.register()
 
 function M.onLoad()
+  music.fetch()
+
   statsService.registerStats()
 
   ba.achievements.register("achievements.yml")
@@ -29,6 +33,7 @@ function M.onLoad()
 end
 
 function M.onStart(session)
+  music.fetch()
   gameManager.handleStart(session)
 end
 

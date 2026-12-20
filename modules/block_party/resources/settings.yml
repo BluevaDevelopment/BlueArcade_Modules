@@ -100,6 +100,8 @@ powerups:
     speed: 0.12
 
 music:
+  # Zip with .nbs files, downloaded while the music folder is empty. Set to "" to disable.
+  download_url: "https://github.com/BluevaDevelopment/NBSsongs/archive/refs/heads/master.zip"
   # Add your NoteBlock (.nbs) files inside the module's music folder.
   # The module automatically reads:
   # /plugins/BlueArcade/modules/block_party/music
