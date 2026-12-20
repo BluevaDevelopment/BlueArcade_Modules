@@ -7,6 +7,7 @@
 -- [!] Arcade by Blueva | https://blueva.net/store/blue-arcade [!]
 local lootService = require("support.loot_service")
 local gameManager = require("game_manager")
+local stormService = require("support.storm_service")
 local voteService = require("support.vote_service")
 
 local M = {}
@@ -177,6 +178,10 @@ function M.register()
     if session.phase() ~= "PLAYING" then
       e:cancel()
       return
+    end
+
+    if stormService.isStormDamage(session, e.player, e.cause) then
+      session.stats.add(e.player, "storm_damage_taken", math.max(1, math.floor(e.finalDamage + 0.5)))
     end
 
     if e.cause == "FALL" and session.state.fallProtectionUntil[e.player] and os.clock() <= session.state.fallProtectionUntil[e.player] then

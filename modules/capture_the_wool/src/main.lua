@@ -21,7 +21,6 @@ function M.onLoad()
   ba.stats.define("wins", ba.config.translation(nil, "stats.labels.wins"), ba.config.translation(nil, "stats.descriptions.wins"))
   ba.stats.define("games_played", ba.config.translation(nil, "stats.labels.games_played"), ba.config.translation(nil, "stats.descriptions.games_played"))
   ba.stats.define("kills", ba.config.translation(nil, "stats.labels.kills"), ba.config.translation(nil, "stats.descriptions.kills"))
-  -- chests_looted is never incremented in legacy either (dead instrumentation) - not a bug here.
   ba.stats.define("chests_looted", ba.config.translation(nil, "stats.labels.chests_looted"), ba.config.translation(nil, "stats.descriptions.chests_looted"))
   ba.stats.define("deaths", ba.config.translation(nil, "stats.labels.deaths"), ba.config.translation(nil, "stats.descriptions.deaths"))
   ba.stats.define("wools_stolen", ba.config.translation(nil, "stats.labels.wools_stolen"), ba.config.translation(nil, "stats.descriptions.wools_stolen"))

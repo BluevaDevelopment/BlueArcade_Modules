@@ -65,6 +65,7 @@ function M.register()
     local loc = e.clickedBlockLocation
     local x, y, z = math.floor(loc.x), math.floor(loc.y), math.floor(loc.z)
     if armoryService.openChestClone(session, e.player, x, y, z) then
+      armoryService.countChestLoot(session, e.player, x, y, z)
       e:cancel()
     end
   end, { priority = "HIGHEST" })

@@ -8,6 +8,7 @@
 
 -- player_interact's per-hand double-dispatch self-filters: the chest is already AIR by hand two.
 local gameManager = require("game_manager")
+local stormService = require("support.storm_service")
 local lootService = require("support.loot_service")
 
 local M = {}
@@ -203,6 +204,10 @@ function M.register()
     if session.state.droppingPlayers[e.player] then
       e:cancel()
       return
+    end
+
+    if stormService.isStormDamage(session, e.player, e.cause) then
+      session.stats.add(e.player, "storm_damage_taken", math.max(1, math.floor(e.finalDamage + 0.5)))
     end
 
     local finalHealth = session.player.health(e.player) - e.finalDamage

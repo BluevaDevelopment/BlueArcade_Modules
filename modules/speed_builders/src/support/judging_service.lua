@@ -105,11 +105,16 @@ local function eliminatePlayer(session, state, handle, score)
   end
 end
 
+local function declareWinner(session, handle)
+  session.setWinner(handle)
+  session.stats.add(handle, "wins", 1)
+end
+
 function M.endGameWithWinner(session)
   local alive = session.alivePlayers()
   if #alive == 1 then
     local winner = alive[1]
-    session.setWinner(winner)
+    declareWinner(session, winner)
     for _, viewer in ipairs(session.players()) do
       local title = session.config.translation(viewer, "titles.winner.title")
       local subtitle = session.config.translation(viewer, "titles.winner.subtitle")
@@ -133,7 +138,7 @@ local function continueAfterJudging(session, state, startNextRound)
   local alive = session.alivePlayers()
   if #alive <= 1 then
     if #alive == 1 then
-      session.setWinner(alive[1])
+      declareWinner(session, alive[1])
     end
     session.scheduler.runLater("arena_" .. session.arenaId .. "_speed_builders_end", function()
       session.endGame()

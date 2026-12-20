@@ -299,4 +299,14 @@ function M.clearWorldBorder(session)
   session.world.border.setWarningTime(15)
 end
 
+-- World border damage is reported as SUFFOCATION on older servers.
+function M.isStormDamage(session, handle, cause)
+  if not session.state.stormBorderActive then return false end
+  if cause == "WORLD_BORDER" then return true end
+  if cause ~= "SUFFOCATION" then return false end
+  local location, center = session.player.location(handle), session.state.stormCenter
+  local half = session.world.border.getSize() / 2
+  return math.abs(location.x - center.x) > half or math.abs(location.z - center.z) > half
+end
+
 return M

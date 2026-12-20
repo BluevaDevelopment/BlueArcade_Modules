@@ -8,6 +8,15 @@
 
 local M = {}
 
+-- Each chest counts once per player and match.
+function M.countChestLoot(session, handle, x, y, z)
+  session.state.lootedChests = session.state.lootedChests or {}
+  local key = handle .. ":" .. x .. "," .. y .. "," .. z
+  if session.state.lootedChests[key] then return end
+  session.state.lootedChests[key] = true
+  session.stats.add(handle, "chests_looted", 1)
+end
+
 function M.openChestClone(session, handle, x, y, z)
   if not session.world.containerContentsAt(x, y, z) then
     return false
