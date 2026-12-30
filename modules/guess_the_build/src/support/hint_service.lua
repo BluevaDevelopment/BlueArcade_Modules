@@ -8,8 +8,6 @@
 
 local M = {}
 
-local characterCountBroadcasted = false
-
 local function formatTime(totalSeconds)
   return string.format("%02d:%02d", math.floor(totalSeconds / 60), totalSeconds % 60)
 end
@@ -81,8 +79,8 @@ function M.equalsIgnoreCase(a, b)
   return true
 end
 
-function M.reset()
-  characterCountBroadcasted = false
+function M.reset(session)
+  session.state.characterCountBroadcasted = false
 end
 
 local function revealRandomLetter(session, theme)
@@ -154,8 +152,8 @@ function M.tick(session)
     return
   end
 
-  if not characterCountBroadcasted and timeLeft <= charCountBroadcastAt then
-    characterCountBroadcasted = true
+  if not session.state.characterCountBroadcasted and timeLeft <= charCountBroadcastAt then
+    session.state.characterCountBroadcasted = true
     for _, handle in ipairs(session.players()) do
       local msg = session.config.translation(handle, "game.character_count")
       if msg then
