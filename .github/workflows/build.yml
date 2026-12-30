@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       module:
-        description: Module to build, or "all"
+        description: Module to publish, or "all"
         required: true
 
 jobs:
@@ -153,8 +153,6 @@ jobs:
         run: java -jar bacli/bacli-*.jar build modules/${{ matrix.module }} --out dist
 
       - name: Publish release
-        # Only spleef while store publishing is being tested
-        if: matrix.module == 'spleef'
         shell: bash
         env:
           BLUEVA_API_KEY: ${{ secrets.BLUEVA_API_KEY }}
@@ -163,7 +161,12 @@ jobs:
         run: |
           FILE="dist/$MODULE-$VERSION.bamodule"
           NAME=$(sed -n 's/^name = "\(.*\)"/\1/p' "modules/$MODULE/module.toml" | head -n 1)
-          COMMIT=$(git log -1 --format=%H -- "modules/$MODULE")
+          # A manual run announces the current commit, a push the last one that changed the module
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            COMMIT=$GITHUB_SHA
+          else
+            COMMIT=$(git log -1 --format=%H -- "modules/$MODULE")
+          fi
           CHANGELOG="Automated release from commit https://github.com/$GITHUB_REPOSITORY/commit/$COMMIT
 
           $(git log -1 --format=%B "$COMMIT")"
