@@ -24,6 +24,9 @@ waiting_items:
 votes:
   defaults:
     theme: "random"
+  # Themes to choose from in each match, picked at random from the list below (1-14).
+  # "Random" can come up with any theme of the list.
+  options: 5
   cooldown_seconds: 5
 
 themes:

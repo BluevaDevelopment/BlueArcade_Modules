@@ -19,7 +19,7 @@ This is a **Minigame**: it is designed for standalone arenas, but it can also be
 - Arena management tools and setup commands.
 
 ## Features
-- Dynamic theme voting with configurable word list.
+- Dynamic theme voting with configurable word list. Each match offers a few themes picked at random (`votes.options` in `settings.yml`).
 - Creative mode building phase with configurable time limit.
 - Sequential plot visiting with hotbar vote items.
 - 6 configurable vote tiers: SUPER POOP, POOP, OK, GOOD, AWESOME, GOD.

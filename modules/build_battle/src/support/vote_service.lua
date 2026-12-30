@@ -12,11 +12,8 @@ local M = {}
 
 local WAITING_ITEM_ID = "build_battle_vote_theme"
 local VOTE_PERMISSION_BASE = "bluearcade.build_battle.votes"
-local MENU_SLOTS = {
-  10, 11, 12, 13, 14, 15, 16,
-  19, 20, 21, 22, 23, 24, 25,
-  28, 29, 30, 31, 32, 33, 34,
-}
+local MENU_COLUMNS = 7
+local MAX_OPTIONS = MENU_COLUMNS * 2
 local CLOSE_SLOT = 40
 local MENU_SIZE = 45
 local MENU_TITLE = "<green>Build Battle</green> <gray>-</gray> <yellow>Vote Theme</yellow>"
@@ -43,8 +40,38 @@ local function getValidThemeIds()
   return ids
 end
 
-local function isThemeValid(theme)
-  return theme ~= nil and getValidThemeIds()[theme] == true
+-- Themes offered in one vote, drawn at random from the whole list.
+local function pickOptions()
+  local pool = {}
+  local seen = { random = true }
+  for _, theme in ipairs(getThemes()) do
+    local themeId = toThemeId(theme)
+    if theme:match("%S") and not seen[themeId] then
+      seen[themeId] = true
+      pool[#pool + 1] = theme
+    end
+  end
+
+  local amount = math.max(1, math.min(ba.config.getInt("votes.options", 5), MAX_OPTIONS, #pool))
+  local options = {}
+  for i = 1, math.min(amount, #pool) do
+    local j = math.random(i, #pool)
+    pool[i], pool[j] = pool[j], pool[i]
+    options[i] = pool[i]
+  end
+  return options
+end
+
+local function isThemeValid(voteState, theme)
+  if theme == "random" then
+    return true
+  end
+  for _, option in ipairs(voteState.options) do
+    if toThemeId(option) == theme then
+      return true
+    end
+  end
+  return false
 end
 
 local function getThemeLabel(theme)
@@ -124,9 +151,13 @@ function M.clearWaitingVote(arenaId, playerId)
     return
   end
   VoteState.clearPlayerVotes(state, playerId)
-  if #VoteState.getVoterIds(state) == 0 then
-    waitingVoteStates[arenaId] = nil
+  -- The options stay the same while anyone is still waiting
+  for _, other in ipairs(ba.playerUtil.playersInArena(arenaId)) do
+    if other ~= playerId then
+      return
+    end
   end
+  waitingVoteStates[arenaId] = nil
 end
 
 function M.createVoteState()
@@ -135,7 +166,7 @@ function M.createVoteState()
   if raw and raw ~= "" and getValidThemeIds()[raw:lower()] then
     defaultTheme = raw:lower()
   end
-  return VoteState.new(defaultTheme)
+  return VoteState.new(defaultTheme, pickOptions())
 end
 
 function M.applyPendingVotes(session)
@@ -146,6 +177,7 @@ function M.applyPendingVotes(session)
 
   local waiting = getWaitingVoteState(session.arenaId)
   cleanStaleVotesForArena(waiting, session.arenaId)
+  voteState.options = waiting.options
 
   for _, handle in ipairs(session.players()) do
     local theme = VoteState.getPlayerVote(waiting, handle)
@@ -203,33 +235,41 @@ local function getVotesFor(voteState, themeId)
   return 0
 end
 
-local function buildMenuItems()
-  local items = {}
-  local slotIndex = 0
+-- Slot of an option, with every row centered. Rows with an even amount leave the middle empty.
+local function getOptionSlot(index, total)
+  local row = math.ceil(index / MENU_COLUMNS)
+  local position = (index - 1) % MENU_COLUMNS
+  local inRow = math.min(MENU_COLUMNS, total - (row - 1) * MENU_COLUMNS)
+  local half = math.floor(inRow / 2)
+  local column = 4 - half + position
+  if inRow % 2 == 0 and position >= half then
+    column = column + 1
+  end
+  return row * 9 + column
+end
 
-  for _, theme in ipairs(getThemes()) do
-    if theme:match("%S") then
-      local themeId = toThemeId(theme)
-      local slot = MENU_SLOTS[math.min(slotIndex, #MENU_SLOTS - 1) + 1]
-      slotIndex = slotIndex + 1
-      items[#items + 1] = {
-        slot = slot,
-        material = "PAPER",
-        amount = 1,
-        name = "<aqua>" .. theme .. "</aqua>",
-        lore = {
-          "<gray>Vote for " .. theme .. "</gray>",
-          "<gray>Votes:</gray> <white>{votes_theme_" .. themeId .. "}</white>",
-          "<green>Click to vote</green>",
-        },
-        actions = { "MODULE;build_battle;vote theme " .. themeId },
-      }
-    end
+local function buildMenuItems(voteState)
+  local items = {}
+  local total = #voteState.options
+
+  for index, theme in ipairs(voteState.options) do
+    local themeId = toThemeId(theme)
+    items[#items + 1] = {
+      slot = getOptionSlot(index, total),
+      material = "PAPER",
+      amount = 1,
+      name = "<aqua>" .. theme .. "</aqua>",
+      lore = {
+        "<gray>Vote for " .. theme .. "</gray>",
+        "<gray>Votes:</gray> <white>{votes_theme_" .. themeId .. "}</white>",
+        "<green>Click to vote</green>",
+      },
+      actions = { "MODULE;build_battle;vote theme " .. themeId },
+    }
   end
 
-  local randomSlot = MENU_SLOTS[math.min(slotIndex, #MENU_SLOTS - 1) + 1]
   items[#items + 1] = {
-    slot = randomSlot,
+    slot = (math.ceil(total / MENU_COLUMNS) + 1) * 9 + 4,
     material = "ENDER_PEARL",
     amount = 1,
     name = "<light_purple>Random</light_purple>",
@@ -271,16 +311,14 @@ local function buildMenuPlaceholders(handle, voteState)
   return placeholders
 end
 
-local function buildBedrockMenu()
+local function buildBedrockMenu(voteState)
   local buttons = {}
-  for _, theme in ipairs(getThemes()) do
-    if theme:match("%S") then
-      local themeId = toThemeId(theme)
-      buttons[#buttons + 1] = {
-        text = "<aqua>" .. theme .. "</aqua> <dark_gray>({votes_theme_" .. themeId .. "})</dark_gray>",
-        actions = { "MODULE;build_battle;vote theme " .. themeId },
-      }
-    end
+  for _, theme in ipairs(voteState.options) do
+    local themeId = toThemeId(theme)
+    buttons[#buttons + 1] = {
+      text = "<aqua>" .. theme .. "</aqua> <dark_gray>({votes_theme_" .. themeId .. "})</dark_gray>",
+      actions = { "MODULE;build_battle;vote theme " .. themeId },
+    }
   end
   buttons[#buttons + 1] = {
     text = "<light_purple>Random</light_purple> <dark_gray>({votes_theme_random})</dark_gray>",
@@ -291,12 +329,12 @@ local function buildBedrockMenu()
 end
 
 local function openMenu(session, handle, voteState)
-  local items = buildMenuItems()
+  local items = buildMenuItems(voteState)
   local placeholders = buildMenuPlaceholders(handle, voteState)
   if session then
-    return session.menu.open(handle, MENU_TITLE, MENU_SIZE, items, placeholders, buildBedrockMenu())
+    return session.menu.open(handle, MENU_TITLE, MENU_SIZE, items, placeholders, buildBedrockMenu(voteState))
   end
-  return ba.menu.open(handle, MENU_TITLE, MENU_SIZE, items, placeholders, buildBedrockMenu())
+  return ba.menu.open(handle, MENU_TITLE, MENU_SIZE, items, placeholders, buildBedrockMenu(voteState))
 end
 
 function M.handleVoteCommand(session, handle, args)
@@ -321,7 +359,11 @@ function M.handleVoteCommand(session, handle, args)
     end
 
     local theme = args[3]:lower()
-    if not isThemeValid(theme) then
+    local voteState = session.state.voteState
+    if not voteState then
+      return true
+    end
+    if not isThemeValid(voteState, theme) then
       local invalid = session.config.translation(handle, "votes.messages.invalid")
       if invalid and invalid:match("%S") then
         session.messages.sendRaw(handle, invalid)
@@ -334,11 +376,6 @@ function M.handleVoteCommand(session, handle, args)
         local themeLabel = getThemeLabel(theme)
         session.messages.sendRaw(handle, (message:gsub("{theme}", function() return themeLabel end)))
       end
-      return true
-    end
-
-    local voteState = session.state.voteState
-    if not voteState then
       return true
     end
 
@@ -404,7 +441,7 @@ function M.handleVoteCommandWithoutContext(handle, args)
     end
 
     local theme = args[3]:lower()
-    if not isThemeValid(theme) then
+    if not isThemeValid(waiting, theme) then
       return true
     end
     if not hasThemePermission(nil, handle, theme) then
@@ -453,6 +490,9 @@ function M.handleVoteAction(handle, args)
   local phase = session.phase()
   if phase == "PLAYING" or phase == "ENDING" or phase == "FINISHED" then
     return false
+  end
+  if not session.state.voteState then
+    return M.handleVoteCommandWithoutContext(handle, args)
   end
 
   return M.handleVoteCommand(session, handle, args)

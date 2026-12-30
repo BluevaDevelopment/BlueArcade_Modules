@@ -8,9 +8,10 @@
 
 local M = {}
 
-function M.new(defaultTheme)
+function M.new(defaultTheme, options)
   return {
     defaultTheme = defaultTheme or "random",
+    options = options or {},
     themeVotes = {},
     playerVotes = {},
   }
