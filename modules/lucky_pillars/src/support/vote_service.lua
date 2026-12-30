@@ -50,7 +50,7 @@ local function getModifierLabel(session, handle, modifier)
   if not modifier then
     return ""
   end
-  local label = translate(session, nil, "votes.labels.modifiers." .. modifier)
+  local label = translate(session, handle, "votes.labels.modifiers." .. modifier)
   return label or modifier
 end
 
@@ -164,16 +164,14 @@ function M.broadcastVoteResults(session)
   end
 
   local modifier = VoteState.resolveWinner(voteState)
-  local modifierLabel = getModifierLabel(session, nil, modifier)
   local sourceKey = VoteState.hasVotes(voteState)
       and "votes.messages.selected.sources.popular"
       or "votes.messages.selected.sources.default"
-  local source = session.config.translation(nil, sourceKey)
-
-  local message = session.config.translation(nil, "votes.messages.selected.modifier")
-  if message and message ~= "" then
-    message = message:gsub("{modifier}", modifierLabel):gsub("{source}", source or "")
-    for _, handle in ipairs(session.players()) do
+  for _, handle in ipairs(session.players()) do
+    local message = session.config.translation(handle, "votes.messages.selected.modifier")
+    if message and message ~= "" then
+      message = message:gsub("{modifier}", getModifierLabel(session, handle, modifier))
+        :gsub("{source}", session.config.translation(handle, sourceKey) or "")
       session.messages.sendRaw(handle, message)
     end
   end
@@ -240,8 +238,8 @@ local function menuPlaceholders(session, handle, voteState)
     placeholders["{votes_modifier_" .. entry.id .. "}"] = tostring(voteState and VoteState.getVotes(voteState, entry.id) or 0)
   end
   local winner = voteState and VoteState.resolveWinner(voteState) or "none"
-  placeholders["{selected_modifier}"] = getModifierLabel(session, nil, winner)
-  placeholders["{player_vote_modifier}"] = getModifierLabel(session, nil,
+  placeholders["{selected_modifier}"] = getModifierLabel(session, handle, winner)
+  placeholders["{player_vote_modifier}"] = getModifierLabel(session, handle,
     voteState and VoteState.getPlayerVote(voteState, handle) or winner)
   return placeholders
 end
@@ -302,13 +300,13 @@ function M.handleVoteCommand(session, handle, args)
     voteCooldowns[handle] = os.clock()
 
     if previousVote ~= modifier then
-      local message = session.config.translation(handle, "votes.messages.broadcast")
-      if message and message ~= "" then
-        local voteCount = VoteState.getVotes(voteState, modifier)
-        message = message:gsub("{player}", session.player.name(handle))
-          :gsub("{modifier}", getModifierLabel(session, handle, modifier))
-          :gsub("{votes}", tostring(voteCount))
-        for _, p in ipairs(session.players()) do
+      local voteCount = VoteState.getVotes(voteState, modifier)
+      for _, p in ipairs(session.players()) do
+        local message = session.config.translation(p, "votes.messages.broadcast")
+        if message and message ~= "" then
+          message = message:gsub("{player}", session.player.name(handle))
+            :gsub("{modifier}", getModifierLabel(session, p, modifier))
+            :gsub("{votes}", tostring(voteCount))
           session.messages.sendRaw(p, message)
         end
       end
@@ -368,12 +366,12 @@ function M.handleVoteCommandWithoutContext(handle, args)
     VoteState.castVote(waiting, handle, modifier)
     voteCooldowns[handle] = os.clock()
     if previousVote ~= modifier then
-      local message = ba.config.translation(handle, "votes.messages.broadcast")
-      if message and message ~= "" then
-        message = message:gsub("{player}", ba.playerUtil.offlineName(handle) or "")
-          :gsub("{modifier}", getModifierLabel(nil, handle, modifier))
-          :gsub("{votes}", tostring(VoteState.getVotes(waiting, modifier)))
-        for _, target in ipairs(ba.playerUtil.playersInArena(arenaId)) do
+      for _, target in ipairs(ba.playerUtil.playersInArena(arenaId)) do
+        local message = ba.config.translation(target, "votes.messages.broadcast")
+        if message and message ~= "" then
+          message = message:gsub("{player}", ba.playerUtil.offlineName(handle) or "")
+            :gsub("{modifier}", getModifierLabel(nil, target, modifier))
+            :gsub("{votes}", tostring(VoteState.getVotes(waiting, modifier)))
           ba.messages.sendRaw(target, message)
         end
       end

@@ -52,22 +52,25 @@ local function isSpectator(session, handle)
   return false
 end
 
-local function randomMessage(session, path)
-  local messages = session.config.translationList(nil, path)
-  if #messages == 0 then return nil end
-  return messages[math.random(#messages)]
+-- Everyone gets the same entry of the list, each in their own language.
+local function broadcastRandom(session, path, placeholders)
+  local roll = math.random()
+  for _, handle in ipairs(session.players()) do
+    local messages = session.config.translationList(handle, path)
+    if #messages > 0 then
+      local message = messages[math.floor(roll * #messages) + 1]
+      for key, value in pairs(placeholders) do
+        message = message:gsub("{" .. key .. "}", function() return value end)
+      end
+      session.messages.sendRaw(handle, message)
+    end
+  end
 end
 
 function M.broadcastDeathMessage(session, victim)
   if isSpectator(session, victim) then return end
 
-  local message = randomMessage(session, "messages.deaths.generic")
-  if message == nil then return end
-
-  message = string.gsub(message, "{victim}", session.player.name(victim))
-  for _, handle in ipairs(session.players()) do
-    session.messages.sendRaw(handle, message)
-  end
+  broadcastRandom(session, "messages.deaths.generic", { victim = session.player.name(victim) })
 end
 
 function M.sendRoundStarting(session, round)
@@ -89,10 +92,11 @@ function M.sendRoundCollapsing(session)
   end
 end
 
-function M.sendPowerupCollected(session, collector, powerupPlainName)
-  local message = string.gsub(session.config.translation(collector, "messages.powerups.collected"), "{player}", session.player.name(collector))
-  message = string.gsub(message, "{powerup}", powerupPlainName)
+function M.sendPowerupCollected(session, collector, powerupType)
+  local collectorName = session.player.name(collector)
   for _, handle in ipairs(session.players()) do
+    local message = string.gsub(session.config.translation(handle, "messages.powerups.collected"), "{player}", collectorName)
+    message = string.gsub(message, "{powerup}", session.config.translation(handle, "powerup_names." .. powerupType) or powerupType)
     session.messages.sendRaw(handle, message)
   end
 end

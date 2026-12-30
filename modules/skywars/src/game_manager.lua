@@ -237,12 +237,11 @@ local function loadScheduledEvents(session)
 end
 
 local function broadcastEventMessage(session, path)
-  local message = session.config.translation(nil, path)
-  if not message or message == "" then
-    return
-  end
   for _, handle in ipairs(session.players()) do
-    session.messages.sendRaw(handle, message)
+    local message = session.config.translation(handle, path)
+    if message and message ~= "" then
+      session.messages.sendRaw(handle, message)
+    end
   end
 end
 

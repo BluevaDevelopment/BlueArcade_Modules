@@ -256,14 +256,13 @@ local function broadcastResultForCategory(session, voteState, category, messageK
   local sourceKey = VoteState.hasVotes(voteState, category)
     and "votes.messages.selected.sources.popular"
     or "votes.messages.selected.sources.default"
-  local source = session.config.translation(nil, sourceKey)
-  local message = session.config.translation(nil, messageKey)
-  if not message or message == "" then
-    return
-  end
-  message = message:gsub("{option}", getOptionLabel(session, nil, category, option):upper()):gsub("{source}", source or "")
   for _, handle in ipairs(session.players()) do
-    session.messages.sendRaw(handle, message)
+    local message = session.config.translation(handle, messageKey)
+    if message and message ~= "" then
+      message = message:gsub("{option}", getOptionLabel(session, handle, category, option):upper())
+        :gsub("{source}", session.config.translation(handle, sourceKey) or "")
+      session.messages.sendRaw(handle, message)
+    end
   end
 end
 
@@ -373,8 +372,8 @@ local function legacyPlaceholders(handle, voteState)
       winner = M.defaultOption(category)
     end
     local vote = voteState and (VoteState.getPlayerVote(voteState, handle, category) or VoteState.resolveWinner(voteState, category))
-    local label = getOptionLabel(nil, nil, category, vote or M.defaultOption(category))
-    placeholders["{selected_" .. category .. "}"] = getOptionLabel(nil, nil, category, winner)
+    local label = getOptionLabel(nil, handle, category, vote or M.defaultOption(category))
+    placeholders["{selected_" .. category .. "}"] = getOptionLabel(nil, handle, category, winner)
     placeholders["{player_vote_" .. category .. "}"] = label ~= "" and label or "-"
     for option in pairs(options) do
       local count = voteState and VoteState.getVotes(voteState, category, option) or 0
@@ -552,10 +551,10 @@ local function sendVoteMessage(session, handle, path, category, option)
     return
   end
   if category then
-    message = message:gsub("{category}", getCategoryLabel(session, nil, category))
+    message = message:gsub("{category}", getCategoryLabel(session, handle, category))
   end
   if option then
-    message = message:gsub("{option}", getOptionLabel(session, nil, category, option))
+    message = message:gsub("{option}", getOptionLabel(session, handle, category, option))
   end
   if session then
     session.messages.sendRaw(handle, message)
@@ -612,14 +611,14 @@ function M.handleVoteCommand(session, handle, args)
     voteCooldowns[handle] = os.clock()
 
     if previousVote ~= option then
-      local message = session.config.translation(handle, "votes.messages.broadcast")
-      if message and message ~= "" then
-        local voteCount = VoteState.getVotes(voteState, category, option)
-        message = message:gsub("{player}", session.player.name(handle))
-          :gsub("{category}", getCategoryLabel(session, nil, category))
-          :gsub("{option}", getOptionLabel(session, nil, category, option))
-          :gsub("{votes}", tostring(voteCount))
-        for _, p in ipairs(session.players()) do
+      local voteCount = VoteState.getVotes(voteState, category, option)
+      for _, p in ipairs(session.players()) do
+        local message = session.config.translation(p, "votes.messages.broadcast")
+        if message and message ~= "" then
+          message = message:gsub("{player}", session.player.name(handle))
+            :gsub("{category}", getCategoryLabel(session, p, category))
+            :gsub("{option}", getOptionLabel(session, p, category, option))
+            :gsub("{votes}", tostring(voteCount))
           session.messages.sendRaw(p, message)
         end
       end
@@ -632,19 +631,17 @@ function M.handleVoteCommand(session, handle, args)
 end
 
 local function broadcastWaitingVote(handle, arenaId, category, option, state)
-  local message = ba.config.translation(handle, "votes.messages.broadcast")
-  if not message or message == "" then
-    return
-  end
   local values = {
     player = ba.playerUtil.offlineName(handle) or "",
-    category = getCategoryLabel(nil, nil, category),
-    option = getOptionLabel(nil, nil, category, option),
     votes = tostring(VoteState.getVotes(state, category, option)),
   }
-  message = message:gsub("{(%a+)}", values)
   for _, other in ipairs(ba.playerUtil.playersInArena(arenaId)) do
-    ba.messages.sendRaw(other, message)
+    local message = ba.config.translation(other, "votes.messages.broadcast")
+    if message and message ~= "" then
+      values.category = getCategoryLabel(nil, other, category)
+      values.option = getOptionLabel(nil, other, category, option)
+      ba.messages.sendRaw(other, (message:gsub("{(%a+)}", values)))
+    end
   end
 end
 

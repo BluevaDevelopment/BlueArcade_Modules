@@ -345,10 +345,10 @@ local function purchaseUpgrade(session, handle, upgrade)
     applyAction(session, team, action)
   end
 
-  local msg = session.config.translation(handle, "messages.upgrade.purchased")
-  if msg then
-    msg = msg:gsub("{player}", session.player.name(handle)):gsub("{upgrade}", upgrade.name):gsub("{tier}", tostring(currentTier + 1))
-    for _, memberHandle in ipairs(session.players()) do
+  for _, memberHandle in ipairs(session.players()) do
+    local msg = session.config.translation(memberHandle, "messages.upgrade.purchased")
+    if msg then
+      msg = msg:gsub("{player}", session.player.name(handle)):gsub("{upgrade}", upgrade.name):gsub("{tier}", tostring(currentTier + 1))
       local pTeam = session.teams.forPlayer(memberHandle)
       if pTeam and pTeam.id:lower() == teamId then
         session.messages.sendRaw(memberHandle, msg)

@@ -534,8 +534,7 @@ function M.handlePowerupPickup(session, handle, location)
   if powerupType == nil then return end
 
   statsService.recordPowerupUsed(session, handle)
-  local plainName = powerupService.plainName(powerupType)
-  messagingService.sendPowerupCollected(session, handle, plainName)
+  messagingService.sendPowerupCollected(session, handle, powerupType)
 end
 
 function M.isPowerupBlock(session, location)

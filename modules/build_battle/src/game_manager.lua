@@ -113,14 +113,10 @@ local function updateScoreboard(session)
 end
 
 local function broadcastTimeMessage(session, path, seconds)
-  local template = session.config.translation(nil, path)
-  if not template or template == "" then
-    return
-  end
-  local message = template:gsub("{time}", tostring(seconds))
   for _, handle in ipairs(session.players()) do
-    if session.player.isOnline(handle) then
-      session.messages.sendRaw(handle, message)
+    local template = session.player.isOnline(handle) and session.config.translation(handle, path)
+    if template and template ~= "" then
+      session.messages.sendRaw(handle, (template:gsub("{time}", tostring(seconds))))
     end
   end
 end

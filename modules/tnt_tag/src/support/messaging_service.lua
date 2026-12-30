@@ -38,9 +38,9 @@ function M.sendCountdownFinish(session)
 end
 
 function M.broadcastTaggedHolder(session, newHolder)
-  local broadcast = (string.gsub(session.config.translation(newHolder, "messages.player_has_the_tnt"), "{player}", session.player.name(newHolder)))
+  local name = session.player.name(newHolder)
   for _, handle in ipairs(session.players()) do
-    session.messages.sendRaw(handle, broadcast)
+    session.messages.sendRaw(handle, (string.gsub(session.config.translation(handle, "messages.player_has_the_tnt"), "{player}", name)))
   end
 end
 

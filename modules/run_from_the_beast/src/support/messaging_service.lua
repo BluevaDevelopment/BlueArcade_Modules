@@ -79,15 +79,12 @@ function M.sendOutcomeMessage(session, multilinePath, fallbackPath, placeholders
 end
 
 function M.sendVictoryTitles(session, basePath, placeholders)
-  local rawTitle = session.config.translation(nil, basePath .. ".title")
-  local rawSubtitle = session.config.translation(nil, basePath .. ".subtitle")
-  if (not rawTitle or rawTitle == "") and (not rawSubtitle or rawSubtitle == "") then
-    return
-  end
-  local title = applyPlaceholders(rawTitle, placeholders) or ""
-  local subtitle = applyPlaceholders(rawSubtitle, placeholders) or ""
   for _, handle in ipairs(session.players()) do
-    session.titles.sendRaw(handle, title, subtitle, 0, 60, 20)
+    local title = applyPlaceholders(session.config.translation(handle, basePath .. ".title"), placeholders) or ""
+    local subtitle = applyPlaceholders(session.config.translation(handle, basePath .. ".subtitle"), placeholders) or ""
+    if title ~= "" or subtitle ~= "" then
+      session.titles.sendRaw(handle, title, subtitle, 0, 60, 20)
+    end
   end
 end
 
@@ -97,25 +94,26 @@ function M.showFinalScoreboard(session, path, placeholders)
   end
 end
 
-function M.broadcastBeastKill(session, victim, beast)
-  local messages = session.config.translationList(nil, "messages.deaths.killed_by_beast")
-  if #messages == 0 then
-    return
-  end
-  local message = messages[math.random(#messages)]
-    :gsub("{victim}", session.player.name(victim))
-    :gsub("{beast}", session.player.name(beast))
+-- Everyone gets the same entry of the list, each in their own language.
+function M.broadcastRandom(session, path, placeholders)
+  local roll = math.random()
   for _, handle in ipairs(session.players()) do
-    session.messages.sendRaw(handle, message)
+    local messages = session.config.translationList(handle, path)
+    if #messages > 0 then
+      local message = messages[math.floor(roll * #messages) + 1]
+      for key, value in pairs(placeholders) do
+        message = message:gsub("{" .. key .. "}", function() return value end)
+      end
+      session.messages.sendRaw(handle, message)
+    end
   end
 end
 
-function M.getRandomMessage(session, path)
-  local messages = session.config.translationList(nil, path)
-  if #messages == 0 then
-    return nil
-  end
-  return messages[math.random(#messages)]
+function M.broadcastBeastKill(session, victim, beast)
+  M.broadcastRandom(session, "messages.deaths.killed_by_beast", {
+    victim = session.player.name(victim),
+    beast = session.player.name(beast),
+  })
 end
 
 return M

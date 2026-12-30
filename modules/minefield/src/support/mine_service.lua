@@ -172,7 +172,7 @@ function M.handleMineTrigger(session, handle, plateLocation)
     session.player.setVelocity(handle, -direction.x * backwardForce, verticalForce, -direction.z * backwardForce)
   end
 
-  local message = messageService.getMineTriggeredMessage(session)
+  local message = messageService.getMineTriggeredMessage(session, handle)
   if message ~= nil then
     session.messages.sendRaw(handle, message)
   end

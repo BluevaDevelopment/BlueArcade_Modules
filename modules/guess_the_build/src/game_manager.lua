@@ -70,13 +70,11 @@ local function showScoreboard(session)
 end
 
 local function broadcastTimeMessage(session, path, seconds)
-  local template = session.config.translation(nil, path)
-  if not template or template == "" then
-    return
-  end
-  local message = template:gsub("{time}", tostring(seconds))
   for _, handle in ipairs(session.players()) do
-    session.messages.sendRaw(handle, message)
+    local template = session.config.translation(handle, path)
+    if template and template ~= "" then
+      session.messages.sendRaw(handle, (template:gsub("{time}", tostring(seconds))))
+    end
   end
 end
 
@@ -256,10 +254,10 @@ function M.handleCorrectGuess(session, guesserHandle)
   session.state.playerPoints[guesserHandle] = (session.state.playerPoints[guesserHandle] or 0) + totalPoints
   table.insert(session.state.whoGuessed, guesserHandle)
 
-  local broadcast = session.config.translation(guesserHandle, "game.correct_guess_broadcast")
-  if broadcast then
-    broadcast = broadcast:gsub("{player}", session.player.name(guesserHandle))
-    for _, handle in ipairs(session.players()) do
+  for _, handle in ipairs(session.players()) do
+    local broadcast = session.config.translation(handle, "game.correct_guess_broadcast")
+    if broadcast then
+      broadcast = broadcast:gsub("{player}", session.player.name(guesserHandle))
       session.messages.sendRaw(handle, broadcast)
     end
   end

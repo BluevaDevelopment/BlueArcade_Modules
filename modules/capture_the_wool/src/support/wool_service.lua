@@ -400,12 +400,12 @@ function M.handleWoolPickup(session, playerHandle, x, y, z)
       session.state.woolCarriers[def.key] = playerHandle
       spawnCarrierHologram(session, def, playerHandle)
 
-      local message = session.config.translation(playerHandle, "messages.wool.picked_up")
-      if message then
-        message = message:gsub("{player}", session.player.name(playerHandle))
-          :gsub("{team}", resolveTeamReference(session, def.ownerTeamId))
-          :gsub("{wool}", def.woolId)
-        for _, p in ipairs(session.players()) do
+      for _, p in ipairs(session.players()) do
+        local message = session.config.translation(p, "messages.wool.picked_up")
+        if message then
+          message = message:gsub("{player}", session.player.name(playerHandle))
+            :gsub("{team}", resolveTeamReference(session, def.ownerTeamId))
+            :gsub("{wool}", def.woolId)
           session.messages.sendRaw(p, message)
         end
       end
@@ -492,12 +492,12 @@ function M.handleWoolCapture(session, playerHandle, x, y, z, placedMaterial)
 
       removeCarrierHologram(session, def.key)
 
-      local message = session.config.translation(playerHandle, "messages.wool.captured")
-      if message then
-        message = message:gsub("{player}", session.player.name(playerHandle))
-          :gsub("{team}", resolveTeamReference(session, def.ownerTeamId))
-          :gsub("{wool}", def.woolId)
-        for _, p in ipairs(session.players()) do
+      for _, p in ipairs(session.players()) do
+        local message = session.config.translation(p, "messages.wool.captured")
+        if message then
+          message = message:gsub("{player}", session.player.name(playerHandle))
+            :gsub("{team}", resolveTeamReference(session, def.ownerTeamId))
+            :gsub("{wool}", def.woolId)
           session.messages.sendRaw(p, message)
         end
       end
@@ -527,10 +527,10 @@ function M.handlePlayerDeath(session, playerHandle)
   end
 
   if lostWool then
-    local message = session.config.translation(playerHandle, "messages.wool.dropped")
-    if message then
-      message = message:gsub("{player}", session.player.name(playerHandle))
-      for _, p in ipairs(session.players()) do
+    for _, p in ipairs(session.players()) do
+      local message = session.config.translation(p, "messages.wool.dropped")
+      if message then
+        message = message:gsub("{player}", session.player.name(playerHandle))
         session.messages.sendRaw(p, message)
       end
     end

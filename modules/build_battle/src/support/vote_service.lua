@@ -185,12 +185,10 @@ function M.broadcastVoteResults(session)
   local sourceKey = VoteState.hasVotes(voteState)
       and "votes.messages.selected.sources.popular"
       or "votes.messages.selected.sources.default"
-  local source = session.config.translation(nil, sourceKey)
-
-  local message = session.config.translation(nil, "votes.messages.selected.theme")
-  if message and message:match("%S") then
-    message = message:gsub("{theme}", function() return themeLabel end):gsub("{source}", function() return source or "" end)
-    for _, handle in ipairs(session.players()) do
+  for _, handle in ipairs(session.players()) do
+    local message = session.config.translation(handle, "votes.messages.selected.theme")
+    if message and message:match("%S") then
+      message = message:gsub("{theme}", function() return themeLabel end):gsub("{source}", function() return session.config.translation(handle, sourceKey) or "" end)
       if session.player.isOnline(handle) then
         session.messages.sendRaw(handle, message)
       end
@@ -358,14 +356,14 @@ function M.handleVoteCommand(session, handle, args)
     voteCooldowns[handle] = os.time()
 
     if previousVote ~= theme then
-      local message = session.config.translation(handle, "votes.messages.broadcast")
-      if message and message:match("%S") then
-        local voteCount = VoteState.getVotes(voteState, theme)
-        local themeLabel = getThemeLabel(theme)
-        message = message:gsub("{player}", function() return session.player.name(handle) end)
-          :gsub("{theme}", function() return themeLabel end)
-          :gsub("{votes}", tostring(voteCount))
-        for _, p in ipairs(session.players()) do
+      local voteCount = VoteState.getVotes(voteState, theme)
+      local themeLabel = getThemeLabel(theme)
+      for _, p in ipairs(session.players()) do
+        local message = session.config.translation(p, "votes.messages.broadcast")
+        if message and message:match("%S") then
+          message = message:gsub("{player}", function() return session.player.name(handle) end)
+            :gsub("{theme}", function() return themeLabel end)
+            :gsub("{votes}", tostring(voteCount))
           if session.player.isOnline(p) then
             session.messages.sendRaw(p, message)
           end
@@ -428,13 +426,13 @@ function M.handleVoteCommandWithoutContext(handle, args)
     voteCooldowns[handle] = os.time()
 
     if previousVote ~= theme then
-      local message = ba.config.translation(handle, "votes.messages.broadcast")
-      if message and message:match("%S") then
-        local themeLabel = getThemeLabel(theme)
-        message = message:gsub("{player}", function() return ba.playerUtil.offlineName(handle) or "" end)
-          :gsub("{theme}", function() return themeLabel end)
-          :gsub("{votes}", tostring(VoteState.getVotes(waiting, theme)))
-        for _, p in ipairs(ba.playerUtil.playersInArena(arenaId)) do
+      local themeLabel = getThemeLabel(theme)
+      for _, p in ipairs(ba.playerUtil.playersInArena(arenaId)) do
+        local message = ba.config.translation(p, "votes.messages.broadcast")
+        if message and message:match("%S") then
+          message = message:gsub("{player}", function() return ba.playerUtil.offlineName(handle) or "" end)
+            :gsub("{theme}", function() return themeLabel end)
+            :gsub("{votes}", tostring(VoteState.getVotes(waiting, theme)))
           ba.messages.sendRaw(p, message)
         end
       end

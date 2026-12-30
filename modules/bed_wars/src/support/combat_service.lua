@@ -15,12 +15,19 @@ local RESOURCE_MATERIALS = { "IRON_INGOT", "GOLD_INGOT", "DIAMOND", "EMERALD" }
 
 local M = {}
 
-local function getRandomMessage(session, handle, path)
-  local messages = session.config.translationList(handle, path)
-  if #messages == 0 then
-    return nil
+-- Everyone gets the same entry of the list, each in their own language.
+local function broadcastRandom(session, path, placeholders)
+  local roll = math.random()
+  for _, handle in ipairs(session.players()) do
+    local messages = session.config.translationList(handle, path)
+    if #messages > 0 then
+      local message = messages[math.floor(roll * #messages) + 1]
+      for key, value in pairs(placeholders) do
+        message = message:gsub("{" .. key .. "}", function() return value end)
+      end
+      session.messages.sendRaw(handle, message)
+    end
   end
-  return messages[math.random(#messages)]
 end
 
 local function isSpectator(session, handle)
@@ -34,18 +41,14 @@ local function broadcastMessage(session, victimHandle, killerHandle, killedPath,
   if isSpectator(session, victimHandle) then return end
 
   local path = killerHandle and killedPath or genericPath
-  local message = getRandomMessage(session, victimHandle, path)
-  if not message and killedPath == "messages.deaths.final_kill" then
+  if killedPath == "messages.deaths.final_kill" and #session.config.translationList(victimHandle, path) == 0 then
     return broadcastMessage(session, victimHandle, killerHandle, "messages.deaths.killed_by_player", "messages.deaths.generic")
   end
-  if not message then return end
 
-  message = message:gsub("{victim}", session.player.name(victimHandle))
-  message = message:gsub("{killer}", killerHandle and session.player.name(killerHandle) or "")
-
-  for _, handle in ipairs(session.players()) do
-    session.messages.sendRaw(handle, message)
-  end
+  broadcastRandom(session, path, {
+    victim = session.player.name(victimHandle),
+    killer = killerHandle and session.player.name(killerHandle) or "",
+  })
 end
 
 local function sendDeathTitle(session, targetHandle, killed)

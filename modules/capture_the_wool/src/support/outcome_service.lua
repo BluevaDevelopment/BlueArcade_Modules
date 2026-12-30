@@ -78,28 +78,24 @@ local function getCapturableWoolsForTeam(session, teamId, teamIndex)
   return result
 end
 
-local function resolvePlayerName(session, playerId)
+local function resolvePlayerName(session, handle, playerId)
   if not playerId then
-    return session.config.translation(nil, "messages.winner_board.unknown_player") or "Unknown"
+    return session.config.translation(handle, "messages.winner_board.unknown_player") or "Unknown"
   end
   local name = session.player.name(playerId) or ba.playerUtil.offlineName(playerId)
   if name then
     return name
   end
-  return session.config.translation(nil, "messages.winner_board.unknown_player") or "Unknown"
+  return session.config.translation(handle, "messages.winner_board.unknown_player") or "Unknown"
 end
 
-local function sendWinnerOutcomeMessage(session, winningTeamId, placeholders)
-  if not session.teams.isEnabled() then
-    return
-  end
-
-  local separator = session.config.translation(nil, "messages.winner_board.separator") or ""
-  local title = session.config.translation(nil, "messages.winner_board.title") or ""
-  local teamCapturesTemplate = session.config.translation(nil, "messages.winner_board.team_title") or ""
-  local missingText = session.config.translation(nil, "messages.winner_board.missing_text") or ""
-  local linePrefix = session.config.translation(nil, "messages.winner_board.line_prefix") or ""
-  local lineGap = session.config.translation(nil, "messages.winner_board.entry_gap") or ""
+local function sendWinnerBoard(session, handle, placeholders)
+  local separator = session.config.translation(handle, "messages.winner_board.separator") or ""
+  local title = session.config.translation(handle, "messages.winner_board.title") or ""
+  local teamCapturesTemplate = session.config.translation(handle, "messages.winner_board.team_title") or ""
+  local missingText = session.config.translation(handle, "messages.winner_board.missing_text") or ""
+  local linePrefix = session.config.translation(handle, "messages.winner_board.line_prefix") or ""
+  local lineGap = session.config.translation(handle, "messages.winner_board.entry_gap") or ""
   local entriesPerLine = math.max(1, session.config.getInt("messages.winner_board.entries_per_line", 2))
 
   local lines = {}
@@ -128,7 +124,7 @@ local function sendWinnerOutcomeMessage(session, winningTeamId, placeholders)
           local state = woolService.getWoolState(session, def.key)
           local capturerId = session.state.woolCapturers[def.key]
           if state == "CAPTURED" and capturerId then
-            formattedEntries[#formattedEntries + 1] = formatCapturedEntry(woolColor, resolvePlayerName(session, capturerId))
+            formattedEntries[#formattedEntries + 1] = formatCapturedEntry(woolColor, resolvePlayerName(session, handle, capturerId))
           else
             formattedEntries[#formattedEntries + 1] = formatMissingEntry(woolColor, missingText)
           end
@@ -153,10 +149,16 @@ local function sendWinnerOutcomeMessage(session, winningTeamId, placeholders)
   lines[#lines + 1] = separator
 
   for _, line in ipairs(lines) do
-    local processed = applyPlaceholders(line, placeholders)
-    for _, handle in ipairs(session.players()) do
-      session.messages.sendRaw(handle, processed)
-    end
+    session.messages.sendRaw(handle, applyPlaceholders(line, placeholders))
+  end
+end
+
+local function sendWinnerOutcomeMessage(session, placeholders)
+  if not session.teams.isEnabled() then
+    return
+  end
+  for _, handle in ipairs(session.players()) do
+    sendWinnerBoard(session, handle, placeholders)
   end
 end
 
@@ -190,7 +192,7 @@ local function showFinalScoreboard(session, gameManager, winningTeamId)
   placeholders.winning_objectives = tostring(woolService.getTeamObjectiveCount(session, winningTeamId))
   populateTopKillsPlaceholders(session, gameManager, placeholders)
 
-  sendWinnerOutcomeMessage(session, winningTeamId, placeholders)
+  sendWinnerOutcomeMessage(session, placeholders)
 
   for _, handle in ipairs(session.players()) do
     local finalPlaceholders = {}

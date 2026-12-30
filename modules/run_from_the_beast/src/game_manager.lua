@@ -316,14 +316,7 @@ end
 
 local function broadcastOutOfBoundsMessage(session, victim, deathBlock)
   local path = deathBlock and "messages.deaths.death_block" or "messages.deaths.void"
-  local message = messagingService.getRandomMessage(session, path)
-  if not message then
-    return
-  end
-  message = message:gsub("{player}", session.player.name(victim))
-  for _, handle in ipairs(session.players()) do
-    session.messages.sendRaw(handle, message)
-  end
+  messagingService.broadcastRandom(session, path, { player = session.player.name(victim) })
 end
 
 local function resolveVoidFallAction(session, player)

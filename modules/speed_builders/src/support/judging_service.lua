@@ -96,11 +96,10 @@ local function eliminatePlayer(session, state, handle, score)
     session.titles.sendRaw(handle, title, (subtitle:gsub("{score}", formatScore(score))), 0, 30, 10)
   end
 
-  local broadcast = session.config.translation(handle, "messages.elimination.broadcast")
-  if broadcast then
-    local text = (broadcast:gsub("{player}", session.player.name(handle)):gsub("{score}", formatScore(score)))
-    for _, viewer in ipairs(session.players()) do
-      session.messages.sendRaw(viewer, text)
+  for _, viewer in ipairs(session.players()) do
+    local broadcast = session.config.translation(viewer, "messages.elimination.broadcast")
+    if broadcast then
+      session.messages.sendRaw(viewer, (broadcast:gsub("{player}", session.player.name(handle)):gsub("{score}", formatScore(score))))
     end
   end
 end

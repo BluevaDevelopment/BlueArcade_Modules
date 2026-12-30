@@ -19,12 +19,6 @@ local function formatTime(seconds)
   return string.format("%02d:%02d", math.floor(seconds / 60), seconds % 60)
 end
 
-local function randomMessage(session, path)
-  local messages = session.config.translationList(nil, path)
-  if #messages == 0 then return nil end
-  return messages[math.random(#messages)]
-end
-
 local function distanceToFinish(session, handle)
   local finishMin = session.dataAccess.getGameLocation("game.finish_line.bounds.min")
   local finishMax = session.dataAccess.getGameLocation("game.finish_line.bounds.max")
@@ -140,13 +134,11 @@ function M.playFinishSound(session, handle)
 end
 
 function M.handlePlayerDeath(session, handle, reasonPath)
-  local message = randomMessage(session, reasonPath)
-  messagingService.broadcastDeathMessage(session, handle, message)
+  messagingService.broadcastDeathMessage(session, handle, reasonPath)
 end
 
 function M.broadcastFinish(session, handle, position)
-  local message = randomMessage(session, "messages.finish.crossed")
-  messagingService.broadcastFinish(session, handle, position, message)
+  messagingService.broadcastFinish(session, handle, position)
 end
 
 function M.handleWallCollision(session, handle)

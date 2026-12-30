@@ -45,10 +45,19 @@ function M.sendCountdownFinish(session)
   end
 end
 
-local function randomMessage(session, path)
-  local messages = session.config.translationList(nil, path)
-  if #messages == 0 then return nil end
-  return messages[math.random(#messages)]
+-- Everyone gets the same entry of the list, each in their own language.
+local function broadcastRandom(session, path, placeholders)
+  local roll = math.random()
+  for _, handle in ipairs(session.players()) do
+    local messages = session.config.translationList(handle, path)
+    if #messages > 0 then
+      local message = messages[math.floor(roll * #messages) + 1]
+      for key, value in pairs(placeholders) do
+        message = message:gsub("{" .. key .. "}", function() return value end)
+      end
+      session.messages.sendRaw(handle, message)
+    end
+  end
 end
 
 function M.broadcastDeathMessage(session, victim, killer)
@@ -60,15 +69,7 @@ function M.broadcastDeathMessage(session, victim, killer)
 
   local path = "messages.deaths.generic"
   if killer ~= nil then path = "messages.deaths.killed_by_player" end
-  local message = randomMessage(session, path)
-  if message == nil then return end
-
-  message = string.gsub(message, "{victim}", session.player.name(victim))
-  message = string.gsub(message, "{killer}", killer ~= nil and session.player.name(killer) or "")
-
-  for _, handle in ipairs(session.players()) do
-    session.messages.sendRaw(handle, message)
-  end
+  broadcastRandom(session, path, { victim = session.player.name(victim), killer = killer ~= nil and session.player.name(killer) or "" })
 end
 
 function M.sendYouDiedTitle(session, handle)

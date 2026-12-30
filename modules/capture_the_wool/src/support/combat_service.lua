@@ -12,27 +12,24 @@ local loadoutService = require("support.loadout_service")
 
 local M = {}
 
-local function getRandomMessage(session, handle, path)
-  local messages = session.config.translationList(handle, path)
-  if #messages == 0 then
-    return nil
+-- Everyone gets the same entry of the list, each in their own language.
+local function broadcastRandom(session, path, placeholders)
+  local roll = math.random()
+  for _, handle in ipairs(session.players()) do
+    local messages = session.config.translationList(handle, path)
+    if #messages > 0 then
+      local message = messages[math.floor(roll * #messages) + 1]
+      for key, value in pairs(placeholders) do
+        message = message:gsub("{" .. key .. "}", function() return value end)
+      end
+      session.messages.sendRaw(handle, message)
+    end
   end
-  return messages[math.random(#messages)]
 end
 
 local function broadcastDeathMessage(session, victimHandle, killerHandle)
   local path = killerHandle and "messages.deaths.killed_by_player" or "messages.deaths.generic"
-  local message = getRandomMessage(session, nil, path)
-  if not message then
-    return
-  end
-
-  message = message:gsub("{victim}", session.player.name(victimHandle))
-  message = message:gsub("{killer}", killerHandle and session.player.name(killerHandle) or "")
-
-  for _, handle in ipairs(session.players()) do
-    session.messages.sendRaw(handle, message)
-  end
+  broadcastRandom(session, path, { victim = session.player.name(victimHandle), killer = killerHandle and session.player.name(killerHandle) or "" })
 end
 
 local function sendDeathTitle(session, targetHandle, killed)

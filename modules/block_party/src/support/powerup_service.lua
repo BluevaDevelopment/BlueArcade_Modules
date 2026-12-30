@@ -24,10 +24,6 @@ local function randomType()
   return POWERUP_TYPES[math.random(#POWERUP_TYPES)]
 end
 
-local function plainName(powerupType)
-  return powerupType:lower():gsub("_", " ")
-end
-
 local function schedulePowerupParticles(session, x, y, z)
   local taskId = "arena_" .. session.arenaId .. "_block_party_powerup_particles_" .. x .. "_" .. y .. "_" .. z
   session.scheduler.runTimer(taskId, function()
@@ -250,10 +246,6 @@ function M.handlePowerupPickup(session, handle, location)
   M.applyPowerupEffect(session, handle, instance.type)
 
   return instance.type
-end
-
-function M.plainName(powerupType)
-  return plainName(powerupType)
 end
 
 return M
