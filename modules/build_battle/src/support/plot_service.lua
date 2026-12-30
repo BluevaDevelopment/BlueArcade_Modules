@@ -104,26 +104,6 @@ function M.regeneratePlotFloors(session)
   end
 end
 
-function M.clearPlots(session)
-  for _, plot in ipairs(session.state.plots) do
-    if plot.min and plot.max then
-      local minX = math.min(math.floor(plot.min.x), math.floor(plot.max.x))
-      local maxX = math.max(math.floor(plot.min.x), math.floor(plot.max.x))
-      local minY = math.min(math.floor(plot.min.y), math.floor(plot.max.y))
-      local maxY = math.max(math.floor(plot.min.y), math.floor(plot.max.y))
-      local minZ = math.min(math.floor(plot.min.z), math.floor(plot.max.z))
-      local maxZ = math.max(math.floor(plot.min.z), math.floor(plot.max.z))
-      for x = minX, maxX do
-        for y = minY, maxY do
-          for z = minZ, maxZ do
-            session.world.setBlockType(x, y, z, "AIR")
-          end
-        end
-      end
-    end
-  end
-end
-
 function M.teleportToPlot(session, handle)
   local plot = session.state.playerPlotSpawn[handle]
   if not plot then

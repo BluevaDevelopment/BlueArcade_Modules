@@ -285,8 +285,6 @@ end
 function M.finishGame(session)
   session.scheduler.cancelArenaTasks()
 
-  plotService.clearPlots(session)
-  plotService.regeneratePlotFloors(session)
   session.state.plotParticles = {}
 
   resetWorldDefaults(session)

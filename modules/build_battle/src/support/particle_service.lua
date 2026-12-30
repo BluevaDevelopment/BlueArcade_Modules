@@ -127,12 +127,12 @@ local function placeParticle(session, handle, effect)
   local limit = session.config.getInt("particles.limit", 25)
   local particles = session.state.plotParticles[handle] or {}
   if #particles >= limit then
-    sendMessage(session, handle, "options.messages.particle_limit_reached")
+    sendMessage(session, handle, "options.particle.limit_reached")
     return
   end
   particles[#particles + 1] = { location = session.player.location(handle), effect = effect:upper() }
   session.state.plotParticles[handle] = particles
-  sendMessage(session, handle, "options.messages.particle_added")
+  sendMessage(session, handle, "options.particle.added")
 end
 
 local function removeParticle(session, handle, index)
@@ -141,7 +141,7 @@ local function removeParticle(session, handle, index)
     return
   end
   table.remove(particles, index + 1)
-  sendMessage(session, handle, "options.messages.particle_removed")
+  sendMessage(session, handle, "options.particle.removed")
 end
 
 -- args[1] is always "particle" (dispatched by options_service.handleModuleAction).
