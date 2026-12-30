@@ -1,13 +1,18 @@
-name: Build changed modules
+name: Build and publish modules
 
 on:
   push:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      module:
+        description: Module to build, or "all"
+        required: true
 
 jobs:
   detect:
+    if: ${{ github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[CI-SKIP]') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -23,9 +28,18 @@ jobs:
       - name: Find which modules changed
         id: changed
         shell: bash
+        env:
+          MODULE: ${{ inputs.module }}
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            LIST=$(ls modules)
+            if [ "$MODULE" = "all" ]; then
+              LIST=$(ls modules)
+            elif [[ "$MODULE" =~ ^[a-z0-9_]+$ ]] && [ -d "modules/$MODULE" ]; then
+              LIST="$MODULE"
+            else
+              echo "Unknown module: $MODULE"
+              exit 1
+            fi
           else
             BEFORE="${{ github.event.before }}"
             if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
@@ -39,7 +53,8 @@ jobs:
           JSON="["
           FIRST=1
           while IFS= read -r name; do
-            [ -z "$name" ] && continue
+            # Skips blank lines and modules that were removed
+            [ -f "modules/$name/module.toml" ] || continue
             if [ "$FIRST" = "1" ]; then FIRST=0; else JSON="$JSON,"; fi
             JSON="$JSON\"$name\""
           done <<< "$LIST"
@@ -91,12 +106,19 @@ jobs:
     timeout-minutes: 20
     strategy:
       fail-fast: false
+      max-parallel: 6
       matrix:
         module: ${{ fromJson(needs.detect.outputs.modules) }}
+
+    env:
+      BLUEVA_UPDATE_URL: "https://blueva.net/api/v2/resources/update"
+      BLUEVA_CHANNEL_ID: "minecraft"
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
 
       - name: Resolve build version
         id: version
@@ -128,6 +150,29 @@ jobs:
         run: java -jar bacli/bacli-*.jar test modules/${{ matrix.module }}
 
       - name: Build module
-        run: java -jar bacli/bacli-*.jar build modules/${{ matrix.module }}
+        run: java -jar bacli/bacli-*.jar build modules/${{ matrix.module }} --out dist
 
-      # TODO: curl the built .bamodule to the store update API once modules are actually ready to ship this way
+      - name: Publish release
+        # Only spleef while store publishing is being tested
+        if: matrix.module == 'spleef'
+        shell: bash
+        env:
+          BLUEVA_API_KEY: ${{ secrets.BLUEVA_API_KEY }}
+          MODULE: ${{ matrix.module }}
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          FILE="dist/$MODULE-$VERSION.bamodule"
+          NAME=$(sed -n 's/^name = "\(.*\)"/\1/p' "modules/$MODULE/module.toml" | head -n 1)
+          COMMIT=$(git log -1 --format=%H -- "modules/$MODULE")
+          CHANGELOG="Automated release from commit https://github.com/$GITHUB_REPOSITORY/commit/$COMMIT
+
+          $(git log -1 --format=%B "$COMMIT")"
+
+          curl -sS --fail-with-body -X POST "$BLUEVA_UPDATE_URL" \
+            -H "Authorization: Bearer $BLUEVA_API_KEY" \
+            --form-string "internal_id=$MODULE" \
+            --form-string "channel_id=$BLUEVA_CHANNEL_ID" \
+            --form-string "version=$VERSION" \
+            --form-string "title=$NAME $VERSION" \
+            --form-string "changelog=$CHANGELOG" \
+            -F "file=@$FILE"
