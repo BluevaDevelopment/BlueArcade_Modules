@@ -18,6 +18,11 @@ local function isSpectator(session, handle)
 end
 
 function M.register()
+  -- Hunger never drops in this game.
+  ba.events.on("player_food_level_change", function(session, e)
+    if session.isPlaying(e.player) and e.newLevel < e.level then e:cancel() end
+  end)
+
   -- No COUNTDOWN teleport-back branch here - legacy's freezePlayersOnCountdown() hardcodes false,
   -- so that guard was dead code, not ported.
   ba.events.on("player_move", function(session, e)

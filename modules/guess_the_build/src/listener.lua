@@ -20,6 +20,11 @@ local function insidePlot(session, location)
 end
 
 function M.register()
+  -- Hunger never drops in this game.
+  ba.events.on("player_food_level_change", function(session, e)
+    if session.isPlaying(e.player) and e.newLevel < e.level then e:cancel() end
+  end)
+
   ba.events.on("player_move", function(session, e)
     if not session.isPlaying(e.player) then
       return

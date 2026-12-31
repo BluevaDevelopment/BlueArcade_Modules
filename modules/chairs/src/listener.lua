@@ -9,6 +9,11 @@
 local M = {}
 
 function M.register()
+  -- Hunger never drops in this game.
+  ba.events.on("player_food_level_change", function(session, e)
+    if session.isPlaying(e.player) and e.newLevel < e.level then e:cancel() end
+  end)
+
   ba.events.on("block_place", function(session, e)
     if session.isPlaying(e.player) then e:cancel() end
   end, { priority = "NORMAL", ignoreCancelled = true })

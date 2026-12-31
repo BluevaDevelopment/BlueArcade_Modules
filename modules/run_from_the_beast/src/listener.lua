@@ -21,6 +21,11 @@ local function deathBlockName(session)
 end
 
 function M.register()
+  -- Hunger never drops in this game.
+  ba.events.on("player_food_level_change", function(session, e)
+    if session.isPlaying(e.player) and e.newLevel < e.level then e:cancel() end
+  end)
+
   ba.events.on("block_break", function(session, e)
     if session.isPlaying(e.player) then
       e:cancel()

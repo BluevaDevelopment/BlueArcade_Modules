@@ -40,6 +40,11 @@ local function isArmorMaterial(material)
 end
 
 function M.register()
+  -- Hunger never drops in this game.
+  ba.events.on("player_food_level_change", function(session, e)
+    if session.isPlaying(e.player) and e.newLevel < e.level then e:cancel() end
+  end)
+
   ba.events.on("prepare_item_craft", function(session, e)
     if session.phase() == "PLAYING" and session.isPlaying(e.player) then e.clearResult() end
   end)

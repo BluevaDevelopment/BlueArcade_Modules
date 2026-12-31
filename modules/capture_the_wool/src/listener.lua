@@ -16,6 +16,11 @@ local voteService = require("support.vote_service")
 local M = {}
 
 function M.register()
+  -- Hunger never drops in this game.
+  ba.events.on("player_food_level_change", function(session, e)
+    if session.isPlaying(e.player) and e.newLevel < e.level then e:cancel() end
+  end)
+
   -- Mirrors legacy CaptureTheWoolVoteListener: /capture_the_woolvote is a second entry point into the same vote system as the waiting item.
   ba.events.on("player_command", function(session, e)
     local message = e.message
