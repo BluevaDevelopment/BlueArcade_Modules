@@ -8,25 +8,52 @@
 
 local M = {}
 
-local function truncate(value)
-  if value >= 0 then return math.floor(value) end
-  return math.ceil(value)
+local REGION_PATHS = { "game.region", "game.play_area", "game.floor" }
+
+-- The configured gameplay region. The arena bounds can cover the whole world, so they are only
+-- used when there is no region.
+local function playRegion(session)
+  for _, path in ipairs(REGION_PATHS) do
+    local min = session.dataAccess.getGameLocation(path .. ".bounds.min")
+    local max = session.dataAccess.getGameLocation(path .. ".bounds.max")
+    if min ~= nil and max ~= nil then return min, max end
+  end
+  return session.arena.boundsMin(), session.arena.boundsMax()
+end
+
+local function isAir(session, x, y, z)
+  local blockType = session.world.blockTypeAt(x, y, z)
+  return blockType == "AIR" or blockType == "CAVE_AIR" or blockType == "VOID_AIR"
+end
+
+-- The highest ground of a column inside the region, below any roof, or nil if it has none.
+local function groundY(session, x, z, bottomY, topY)
+  local highestY = session.world.getHighestBlockY(x, z)
+  if highestY < bottomY then return nil end
+  if highestY <= topY then return highestY end
+
+  for y = topY, bottomY, -1 do
+    if not isAir(session, x, y, z) and isAir(session, x, y + 1, z) then return y end
+  end
+  return nil
 end
 
 local function getRandomSheepSpawn(session)
-  local min = session.arena.boundsMin()
-  local max = session.arena.boundsMax()
+  local min, max = playRegion(session)
   if min == nil or max == nil then return nil end
 
   local minX, maxX = math.min(min.x, max.x), math.max(min.x, max.x)
   local minZ, maxZ = math.min(min.z, max.z), math.max(min.z, max.z)
 
-  local x = minX + (maxX - minX) * math.random()
-  local z = minZ + (maxZ - minZ) * math.random()
-  local highestY = session.world.getHighestBlockY(truncate(x), truncate(z))
-  local topY = math.max(min.y, max.y)
-  local bottomY = math.min(min.y, max.y)
-  local spawnY = highestY + session.config.getDouble("sheep.spawning.height_offset", 1.0)
+  local x = math.floor(minX + (maxX - minX) * math.random())
+  local z = math.floor(minZ + (maxZ - minZ) * math.random())
+  local topY = math.floor(math.max(min.y, max.y))
+  local bottomY = math.floor(math.min(min.y, max.y))
+  -- A hole left by an explosion, or a spot outside the map.
+  local ground = groundY(session, x, z, bottomY, topY)
+  if ground == nil then return nil end
+
+  local spawnY = ground + session.config.getDouble("sheep.spawning.height_offset", 1.0)
   local clampedY = math.min(math.max(spawnY, bottomY + 1), topY + 1)
 
   local spawn = { x = x + 0.5, y = clampedY, z = z + 0.5, yaw = 0, pitch = 0 }
@@ -36,7 +63,7 @@ end
 
 function M.spawnSheep(session)
   local spawn = nil
-  for _ = 1, 6 do
+  for _ = 1, 20 do
     spawn = getRandomSheepSpawn(session)
     if spawn ~= nil then break end
   end
@@ -213,12 +240,16 @@ function M.startSheepLifecycleTask(session)
       return
     end
 
+    local min, max = playRegion(session)
+    local lowestY = min ~= nil and max ~= nil and math.min(min.y, max.y) - 2 or nil
+
     for handle, data in pairs(session.state.sheep) do
       if not session.entities.isValid(handle) then
         session.state.sheep[handle] = nil
       else
         local location = session.entities.location(handle)
-        if location == nil or not session.isInsideBounds(location) then
+        if location == nil or not session.isInsideBounds(location)
+            or (lowestY ~= nil and location.y < lowestY) then
           session.entities.remove(handle)
           session.state.sheep[handle] = nil
         else
